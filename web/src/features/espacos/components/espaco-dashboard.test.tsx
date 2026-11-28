@@ -65,10 +65,10 @@ beforeEach(() => {
 });
 
 describe('0040 AC-13: dashboard vazio do Espaço', () => {
-  it('mostra nome, subtítulo, os 4 indicadores e os 6 cartões vazios', () => {
+  it('mostra os 4 indicadores e os 6 cartões vazios sem cabeçalho redundante no corpo', () => {
     render(<EspacoView id='e2' />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Novo Espaço de trabalho');
-    expect(screen.getByText('Trabalho · visão geral do Espaço')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(screen.queryByText(/visão geral do Espaço/)).not.toBeInTheDocument();
 
     const indicadores = within(screen.getByRole('list', { name: 'Indicadores do Espaço' }))
       .getAllByRole('listitem')
@@ -109,7 +109,7 @@ describe('0040 AC-13: dashboard vazio do Espaço', () => {
   ] as const)('tipo %s usa a cor e o 4º indicador do tipo', (tipo, rotulo, cor, quarto, meta) => {
     mocks.usuario = usuarioBase([espaco({ id: 'e9', tipo, meta_semanal: meta })]);
     const { container } = render(<EspacoView id='e9' />);
-    expect(screen.getByText(`${rotulo} · visão geral do Espaço`)).toBeInTheDocument();
+    expect(screen.queryByText(`${rotulo} · visão geral do Espaço`)).not.toBeInTheDocument();
     expect((container.firstChild as HTMLElement).style.getPropertyValue('--cor-tipo')).toBe(cor);
     const itens = within(screen.getByRole('list', { name: 'Indicadores do Espaço' })).getAllByRole(
       'listitem'

@@ -72,21 +72,6 @@ function DashboardDoEspaco({ espaco }: { espaco: EspacoDTO }) {
       style={{ '--cor-tipo': perfil.cor } as CSSProperties}
       data-tipo={espaco.tipo}
     >
-      <header className='min-w-0'>
-        <h1
-          className={cn(
-            fonteDisplay,
-            'truncate text-[28px] leading-tight font-semibold text-(--cor-tipo) [text-shadow:0_0_22px_color-mix(in_srgb,var(--cor-tipo)_40%,transparent)]'
-          )}
-          title={espaco.nome}
-        >
-          {espaco.nome}
-        </h1>
-        <p className='text-muted-foreground mt-1 text-sm'>
-          {perfil.rotulo} · visão geral do Espaço
-        </p>
-      </header>
-
       <ul aria-label='Indicadores do Espaço' className='grid grid-cols-2 gap-4 xl:grid-cols-4'>
         {indicadores.map((indicador) => (
           <li

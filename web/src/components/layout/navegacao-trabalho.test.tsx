@@ -420,7 +420,7 @@ describe('0042 AC-1, AC-5, AC-6: jornada integrada de Espaço Trabalho', () => {
     const contexto = document.querySelector('[data-slot="espaco-contexto"]') as HTMLElement;
     expect(within(contexto).getByText('Consultoria')).toBeInTheDocument();
     expect(within(contexto).queryByText('Neo Trabalho')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Consultoria' })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByText('Consultoria')).toBeInTheDocument();
     expect(screen.getByText('meta de 45h')).toBeInTheDocument();
 
     const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });

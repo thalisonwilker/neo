@@ -92,7 +92,7 @@ dashboard vazio desse Espaço, na cor e com os indicadores do tipo.
 ### AC-13: Dashboard vazio do Espaço
 - **Dado** um Espaço "Novo Espaço de trabalho" do tipo `trabalho` com meta 30
 - **Quando** a pessoa abre `/dashboard/espacos/<id>`
-- **Então** vê o nome em destaque na cor do tipo, o subtítulo "Trabalho · visão geral do Espaço", e:
+- **Então** vê diretamente no painel na cor do tipo (sem repetir título/subtítulo no corpo):
   - 4 indicadores: "Tarefas abertas" `0` · "0 concluídas"; "Horas na semana" `0h` · "meta de 30h"; "Projetos ativos" `0` · "nenhum ainda"; e o 4º indicador do tipo (tabela);
   - os números na cor do tipo;
   - 6 cartões vazios: "Em andamento e para hoje" ("Nenhuma tarefa em andamento."), "Horas por dia" ("0h na semana" e as 7 barras zeradas de dom. a sáb.), "Projetos" ("Nenhum projeto ainda."), "Agenda" ("Nenhum compromisso agendado."), "Sugestões do NEO" (três sugestões em texto: "Crie o primeiro projeto deste Espaço", "Conecte uma integração", "Peça ao NEO um plano para a semana") e "Hábitos" ("Os hábitos deste Espaço aparecem aqui.");
