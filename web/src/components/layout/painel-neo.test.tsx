@@ -143,11 +143,11 @@ describe('0039 AC-2 e 0041 AC-4: menu lateral contextual ao Espaço', () => {
     expect(visaoGeral).toHaveAttribute('aria-current', 'page');
 
     const grupoEspacos = screen.getByRole('list', { name: 'Espaços' });
-    expect(within(grupoEspacos).getAllByRole('listitem').map((i) => i.textContent)).toEqual([
-      'Neo',
-      'Faculdade',
-      'Novo Espaço'
-    ]);
+    expect(
+      within(grupoEspacos)
+        .getAllByRole('listitem')
+        .map((i) => i.textContent)
+    ).toEqual(['Neo', 'Faculdade', 'Novo Espaço']);
     expect(screen.queryByText(/organiza/i)).not.toBeInTheDocument();
   });
 
@@ -174,15 +174,17 @@ describe('0039 AC-3: Minha conta', () => {
   });
 });
 
-describe('0039 AC-4 e 0041 AC-2: cabeçalho enxuto nos dois modos', () => {
-  function renderHeaderComSidebar() {
-    return render(
-      <SidebarProvider defaultOpen>
-        <Header comSidebar />
-      </SidebarProvider>
-    );
-  }
+function renderHeaderComSidebar() {
+  return render(
+    <SidebarProvider defaultOpen>
+      <Header comSidebar />
+    </SidebarProvider>
+  );
+}
 
+const normalizarIds = (html: string) => html.replace(/id="base-ui-[^"]+"/g, 'id="base-ui"');
+
+describe('0039 AC-4 e 0041 AC-2: cabeçalho enxuto nos dois modos', () => {
   it('no modo global, mostra marca NEO, trilha "Início" e menu do usuário sem toggle de sidebar', async () => {
     render(<Header comSidebar={false} />);
     const header = screen.getByRole('banner');
@@ -279,7 +281,6 @@ describe('0041 AC-1, AC-2, AC-5, AC-6: DashboardShell condicional', () => {
     expect(c1.querySelector('[data-slot="sidebar"]')).toBeNull();
     expect(within(screen.getByRole('banner')).getByText('Espaço')).toBeInTheDocument();
     expect(screen.queryByText('Faculdade')).not.toBeInTheDocument();
-    const normalizarIds = (html: string) => html.replace(/id="base-ui-[^"]+"/g, 'id="base-ui"');
     const htmlInexistente = normalizarIds(c1.innerHTML);
     unmount();
 

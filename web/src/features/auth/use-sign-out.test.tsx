@@ -23,13 +23,24 @@ describe('AC-12: saída da sessão', () => {
   });
 
   it('AC-12: o menu do usuário da sidebar usa a saída do painel, e não um texto ou caminho próprio', () => {
+    const userMenu = readFileSync(
+      resolve(process.cwd(), 'src/components/layout/user-menu.tsx'),
+      'utf8'
+    );
     const sidebar = readFileSync(
       resolve(process.cwd(), 'src/components/layout/app-sidebar.tsx'),
       'utf8'
     );
-    expect(sidebar).toMatch(/useSignOut\(\)/);
-    expect(sidebar).toMatch(/\{SIGN_OUT_LABEL\}/);
+    const header = readFileSync(resolve(process.cwd(), 'src/components/layout/header.tsx'), 'utf8');
+    expect(userMenu).toMatch(/useSignOut\(\)/);
+    expect(userMenu).toMatch(/\{SIGN_OUT_LABEL\}/);
+    expect(userMenu).not.toMatch(/Sign out/);
+    expect(userMenu).not.toMatch(/signOut\(\{/);
+    expect(sidebar).toMatch(/<UserMenu/);
     expect(sidebar).not.toMatch(/Sign out/);
     expect(sidebar).not.toMatch(/signOut\(\{/);
+    expect(header).toMatch(/<UserMenu/);
+    expect(header).not.toMatch(/Sign out/);
+    expect(header).not.toMatch(/signOut\(\{/);
   });
 });

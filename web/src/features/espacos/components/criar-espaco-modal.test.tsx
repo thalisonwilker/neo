@@ -5,6 +5,7 @@ import type { UsuarioDTO } from '@/lib/api';
 
 const mocks = vi.hoisted(() => ({
   getToken: vi.fn(),
+  pathname: '/dashboard/overview',
   push: vi.fn(),
   signOut: vi.fn(),
   recarregar: vi.fn(),
@@ -14,10 +15,13 @@ const mocks = vi.hoisted(() => ({
 // Clerk, Next e API simulados: nenhuma chamada externa real.
 vi.mock('@clerk/nextjs', () => ({
   useAuth: () => ({ getToken: mocks.getToken }),
-  useClerk: () => ({ signOut: mocks.signOut })
+  useClerk: () => ({ signOut: mocks.signOut }),
+  useUser: () => ({
+    user: { fullName: 'Thalyson', imageUrl: '', emailAddresses: [{ emailAddress: 'd@neo.app' }] }
+  })
 }));
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/dashboard/overview',
+  usePathname: () => mocks.pathname,
   useRouter: () => ({ push: mocks.push, replace: vi.fn() })
 }));
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -45,12 +49,23 @@ vi.mock('@/features/onboarding/components/neo-access-guard', () => ({
   useUsuarioNeo: () => ({ usuario, recarregar: mocks.recarregar })
 }));
 
+import AppSidebar from '@/components/layout/app-sidebar';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import { HomeView } from '@/features/home/components/home-view';
 import { CriarEspacoProvider } from './criar-espaco-provider';
 import { MENSAGENS } from './criar-espaco-modal';
 
 beforeEach(() => {
+  mocks.pathname = '/dashboard/overview';
+  mocks.push.mockReset();
+  mocks.recarregar.mockReset();
+  mocks.criarEspaco.mockReset();
   mocks.getToken.mockResolvedValue('tok');
+  window.matchMedia = vi.fn().mockReturnValue({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn()
+  });
 });
 
 function abrirPelaHome() {
@@ -163,6 +178,27 @@ describe('0040 AC-10: criar e abrir o dashboard', () => {
       concluir({ ok: true, status: 201, espaco: { id: 'e2' } });
     });
     expect(mocks.push).toHaveBeenCalledWith('/dashboard/espacos/e2');
+    expect(mocks.recarregar).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('0041 AC-7: criar pelo item "Novo Espaço" da sidebar também redireciona para o novo Espaço', async () => {
+    mocks.pathname = '/dashboard/espacos/e1';
+    mocks.criarEspaco.mockResolvedValue({ ok: true, status: 201, espaco: { id: 'e3' } });
+
+    render(
+      <SidebarProvider defaultOpen>
+        <CriarEspacoProvider>
+          <AppSidebar />
+        </CriarEspacoProvider>
+      </SidebarProvider>
+    );
+
+    fireEvent.click(within(screen.getByRole('list', { name: 'Espaços' })).getByText('Novo Espaço'));
+    fireEvent.change(campoNome(), { target: { value: 'Hobby' } });
+    fireEvent.click(botaoCriar());
+
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/dashboard/espacos/e3'));
     expect(mocks.recarregar).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });

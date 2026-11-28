@@ -6,7 +6,7 @@ alwaysApply: true
 
 # Spec — Navegação contextual por Espaço
 
-> **Fonte da verdade.** Status: aprovado (28/11/2026) · Tier: pequeno
+> **Fonte da verdade.** Status: implementado (28/11/2026) · Tier: pequeno
 > Termos conforme [docs/glossary.md](../../docs/glossary.md) e [domínio da 0040](../0040-criar-espaco/domain.md).
 > Evolui pontualmente os contratos de cabeçalho e menu lateral das specs [0039](../0039-limpeza-template-painel/spec.md) (AC-2, AC-4) e [0040](../0040-criar-espaco/spec.md) (AC-15), preservando integralmente a arquitetura, o Design System e todos os demais contratos anteriores.
 

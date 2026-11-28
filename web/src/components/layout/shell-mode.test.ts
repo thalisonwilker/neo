@@ -57,16 +57,18 @@ describe('0041 matriz de decisão: resolverModoDoShell', () => {
     });
   });
 
-  it.each(['/dashboard/overview', '/dashboard', '/dashboard/profile', '/dashboard/profile/security'])(
-    'AC-1, AC-2, AC-5: rota global %s mantém sidebar indisponível',
-    (pathname) => {
-      expect(resolverModoDoShell({ pathname, usuario: usuarioComEspacos })).toEqual({
-        sidebarDisponivel: false,
-        motivo: 'rota_global',
-        espacoAtivo: null
-      });
-    }
-  );
+  it.each([
+    '/dashboard/overview',
+    '/dashboard',
+    '/dashboard/profile',
+    '/dashboard/profile/security'
+  ])('AC-1, AC-2, AC-5: rota global %s mantém sidebar indisponível', (pathname) => {
+    expect(resolverModoDoShell({ pathname, usuario: usuarioComEspacos })).toEqual({
+      sidebarDisponivel: false,
+      motivo: 'rota_global',
+      espacoAtivo: null
+    });
+  });
 
   it('AC-4, AC-6: disponibiliza sidebar com contexto quando o Espaço pertence ao Usuário', () => {
     expect(
