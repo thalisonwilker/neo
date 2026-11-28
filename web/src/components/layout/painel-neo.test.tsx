@@ -3,10 +3,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { UsuarioDTO } from '@/lib/api';
+
 const mocks = vi.hoisted(() => ({
   pathname: '/dashboard/overview',
   push: vi.fn(),
-  signOut: vi.fn()
+  signOut: vi.fn(),
+  usuario: null as UsuarioDTO | null
 }));
 
 // Clerk e Next simulados: nenhuma chamada externa real.
@@ -26,18 +29,50 @@ vi.mock('next/navigation', () => ({
   usePathname: () => mocks.pathname,
   useRouter: () => ({ push: mocks.push, replace: vi.fn() })
 }));
+vi.mock('@/features/onboarding/components/neo-access-guard', () => ({
+  useUsuarioNeo: () => (mocks.usuario ? { usuario: mocks.usuario, recarregar: vi.fn() } : null)
+}));
 
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { metadata as rootMetadata } from '@/app/layout';
 import { metadata as homeMetadata } from '@/app/dashboard/overview/page';
 import { metadata as contaMetadata } from '@/app/dashboard/profile/[[...profile]]/page';
 import AppSidebar from './app-sidebar';
+import { DashboardShell } from './dashboard-shell';
 import Header from './header';
+
+const usuarioPadrao: UsuarioDTO = {
+  id: 'u1',
+  email: 'dev@neo.app',
+  nome_exibicao: 'Thalyson',
+  primeiro_acesso_concluido: true,
+  espacos: [
+    {
+      id: 'e1',
+      nome: 'Neo',
+      tipo: 'trabalho',
+      criado_em: '2026-11-22T10:00:00Z',
+      meta_semanal: 30,
+      agentes_sugeridos: false
+    },
+    {
+      id: 'e2',
+      nome: 'Faculdade',
+      tipo: 'estudos',
+      criado_em: '2026-11-22T11:00:00Z',
+      meta_semanal: 10,
+      agentes_sugeridos: false
+    }
+  ]
+};
 
 const src = (p: string) => resolve(process.cwd(), 'src', p);
 
 beforeEach(() => {
   mocks.pathname = '/dashboard/overview';
+  mocks.usuario = usuarioPadrao;
+  mocks.push.mockReset();
+  mocks.signOut.mockReset();
   // jsdom não implementa matchMedia (usado pelo menu lateral para detectar celular).
   window.matchMedia = vi.fn().mockReturnValue({
     matches: false,
@@ -116,28 +151,160 @@ describe('0039 AC-3: Minha conta', () => {
   });
 });
 
-describe('0039 AC-4: cabeçalho enxuto', () => {
-  function renderHeader() {
+describe('0039 AC-4 e 0041 AC-2: cabeçalho enxuto nos dois modos', () => {
+  function renderHeaderComSidebar() {
     return render(
       <SidebarProvider defaultOpen>
-        <Header />
+        <Header comSidebar />
       </SidebarProvider>
     );
   }
 
-  it('na página inicial, mostra só o botão do menu e a trilha "Início"', () => {
-    renderHeader();
+  it('no modo global, mostra marca NEO, trilha "Início" e menu do usuário sem toggle de sidebar', async () => {
+    render(<Header comSidebar={false} />);
     const header = screen.getByRole('banner');
-    expect(within(header).getAllByRole('button')).toHaveLength(1);
+    expect(within(header).getByRole('link', { name: 'NEO — Início' })).toHaveAttribute(
+      'href',
+      '/dashboard/overview'
+    );
     expect(within(header).getByText('Início')).toBeInTheDocument();
-    // Sem busca, GitHub, tema ou notificações: nenhum link de verdade no cabeçalho.
-    expect(header.querySelectorAll('a')).toHaveLength(0);
+    expect(
+      within(header).queryByRole('button', { name: 'Recolher ou abrir o menu' })
+    ).not.toBeInTheDocument();
+    expect(within(header).getAllByRole('button')).toHaveLength(1);
+
+    fireEvent.click(within(header).getByRole('button', { name: 'Menu do usuário' }));
+    const itens = await screen.findAllByRole('menuitem');
+    expect(itens.map((i) => i.textContent)).toEqual(['Minha conta', 'Sair']);
+    fireEvent.click(itens[0]);
+    expect(mocks.push).toHaveBeenCalledWith('/dashboard/profile');
   });
 
-  it('em Minha conta, a trilha é "Minha conta"', () => {
+  it('em Minha conta, a trilha é "Minha conta" e não há toggle de sidebar', () => {
     mocks.pathname = '/dashboard/profile/security';
-    renderHeader();
-    expect(within(screen.getByRole('banner')).getByText('Minha conta')).toBeInTheDocument();
+    render(<Header comSidebar={false} />);
+    const header = screen.getByRole('banner');
+    expect(within(header).getByText('Minha conta')).toBeInTheDocument();
+    expect(
+      within(header).queryByRole('button', { name: 'Recolher ou abrir o menu' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('no modo Espaço, mostra só o botão do menu e a trilha do Espaço', () => {
+    mocks.pathname = '/dashboard/espacos/e1';
+    renderHeaderComSidebar();
+    const header = screen.getByRole('banner');
+    expect(
+      within(header).getByRole('button', { name: 'Recolher ou abrir o menu' })
+    ).toBeInTheDocument();
+    expect(within(header).getByText('Neo')).toBeInTheDocument();
+    expect(header.querySelectorAll('a')).toHaveLength(0);
+  });
+});
+
+describe('0041 AC-1, AC-2, AC-5, AC-6: DashboardShell condicional', () => {
+  it('AC-1 e AC-6: em /dashboard/overview mantém sidebar indisponível mesmo com defaultSidebarOpen=true', () => {
+    render(
+      <DashboardShell defaultSidebarOpen>
+        <div>conteúdo global</div>
+      </DashboardShell>
+    );
+    expect(document.querySelector('[data-slot="sidebar"]')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Recolher ou abrir o menu' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Pular para o conteúdo' })).toHaveAttribute(
+      'href',
+      '#main-content'
+    );
+    expect(screen.getByRole('main')).toHaveTextContent('conteúdo global');
+    expect(screen.getByRole('button', { name: 'Menu do usuário' })).toBeInTheDocument();
+  });
+
+  it('AC-2 e AC-6: em /dashboard/profile mantém sidebar indisponível', () => {
+    mocks.pathname = '/dashboard/profile';
+    render(
+      <DashboardShell defaultSidebarOpen>
+        <div>perfil</div>
+      </DashboardShell>
+    );
+    expect(document.querySelector('[data-slot="sidebar"]')).toBeNull();
+    expect(screen.getByText('Minha conta')).toBeInTheDocument();
+  });
+
+  it('AC-6: enquanto a validade/autorização está pendente, mantém sidebar indisponível', () => {
+    mocks.pathname = '/dashboard/espacos/e1';
+    mocks.usuario = null;
+    render(
+      <DashboardShell defaultSidebarOpen>
+        <div>carregando</div>
+      </DashboardShell>
+    );
+    expect(document.querySelector('[data-slot="sidebar"]')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Recolher ou abrir o menu' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('AC-6: Espaço inexistente e de terceiro têm tratamento idêntico sem sidebar nem dados alheios', () => {
+    mocks.pathname = '/dashboard/espacos/nao-existe';
+    const { container: c1, unmount } = render(
+      <DashboardShell defaultSidebarOpen>
+        <div>não encontrado</div>
+      </DashboardShell>
+    );
+    expect(c1.querySelector('[data-slot="sidebar"]')).toBeNull();
+    expect(within(screen.getByRole('banner')).getByText('Espaço')).toBeInTheDocument();
+    expect(screen.queryByText('Faculdade')).not.toBeInTheDocument();
+    const normalizarIds = (html: string) => html.replace(/id="base-ui-[^"]+"/g, 'id="base-ui"');
+    const htmlInexistente = normalizarIds(c1.innerHTML);
+    unmount();
+
+    mocks.pathname = '/dashboard/espacos/de-outro-usuario';
+    const { container: c2 } = render(
+      <DashboardShell defaultSidebarOpen>
+        <div>não encontrado</div>
+      </DashboardShell>
+    );
+    expect(c2.querySelector('[data-slot="sidebar"]')).toBeNull();
+    expect(normalizarIds(c2.innerHTML)).toBe(htmlInexistente);
+  });
+
+  it('AC-4 e AC-6: em Espaço válido, disponibiliza sidebar e separa estado expandido/recolhido e mobile', () => {
+    mocks.pathname = '/dashboard/espacos/e1';
+    const { rerender } = render(
+      <DashboardShell defaultSidebarOpen>
+        <div>espaco</div>
+      </DashboardShell>
+    );
+    const sidebar = document.querySelector('[data-slot="sidebar"]');
+    expect(sidebar).not.toBeNull();
+    expect(sidebar).toHaveAttribute('data-state', 'expanded');
+    const toggle = screen.getByRole('button', { name: 'Recolher ou abrir o menu' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(toggle);
+    expect(document.querySelector('[data-slot="sidebar"]')).toHaveAttribute(
+      'data-state',
+      'collapsed'
+    );
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    // Novo mount em mobile: inicia fechada sem reservar espaço e abre em drawer no clique.
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn()
+    });
+    rerender(
+      <DashboardShell key='mobile' defaultSidebarOpen>
+        <div>espaco mobile</div>
+      </DashboardShell>
+    );
+    const toggleMobile = screen.getByRole('button', { name: 'Recolher ou abrir o menu' });
+    expect(toggleMobile).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggleMobile);
+    expect(toggleMobile).toHaveAttribute('aria-expanded', 'true');
   });
 });
 

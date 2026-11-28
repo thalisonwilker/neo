@@ -1,14 +1,5 @@
 'use client';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu';
-import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -21,18 +12,17 @@ import {
   SidebarRail,
   useSidebar
 } from '@/components/ui/sidebar';
-import { UserAvatarProfile } from '@/components/user-avatar-profile';
-import { MINHA_CONTA_PATH, navItems } from '@/config/nav-config';
-import { SIGN_OUT_LABEL, useSignOut } from '@/features/auth/use-sign-out';
+import { navItems } from '@/config/nav-config';
 import { useCriarEspaco } from '@/features/espacos/components/criar-espaco-provider';
 import { IconeDoTipoEspaco } from '@/features/espacos/components/icone-do-tipo';
 import { rotaDoEspaco } from '@/features/espacos/perfis';
 import { ordenarEspacos } from '@/features/home/home-rules';
 import { useUsuarioNeo } from '@/features/onboarding/components/neo-access-guard';
-import { useUser } from '@clerk/nextjs';
+import type { EspacoDTO } from '@/lib/api';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { Icons } from '../icons';
+import { UserMenu } from './user-menu';
 
 const itemClass =
   'text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground data-active:hover:bg-sidebar-accent [&>svg]:text-sidebar-foreground/60 data-active:[&>svg:first-child]:text-sidebar-primary';
@@ -65,7 +55,9 @@ function MarcaNeo() {
   );
 }
 
-export default function AppSidebar() {
+export default function AppSidebar({
+  espacoAtivo: _espacoAtivo
+}: { espacoAtivo?: EspacoDTO } = {}) {
   const pathname = usePathname() ?? '';
   const { isMobile, setOpenMobile } = useSidebar();
 
@@ -113,7 +105,7 @@ export default function AppSidebar() {
         />
       </SidebarContent>
       <SidebarFooter className={railPadding}>
-        <NavUser />
+        <UserMenu variante='sidebar' />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
@@ -173,58 +165,5 @@ function GrupoEspacos({ pathname, aoNavegar }: { pathname: string; aoNavegar: ()
         ) : null}
       </SidebarMenu>
     </SidebarGroup>
-  );
-}
-
-/** 0039 AC-2 e AC-3: usuário no rodapé, com "Minha conta" e "Sair". */
-function NavUser() {
-  const { user } = useUser();
-  const signOut = useSignOut();
-  const router = useRouter();
-
-  return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuButton
-                size='lg'
-                className='data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground'
-              />
-            }
-          >
-            {user && <UserAvatarProfile className='size-8 rounded-lg' showInfo user={user} />}
-            <Icons.chevronsUpDown className='text-muted-foreground ml-auto size-4' />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            className='min-w-56 rounded-lg'
-            side='right'
-            align='end'
-            sideOffset={4}
-          >
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className='p-0 font-normal'>
-                <div className='px-1 py-1.5'>
-                  {user && <UserAvatarProfile className='size-8 rounded-lg' showInfo user={user} />}
-                </div>
-              </DropdownMenuLabel>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => router.push(MINHA_CONTA_PATH)}>
-                <Icons.account />
-                Minha conta
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={signOut}>
-              <Icons.logout aria-hidden />
-              {SIGN_OUT_LABEL}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
   );
 }
