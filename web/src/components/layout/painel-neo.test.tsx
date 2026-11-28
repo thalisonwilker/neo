@@ -121,7 +121,7 @@ function renderSidebar() {
 }
 
 describe('0039 AC-2 e 0041 AC-4: menu lateral contextual ao Espaço', () => {
-  it('AC-4: mostra marca NEO, "Voltar ao Início", contexto do Espaço com "Visão geral" ativa, lista de Espaços e "Novo Espaço"', () => {
+  it('AC-4: mostra marca NEO, "Voltar ao Início", contexto do Espaço Trabalho com "Dashboard" ativa, lista de Espaços e "Novo Espaço"', () => {
     mocks.pathname = '/dashboard/espacos/e1';
     renderSidebar();
     expect(screen.getByRole('link', { name: 'NEO — Início' })).toHaveAttribute(
@@ -136,11 +136,12 @@ describe('0039 AC-2 e 0041 AC-4: menu lateral contextual ao Espaço', () => {
     const contexto = document.querySelector('[data-slot="espaco-contexto"]') as HTMLElement;
     expect(contexto).toHaveAttribute('data-tipo', 'trabalho');
     expect(within(contexto).getByText('Neo')).toHaveStyle({ color: '#00FFB2' });
+    expect(within(contexto).getByText('Trabalho')).toBeInTheDocument();
 
     const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
-    const visaoGeral = within(navEspaco).getByRole('link', { name: 'Visão geral' });
-    expect(visaoGeral).toHaveAttribute('href', '/dashboard/espacos/e1');
-    expect(visaoGeral).toHaveAttribute('aria-current', 'page');
+    const dashboardLink = within(navEspaco).getByRole('link', { name: 'Dashboard' });
+    expect(dashboardLink).toHaveAttribute('href', '/dashboard/espacos/e1');
+    expect(dashboardLink).toHaveAttribute('aria-current', 'page');
 
     const grupoEspacos = screen.getByRole('list', { name: 'Espaços' });
     expect(
@@ -149,6 +150,15 @@ describe('0039 AC-2 e 0041 AC-4: menu lateral contextual ao Espaço', () => {
         .map((i) => i.textContent)
     ).toEqual(['Neo', 'Faculdade', 'Novo Espaço']);
     expect(screen.queryByText(/organiza/i)).not.toBeInTheDocument();
+  });
+
+  it('0041 AC-4 / 0042 AC-6: Espaço Estudos preserva item único "Visão geral" ativo', () => {
+    mocks.pathname = '/dashboard/espacos/e2';
+    renderSidebar();
+    const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
+    const visaoGeral = within(navEspaco).getByRole('link', { name: 'Visão geral' });
+    expect(visaoGeral).toHaveAttribute('href', '/dashboard/espacos/e2');
+    expect(visaoGeral).toHaveAttribute('aria-current', 'page');
   });
 
   it('o menu do usuário tem só "Minha conta" e "Sair"', async () => {
