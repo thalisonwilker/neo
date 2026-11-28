@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { EspacoDTO, UsuarioDTO } from '@/lib/api';
@@ -41,6 +41,8 @@ vi.mock('@/lib/api', async (importOriginal) => ({
 
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { CriarEspacoProvider } from '@/features/espacos/components/criar-espaco-provider';
+import { EspacoView } from '@/features/espacos/components/espaco-dashboard';
+import { HomeView } from '@/features/home/components/home-view';
 import AppSidebar from './app-sidebar';
 import { DashboardShell } from './dashboard-shell';
 
@@ -319,5 +321,165 @@ describe('0042 AC-2, AC-3, AC-4, AC-6, AC-7: sidebar contextual do Espaço Traba
       </DashboardShell>
     );
     expect(document.querySelector('[data-slot="sidebar"]')).toBeNull();
+  });
+});
+
+describe('0042 AC-1, AC-5, AC-6: jornada integrada de Espaço Trabalho', () => {
+  it('AC-1: cria Espaço Trabalho validando campos, persistindo meta e agentes_sugeridos e redirecionando', async () => {
+    mocks.pathname = '/dashboard/overview';
+    mocks.criarEspaco.mockResolvedValue({
+      ok: true,
+      status: 201,
+      espaco: {
+        id: 't3',
+        nome: 'Produto X',
+        tipo: 'trabalho',
+        meta_semanal: 40,
+        agentes_sugeridos: true,
+        criado_em: '2026-11-28T16:00:00Z'
+      }
+    });
+
+    render(
+      <CriarEspacoProvider>
+        <DashboardShell defaultSidebarOpen>
+          <HomeView hoje={new Date(2026, 10, 28, 10, 0, 0)} />
+        </DashboardShell>
+      </CriarEspacoProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Novo Espaço' }));
+    const modal = screen.getByRole('dialog');
+    const botaoCriar = within(modal).getByRole('button', { name: 'Criar Espaço' });
+    expect(botaoCriar).toBeDisabled();
+
+    fireEvent.change(within(modal).getByLabelText('Nome do Espaço'), {
+      target: { value: 'Produto X' }
+    });
+    expect(within(modal).getByRole('radio', { name: /Trabalho/ })).toBeChecked();
+    fireEvent.change(within(modal).getByLabelText('Meta semanal'), { target: { value: '40' } });
+    fireEvent.click(
+      within(modal).getByRole('switch', {
+        name: 'Criar agentes e skills sugeridos para este tipo'
+      })
+    );
+    fireEvent.click(botaoCriar);
+
+    await waitFor(() => {
+      expect(mocks.criarEspaco).toHaveBeenCalledWith('tok_teste', {
+        nome: 'Produto X',
+        tipo: 'trabalho',
+        meta_semanal: 40,
+        agentes_sugeridos: true
+      });
+    });
+    expect(mocks.push).toHaveBeenCalledWith('/dashboard/espacos/t3');
+    expect(mocks.recarregar).toHaveBeenCalledTimes(1);
+  });
+
+  it('AC-5 e AC-6: exibe dashboard inicial vazio de Trabalho e garante isolamento ao alternar entre Espaços Trabalho', () => {
+    mocks.pathname = '/dashboard/espacos/t1';
+    const { rerender } = render(
+      <CriarEspacoProvider>
+        <DashboardShell defaultSidebarOpen>
+          <EspacoView id='t1' />
+        </DashboardShell>
+      </CriarEspacoProvider>
+    );
+
+    const indicadoresT1 = within(
+      screen.getByRole('list', { name: 'Indicadores do Espaço' })
+    ).getAllByRole('listitem');
+    expect(indicadoresT1.map((i) => i.textContent)).toEqual([
+      '0Tarefas abertas0 concluídas',
+      '0hHoras na semanameta de 30h',
+      '0Projetos ativosnenhum ainda',
+      '0Deploys no mêsneste mês'
+    ]);
+    for (const titulo of [
+      'Em andamento e para hoje',
+      'Horas por dia',
+      'Projetos',
+      'Agenda',
+      'Sugestões do NEO',
+      'Hábitos'
+    ]) {
+      expect(screen.getByRole('heading', { level: 2, name: titulo })).toBeInTheDocument();
+    }
+
+    // Alterna para o segundo Espaço Trabalho (t2, meta 45h): dados e links isolados para t2.
+    mocks.pathname = '/dashboard/espacos/t2';
+    rerender(
+      <CriarEspacoProvider>
+        <DashboardShell defaultSidebarOpen>
+          <EspacoView id='t2' />
+        </DashboardShell>
+      </CriarEspacoProvider>
+    );
+
+    const contexto = document.querySelector('[data-slot="espaco-contexto"]') as HTMLElement;
+    expect(within(contexto).getByText('Consultoria')).toBeInTheDocument();
+    expect(within(contexto).queryByText('Neo Trabalho')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Consultoria' })).toBeInTheDocument();
+    expect(screen.getByText('meta de 45h')).toBeInTheDocument();
+
+    const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
+    expect(within(navEspaco).getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+      'href',
+      '/dashboard/espacos/t2'
+    );
+  });
+
+  it('AC-6: preserva navegação de Trabalho após recarga e oculta sidebar enquanto pendente ou inexistente', () => {
+    mocks.pathname = '/dashboard/espacos/t1';
+    const { unmount } = render(
+      <CriarEspacoProvider>
+        <DashboardShell defaultSidebarOpen>
+          <EspacoView id='t1' />
+        </DashboardShell>
+      </CriarEspacoProvider>
+    );
+    unmount();
+
+    // Simula recarga (novo mount): 9 grupos e Home → Dashboard ativo preservados.
+    const { unmount: unmountRecarga } = render(
+      <CriarEspacoProvider>
+        <DashboardShell defaultSidebarOpen>
+          <EspacoView id='t1' />
+        </DashboardShell>
+      </CriarEspacoProvider>
+    );
+    const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
+    expect(navEspaco.querySelectorAll(':scope > [data-grupo]')).toHaveLength(9);
+    expect(within(navEspaco).getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    unmountRecarga();
+
+    // Enquanto pendente, a sidebar permanece indisponível.
+    mocks.usuario = null;
+    const { unmount: unmountPendente } = render(
+      <CriarEspacoProvider>
+        <DashboardShell defaultSidebarOpen>
+          <EspacoView id='t1' />
+        </DashboardShell>
+      </CriarEspacoProvider>
+    );
+    expect(document.querySelector('[data-slot="sidebar"]')).toBeNull();
+    unmountPendente();
+
+    // Para ID inexistente/de terceiro, mantém sidebar indisponível e mostra tela neutra.
+    mocks.usuario = usuarioMultiEspacos;
+    mocks.pathname = '/dashboard/espacos/de-terceiro';
+    render(
+      <CriarEspacoProvider>
+        <DashboardShell defaultSidebarOpen>
+          <EspacoView id='de-terceiro' />
+        </DashboardShell>
+      </CriarEspacoProvider>
+    );
+    expect(document.querySelector('[data-slot="sidebar"]')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Espaço não encontrado' })).toBeInTheDocument();
   });
 });
