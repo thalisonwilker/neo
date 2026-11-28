@@ -6,7 +6,7 @@ alwaysApply: true
 
 # Spec — Jornada de criação e navegação — Espaço Trabalho
 
-> **Fonte da verdade.** Status: aprovado (28/11/2026) · Tier: pequeno
+> **Fonte da verdade.** Status: implementado (28/11/2026) · Tier: pequeno
 > Termos conforme [docs/glossary.md](../../docs/glossary.md) e [domínio da 0040](../0040-criar-espaco/domain.md).
 > Evolui pontualmente a navegação interna da sidebar da [0041](../0041-navegacao-contextual-espaco/spec.md) (AC-4) para o tipo **Trabalho**, estruturando um catálogo de navegação extensível por `TipoEspaco` e preservando integralmente os contratos das features 0036–0041 (inclusive `agentes_sugeridos` como preferência persistida, sem novas tabelas/API nesta etapa).
 
