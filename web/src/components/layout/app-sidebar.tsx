@@ -12,16 +12,16 @@ import {
   SidebarRail,
   useSidebar
 } from '@/components/ui/sidebar';
-import { navItems } from '@/config/nav-config';
 import { useCriarEspaco } from '@/features/espacos/components/criar-espaco-provider';
 import { IconeDoTipoEspaco } from '@/features/espacos/components/icone-do-tipo';
-import { rotaDoEspaco } from '@/features/espacos/perfis';
+import { PERFIS_DE_TIPO, rotaDoEspaco } from '@/features/espacos/perfis';
 import { ordenarEspacos } from '@/features/home/home-rules';
 import { useUsuarioNeo } from '@/features/onboarding/components/neo-access-guard';
 import type { EspacoDTO } from '@/lib/api';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icons } from '../icons';
+import { resolverModoDoShell } from './shell-mode';
 import { UserMenu } from './user-menu';
 
 const itemClass =
@@ -33,7 +33,7 @@ const isActivePath = (pathname: string, url: string) =>
   pathname === url || pathname.startsWith(`${url}/`);
 
 /** 0039 AC-2: marca NEO no topo do menu lateral. */
-function MarcaNeo() {
+function MarcaNeo({ aoNavegar }: { aoNavegar: () => void }) {
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -41,6 +41,7 @@ function MarcaNeo() {
           size='lg'
           tooltip='NEO'
           render={<Link href='/dashboard/overview' aria-label='NEO — Início' />}
+          onClick={aoNavegar}
         >
           <span
             aria-hidden='true'
@@ -55,54 +56,79 @@ function MarcaNeo() {
   );
 }
 
-export default function AppSidebar({
-  espacoAtivo: _espacoAtivo
-}: { espacoAtivo?: EspacoDTO } = {}) {
+/** 0041 AC-4, AC-5: sidebar exibida apenas dentro de um Espaço válido e autorizado. */
+export default function AppSidebar({ espacoAtivo }: { espacoAtivo?: EspacoDTO } = {}) {
   const pathname = usePathname() ?? '';
   const { isMobile, setOpenMobile } = useSidebar();
+  const usuario = useUsuarioNeo()?.usuario;
+  const espacoAtual = espacoAtivo ?? resolverModoDoShell({ pathname, usuario }).espacoAtivo;
+
+  const fecharMobile = () => {
+    if (isMobile) setOpenMobile(false);
+  };
 
   return (
     <Sidebar collapsible='icon' variant='inset'>
       <SidebarHeader className={railPadding}>
-        <MarcaNeo />
+        <MarcaNeo aoNavegar={fecharMobile} />
       </SidebarHeader>
       <SidebarContent className='overflow-x-hidden'>
         <SidebarGroup className={railPadding}>
-          <SidebarMenu className='gap-0.5' aria-label='Menu principal'>
-            {navItems.map((item) => {
-              const Icon = item.icon ? Icons[item.icon] : Icons.logo;
-              const active = isActivePath(pathname, item.url);
-              return (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    tooltip={item.title}
-                    isActive={active}
-                    className={itemClass}
-                    render={
-                      <Link
-                        href={item.url}
-                        aria-label={item.title}
-                        aria-current={active ? 'page' : undefined}
-                      />
-                    }
-                    onClick={() => {
-                      if (isMobile) setOpenMobile(false);
-                    }}
-                  >
-                    <Icon />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              );
-            })}
+          <SidebarMenu className='gap-0.5' aria-label='Navegação global'>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip='Voltar ao Início'
+                className={itemClass}
+                render={<Link href='/dashboard/overview' aria-label='Voltar ao Início' />}
+                onClick={fecharMobile}
+              >
+                <Icons.chevronLeft />
+                <span>Voltar ao Início</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
-        <GrupoEspacos
-          pathname={pathname}
-          aoNavegar={() => {
-            if (isMobile) setOpenMobile(false);
-          }}
-        />
+
+        {espacoAtual ? (
+          <SidebarGroup className={railPadding} aria-label='Espaço selecionado'>
+            <div
+              data-slot='espaco-contexto'
+              data-tipo={espacoAtual.tipo}
+              className='flex items-center gap-2 px-2 py-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0'
+            >
+              <IconeDoTipoEspaco tipo={espacoAtual.tipo} size={16} />
+              <span
+                className='truncate text-xs font-semibold tracking-wide group-data-[collapsible=icon]:hidden'
+                style={{ color: PERFIS_DE_TIPO[espacoAtual.tipo].cor }}
+                title={espacoAtual.nome}
+              >
+                {espacoAtual.nome}
+              </span>
+            </div>
+            <SidebarMenu className='gap-0.5' aria-label='Navegação do Espaço'>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip='Visão geral'
+                  isActive={pathname === rotaDoEspaco(espacoAtual.id)}
+                  className={itemClass}
+                  render={
+                    <Link
+                      href={rotaDoEspaco(espacoAtual.id)}
+                      aria-label='Visão geral'
+                      aria-current={pathname === rotaDoEspaco(espacoAtual.id) ? 'page' : undefined}
+                    />
+                  }
+                  onClick={fecharMobile}
+                >
+                  <Icons.dashboard />
+                  <span>Visão geral</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroup>
+        ) : null}
+
+        <GrupoEspacos pathname={pathname} aoNavegar={fecharMobile} />
       </SidebarContent>
       <SidebarFooter className={railPadding}>
         <UserMenu variante='sidebar' />

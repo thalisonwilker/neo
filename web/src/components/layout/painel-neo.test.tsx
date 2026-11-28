@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 
 // Clerk e Next simulados: nenhuma chamada externa real.
 vi.mock('@clerk/nextjs', () => ({
+  useAuth: () => ({ getToken: vi.fn() }),
   useUser: () => ({
     user: {
       fullName: 'Thalyson Wilker',
@@ -34,6 +35,7 @@ vi.mock('@/features/onboarding/components/neo-access-guard', () => ({
 }));
 
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { CriarEspacoProvider } from '@/features/espacos/components/criar-espaco-provider';
 import { metadata as rootMetadata } from '@/app/layout';
 import { metadata as homeMetadata } from '@/app/dashboard/overview/page';
 import { metadata as contaMetadata } from '@/app/dashboard/profile/[[...profile]]/page';
@@ -111,33 +113,54 @@ describe('0039 AC-1: páginas e APIs de exemplo deixam de existir', () => {
 function renderSidebar() {
   return render(
     <SidebarProvider defaultOpen>
-      <AppSidebar />
+      <CriarEspacoProvider>
+        <AppSidebar />
+      </CriarEspacoProvider>
     </SidebarProvider>
   );
 }
 
-describe('0039 AC-2: menu lateral do Neo', () => {
-  it('mostra a marca NEO e um único item "Início", sem seletor de organização', () => {
+describe('0039 AC-2 e 0041 AC-4: menu lateral contextual ao Espaço', () => {
+  it('AC-4: mostra marca NEO, "Voltar ao Início", contexto do Espaço com "Visão geral" ativa, lista de Espaços e "Novo Espaço"', () => {
+    mocks.pathname = '/dashboard/espacos/e1';
     renderSidebar();
     expect(screen.getByRole('link', { name: 'NEO — Início' })).toHaveAttribute(
       'href',
       '/dashboard/overview'
     );
-    const menu = screen.getByRole('list', { name: 'Menu principal' });
-    const links = within(menu).getAllByRole('link');
-    expect(links.map((l) => l.textContent)).toEqual(['Início']);
-    expect(links[0]).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Voltar ao Início' })).toHaveAttribute(
+      'href',
+      '/dashboard/overview'
+    );
+
+    const contexto = document.querySelector('[data-slot="espaco-contexto"]') as HTMLElement;
+    expect(contexto).toHaveAttribute('data-tipo', 'trabalho');
+    expect(within(contexto).getByText('Neo')).toHaveStyle({ color: '#00FFB2' });
+
+    const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
+    const visaoGeral = within(navEspaco).getByRole('link', { name: 'Visão geral' });
+    expect(visaoGeral).toHaveAttribute('href', '/dashboard/espacos/e1');
+    expect(visaoGeral).toHaveAttribute('aria-current', 'page');
+
+    const grupoEspacos = screen.getByRole('list', { name: 'Espaços' });
+    expect(within(grupoEspacos).getAllByRole('listitem').map((i) => i.textContent)).toEqual([
+      'Neo',
+      'Faculdade',
+      'Novo Espaço'
+    ]);
     expect(screen.queryByText(/organiza/i)).not.toBeInTheDocument();
   });
 
   it('o menu do usuário tem só "Minha conta" e "Sair"', async () => {
+    mocks.pathname = '/dashboard/espacos/e1';
     renderSidebar();
     fireEvent.click(screen.getAllByText('Thalyson Wilker')[0]);
     const itens = await screen.findAllByRole('menuitem');
     expect(itens.map((i) => i.textContent)).toEqual(['Minha conta', 'Sair']);
   });
 
-  it('"Minha conta" leva a /dashboard/profile (AC-3)', async () => {
+  it('"Minha conta" leva a /dashboard/profile (0039 AC-3)', async () => {
+    mocks.pathname = '/dashboard/espacos/e1';
     renderSidebar();
     fireEvent.click(screen.getAllByText('Thalyson Wilker')[0]);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Minha conta' }));
@@ -305,6 +328,58 @@ describe('0041 AC-1, AC-2, AC-5, AC-6: DashboardShell condicional', () => {
     expect(toggleMobile).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggleMobile);
     expect(toggleMobile).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('AC-5 e AC-7: retornar ao Início oculta a sidebar, trocar de Espaço atualiza contexto e mobile fecha ao navegar', () => {
+    mocks.pathname = '/dashboard/espacos/e1';
+    const { rerender } = render(
+      <DashboardShell defaultSidebarOpen>
+        <div>conteudo</div>
+      </DashboardShell>
+    );
+    expect(document.querySelector('[data-slot="espaco-contexto"]')).toHaveTextContent('Neo');
+
+    // Troca direta de Espaço: mantém sidebar e atualiza contexto para e2.
+    mocks.pathname = '/dashboard/espacos/e2';
+    rerender(
+      <DashboardShell defaultSidebarOpen>
+        <div>conteudo</div>
+      </DashboardShell>
+    );
+    const contextoE2 = document.querySelector('[data-slot="espaco-contexto"]') as HTMLElement;
+    expect(contextoE2).toHaveAttribute('data-tipo', 'estudos');
+    expect(within(contextoE2).getByText('Faculdade')).toHaveStyle({ color: '#38BDF8' });
+    expect(screen.getByRole('link', { name: 'Visão geral' })).toHaveAttribute(
+      'href',
+      '/dashboard/espacos/e2'
+    );
+
+    // Retorno ao dashboard global: sidebar volta a ficar indisponível.
+    mocks.pathname = '/dashboard/overview';
+    rerender(
+      <DashboardShell defaultSidebarOpen>
+        <div>conteudo</div>
+      </DashboardShell>
+    );
+    expect(document.querySelector('[data-slot="sidebar"]')).toBeNull();
+
+    // Mobile: clicar em "Voltar ao Início" dentro do drawer fecha o menu mobile.
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn()
+    });
+    mocks.pathname = '/dashboard/espacos/e1';
+    rerender(
+      <DashboardShell key='mobile-nav' defaultSidebarOpen>
+        <div>conteudo</div>
+      </DashboardShell>
+    );
+    const toggleMobile = screen.getByRole('button', { name: 'Recolher ou abrir o menu' });
+    fireEvent.click(toggleMobile);
+    expect(toggleMobile).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('link', { name: 'Voltar ao Início' }));
+    expect(toggleMobile).toHaveAttribute('aria-expanded', 'false');
   });
 });
 
