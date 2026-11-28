@@ -7,10 +7,18 @@ const mocks = vi.hoisted(() => ({
   usuario: null as UsuarioDTO | null
 }));
 
+vi.mock('@clerk/nextjs', () => ({
+  useAuth: () => ({ getToken: vi.fn() }),
+  useClerk: () => ({ signOut: vi.fn() })
+}));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() })
+}));
 vi.mock('@/features/onboarding/components/neo-access-guard', () => ({
   useUsuarioNeo: () => (mocks.usuario ? { usuario: mocks.usuario, recarregar: vi.fn() } : null)
 }));
 
+import { CriarEspacoProvider } from '@/features/espacos/components/criar-espaco-provider';
 import { HomeView } from './home-view';
 
 const HOJE = new Date(2026, 10, 22, 10, 0, 0);
@@ -157,5 +165,27 @@ describe('0038 AC-6: próximas tarefas vazias', () => {
     expect(
       screen.getByText('Nenhuma tarefa ainda. Crie a primeira para vê-la no calendário.')
     ).toBeInTheDocument();
+  });
+});
+
+describe('0041 AC-3 e AC-7: selecionar ou criar Espaço pela página inicial', () => {
+  it('AC-3: cada Espaço listado é um link acessível para /dashboard/espacos/<id>', () => {
+    render(<HomeView hoje={HOJE} />);
+    const cartao = screen.getByRole('heading', { name: 'Espaços' }).closest('section')!;
+    const links = within(cartao).getAllByRole('link');
+    expect(links.map((l) => l.getAttribute('href'))).toEqual([
+      '/dashboard/espacos/e1',
+      '/dashboard/espacos/e2'
+    ]);
+  });
+
+  it('AC-7: botão "+" abre o modal "Criar Espaço" diretamente da página inicial', () => {
+    render(
+      <CriarEspacoProvider>
+        <HomeView hoje={HOJE} />
+      </CriarEspacoProvider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Novo Espaço' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Criar Espaço');
   });
 });

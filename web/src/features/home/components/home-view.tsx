@@ -8,12 +8,13 @@ import {
   IconListCheck,
   IconPlus
 } from '@tabler/icons-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { IconeDoTipoEspaco } from '@/features/espacos/components/icone-do-tipo';
 import { useCriarEspaco } from '@/features/espacos/components/criar-espaco-provider';
-import { PERFIS_DE_TIPO } from '@/features/espacos/perfis';
+import { PERFIS_DE_TIPO, rotaDoEspaco } from '@/features/espacos/perfis';
 import { useUsuarioNeo } from '@/features/onboarding/components/neo-access-guard';
 import type { EspacoDTO } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -213,25 +214,26 @@ function CartaoDeEspacos({ espacos }: { espacos: readonly EspacoDTO[] }) {
           {ordenados.map((espaco) => {
             const perfil = PERFIS_DE_TIPO[espaco.tipo];
             return (
-              <li
-                key={espaco.id}
-                data-tipo={espaco.tipo}
-                className='flex items-center gap-3 rounded-xl px-1 py-2.5'
-              >
-                <span
-                  className='grid size-10 flex-none place-items-center rounded-xl border'
-                  style={{ color: perfil.cor, borderColor: `${perfil.cor}55` }}
+              <li key={espaco.id} data-tipo={espaco.tipo}>
+                <Link
+                  href={rotaDoEspaco(espaco.id)}
+                  className='hover:bg-primary/5 focus-visible:ring-ring flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors focus-visible:ring-2 focus-visible:outline-none'
                 >
-                  <IconeDoTipoEspaco tipo={espaco.tipo} />
-                </span>
-                <div className='min-w-0'>
-                  <p className='truncate font-medium' title={espaco.nome}>
-                    {espaco.nome}
-                  </p>
-                  <p className='text-muted-foreground truncate text-[13px]'>
-                    {perfil.rotulo} · sem tarefas ainda
-                  </p>
-                </div>
+                  <span
+                    className='grid size-10 flex-none place-items-center rounded-xl border'
+                    style={{ color: perfil.cor, borderColor: `${perfil.cor}55` }}
+                  >
+                    <IconeDoTipoEspaco tipo={espaco.tipo} />
+                  </span>
+                  <div className='min-w-0'>
+                    <p className='truncate font-medium' title={espaco.nome}>
+                      {espaco.nome}
+                    </p>
+                    <p className='text-muted-foreground truncate text-[13px]'>
+                      {perfil.rotulo} · sem tarefas ainda
+                    </p>
+                  </div>
+                </Link>
               </li>
             );
           })}
