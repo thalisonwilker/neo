@@ -230,7 +230,7 @@ describe('0042 AC-2, AC-3, AC-4, AC-6, AC-7: sidebar contextual do Espaço Traba
     expect(gatilho('Projetos')).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('AC-4: Home → Dashboard fica ativa e itens "Em breve" exibem selo e aria-disabled sem navegar', () => {
+  it('AC-4 e 0044 AC-1: Home → Dashboard e Projetos → Criar novo Projeto ficam ativas nas respectivas rotas e itens "Em breve" exibem selo e aria-disabled sem navegar', () => {
     renderSidebarTrabalho();
     const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
 
@@ -255,6 +255,13 @@ describe('0042 AC-2, AC-3, AC-4, AC-6, AC-7: sidebar contextual do Espaço Traba
     fireEvent.click(configuracoes);
     expect(mocks.push).not.toHaveBeenCalled();
     expect(mocks.replace).not.toHaveBeenCalled();
+
+    // Na rota /projetos/novo, o grupo Projetos inicia expandido e "Criar novo Projeto" fica ativo.
+    mocks.pathname = '/dashboard/espacos/t1/projetos/novo';
+    renderSidebarTrabalho();
+    const criarProjetoLink = screen.getByRole('link', { name: 'Criar novo Projeto' });
+    expect(criarProjetoLink).toHaveAttribute('href', '/dashboard/espacos/t1/projetos/novo');
+    expect(criarProjetoLink).toHaveAttribute('aria-current', 'page');
   });
 
   it.each([

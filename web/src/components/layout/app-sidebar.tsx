@@ -58,9 +58,18 @@ function EntradaDeNavegacaoDoEspaco({
   const IconePrincipal = Icons[entrada.icone];
 
   if (entrada.kind === 'grupo') {
+    const contemRotaAtiva = entrada.itens.some((item) =>
+      Boolean(item.href && !item.emBreve && pathname === item.href)
+    );
     return (
-      <SidebarMenuItem key={`${espacoId}-${entrada.id}`} data-grupo={entrada.id}>
-        <Collapsible defaultOpen={entrada.expandidoPorPadrao} className='group/collapsible'>
+      <SidebarMenuItem
+        key={`${espacoId}-${entrada.id}-${contemRotaAtiva ? 'ativo' : 'padrao'}`}
+        data-grupo={entrada.id}
+      >
+        <Collapsible
+          defaultOpen={entrada.expandidoPorPadrao || contemRotaAtiva}
+          className='group/collapsible'
+        >
           <SidebarMenuButton
             tooltip={entrada.titulo}
             className={itemClass}

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from sqlalchemy import text
+from typing import Any
+
+from sqlalchemy import event, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -14,7 +16,16 @@ from sqlalchemy.ext.asyncio import (
 
 def criar_engine(database_url: str) -> AsyncEngine:
     """Cria uma AsyncEngine SQLAlchemy para PostgreSQL ou SQLite async."""
-    return create_async_engine(database_url, pool_pre_ping=True)
+    engine = create_async_engine(database_url, pool_pre_ping=True)
+    if database_url.startswith("sqlite"):
+
+        @event.listens_for(engine.sync_engine, "connect")
+        def _ativar_chaves_estrangeiras(dbapi_conn: Any, _connection_record: Any) -> None:
+            cursor = dbapi_conn.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
+
+    return engine
 
 
 def criar_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:

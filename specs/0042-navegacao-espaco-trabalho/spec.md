@@ -20,7 +20,7 @@ Ordem obrigatória dos 9 grupos exibidos **exclusivamente** quando o Espaço abe
 | # | Grupo | Tipo na sidebar | Estado inicial | Itens (na ordem) | Navegável agora |
 |---|---|---|---|---|---|
 | 1 | **Home** | Grupo expansível | **Expandido** (contém a rota ativa) | **Dashboard**, Tarefas, Prazos, Épicos, Reuniões | Apenas **Dashboard** (`/dashboard/espacos/<id>`); demais: `Em breve` |
-| 2 | **Projetos** | Grupo expansível | Recolhido | Todos os Projetos, Criar novo Projeto, Configurações | Todos: `Em breve` |
+| 2 | **Projetos** | Grupo expansível | Recolhido (abre automaticamente em rota ativa de Projeto) | Todos os Projetos, **Criar novo Projeto**, Configurações | Apenas **Criar novo Projeto** (`/dashboard/espacos/<id>/projetos/novo`, [0044](../0044-criar-projeto/spec.md)); demais: `Em breve` |
 | 3 | **Entregas** | Grupo expansível | Recolhido | Dashboard, Roadmap, Git, Deploys, Configurações | Todos: `Em breve` |
 | 4 | **Clientes** | Grupo expansível | Recolhido | Dashboard, Clientes, Cadastrar, Configurações | Todos: `Em breve` |
 | 5 | **Orçamentos** | Grupo expansível | Recolhido | Dashboard, Saldo, Receitas, Despesas, Configurações | Todos: `Em breve` |
@@ -53,7 +53,7 @@ Ordem obrigatória dos 9 grupos exibidos **exclusivamente** quando o Espaço abe
 - **Dado** um Usuário em `/dashboard/espacos/<id>` de um Espaço do tipo **Trabalho**
 - **Quando** observa e interage com os itens da sidebar
 - **Então**:
-  - **Home → Dashboard** é um link navegável apontando para `/dashboard/espacos/<id>`, destacado como página ativa (`aria-current="page"`);
+  - **Home → Dashboard** (`/dashboard/espacos/<id>`) e **Projetos → Criar novo Projeto** (`/dashboard/espacos/<id>/projetos/novo`, [0044](../0044-criar-projeto/spec.md)) são links navegáveis, destacados como página ativa (`aria-current="page"`) quando visitados;
   - todos os demais subitens dos grupos 1–7 e os itens diretos **Integrações** e **Configurações** exibem o indicador visual **"Em breve"**, possuem `aria-disabled="true"` e **não navegam nem geram erro/404** ao clicar ou ativar via teclado, mantendo o Usuário na rota atual
 
 ### AC-5: Dashboard inicial contextual de Trabalho com estados vazios reais

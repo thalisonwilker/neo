@@ -31,6 +31,7 @@ class Espaco:
     criado_em: datetime
     meta_semanal: MetaSemanal
     agentes_sugeridos: bool = False
+    projetos_ativos: int = 0
 
 
 @dataclass(frozen=True)

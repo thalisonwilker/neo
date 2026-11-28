@@ -14,10 +14,13 @@ from neo.domain.identidade import (
     RepositorioDeUsuarios,
     VerificadorDeToken,
 )
+from neo.domain.projetos import LeitorDeEspacoParaProjetos, RepositorioDeProjetos
 from neo.infrastructure.api_settings import ApiSettings, obter_api_settings
 from neo.infrastructure.clerk import LeitorDeEmailClerk, VerificadorDeTokenClerk
 from neo.infrastructure.db import (
+    LeitorDeEspacoSQLAlchemy,
     RepositorioDeListaDePermissaoSQLAlchemy,
+    RepositorioDeProjetosSQLAlchemy,
     RepositorioDeUsuariosSQLAlchemy,
     criar_engine,
     criar_session_factory,
@@ -35,6 +38,8 @@ def create_app(
     leitor_de_email: LeitorDeEmailExterno | None = None,
     repo_usuarios: RepositorioDeUsuarios | None = None,
     repo_lista_permissao: RepositorioDeListaDePermissao | None = None,
+    repo_projetos: RepositorioDeProjetos | None = None,
+    leitor_espaco_projetos: LeitorDeEspacoParaProjetos | None = None,
     health_check: Callable[[], Awaitable[bool]] | None = None,
 ) -> FastAPI:
     """Constroi a instancia FastAPI com CORS, observabilidade, erros e rotas v1."""
@@ -43,7 +48,18 @@ def create_app(
     @asynccontextmanager
     async def lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
         engine = None
-        if repo_usuarios is None or repo_lista_permissao is None or health_check is None:
+        precisa_projetos_db = (
+            repo_projetos is None and not hasattr(fastapi_app.state, "repo_projetos")
+        ) or (
+            leitor_espaco_projetos is None
+            and not hasattr(fastapi_app.state, "leitor_espaco_projetos")
+        )
+        if (
+            repo_usuarios is None
+            or repo_lista_permissao is None
+            or health_check is None
+            or precisa_projetos_db
+        ):
             engine = criar_engine(cfg.neo_database_url)
             session_factory = criar_session_factory(engine)
             if repo_usuarios is None:
@@ -52,6 +68,12 @@ def create_app(
                 fastapi_app.state.repo_lista_permissao = RepositorioDeListaDePermissaoSQLAlchemy(
                     session_factory
                 )
+            if repo_projetos is None and not hasattr(fastapi_app.state, "repo_projetos"):
+                fastapi_app.state.repo_projetos = RepositorioDeProjetosSQLAlchemy(session_factory)
+            if leitor_espaco_projetos is None and not hasattr(
+                fastapi_app.state, "leitor_espaco_projetos"
+            ):
+                fastapi_app.state.leitor_espaco_projetos = LeitorDeEspacoSQLAlchemy(session_factory)
             if health_check is None:
                 fastapi_app.state.health_check = lambda: verificar_conexao_banco(engine)
 
@@ -86,8 +108,18 @@ def create_app(
         fastapi_app.state.leitor_de_email = leitor_de_email
     if repo_usuarios is not None:
         fastapi_app.state.repo_usuarios = repo_usuarios
+        if isinstance(repo_usuarios, RepositorioDeUsuariosSQLAlchemy):
+            sf = repo_usuarios._session_factory
+            if repo_projetos is None:
+                fastapi_app.state.repo_projetos = RepositorioDeProjetosSQLAlchemy(sf)
+            if leitor_espaco_projetos is None:
+                fastapi_app.state.leitor_espaco_projetos = LeitorDeEspacoSQLAlchemy(sf)
     if repo_lista_permissao is not None:
         fastapi_app.state.repo_lista_permissao = repo_lista_permissao
+    if repo_projetos is not None:
+        fastapi_app.state.repo_projetos = repo_projetos
+    if leitor_espaco_projetos is not None:
+        fastapi_app.state.leitor_espaco_projetos = leitor_espaco_projetos
     if health_check is not None:
         fastapi_app.state.health_check = health_check
 
@@ -97,7 +129,7 @@ def create_app(
         allow_origins=cfg.cors_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     )
     registrar_error_handlers(fastapi_app)
     fastapi_app.include_router(router_raiz)

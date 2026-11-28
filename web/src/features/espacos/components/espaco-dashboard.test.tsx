@@ -101,6 +101,22 @@ describe('0040 AC-13: dashboard vazio do Espaço', () => {
     expect(document.title).toBe('Novo Espaço de trabalho | NEO');
   });
 
+  it('0044 AC-5: exibe contagem real de Projetos ativos quando maior que zero', () => {
+    mocks.usuario = usuarioBase([
+      espaco({ id: 'e2', nome: 'Consultoria', tipo: 'trabalho', projetos_ativos: 2 })
+    ]);
+    render(<EspacoView id='e2' />);
+    const indicadores = within(screen.getByRole('list', { name: 'Indicadores do Espaço' }))
+      .getAllByRole('listitem')
+      .map((i) => i.textContent);
+    expect(indicadores[2]).toBe('2Projetos ativos2 ativos');
+    expect(screen.getByText('2 projetos ativos neste Espaço.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Criar novo Projeto' })).toHaveAttribute(
+      'href',
+      '/dashboard/espacos/e2/projetos/novo'
+    );
+  });
+
   it.each([
     ['estudos', 'Estudos', '#38BDF8', '0 diasSequência de estudoneste mês', 10],
     ['hobbies', 'Hobbies', '#A78BFA', '0Sessões na semananeste mês', 8],

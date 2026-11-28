@@ -9,6 +9,8 @@ export interface EspacoDTO {
   meta_semanal: number;
   /** 0040: quer que o Neo crie os agentes e skills sugeridos para o tipo. */
   agentes_sugeridos: boolean;
+  /** 0044: contagem real de projetos ativos (planejamento, em_andamento, pausado). */
+  projetos_ativos?: number;
 }
 
 export interface UsuarioDTO {
@@ -206,6 +208,224 @@ export async function criarEspaco(
     res.status === 422 ||
     res.status === 500
   ) {
+    return { ok: false, status: res.status, erro };
+  }
+  return { ok: false, status: 503, erro };
+}
+
+export type TipoProjeto =
+  | 'desenvolvimento_software'
+  | 'comercial'
+  | 'operacional'
+  | 'pesquisa'
+  | 'marketing'
+  | 'personalizado';
+
+export type CicloVidaProjeto = 'prazo_definido' | 'evolucao_continua';
+
+export type StatusProjeto =
+  | 'planejamento'
+  | 'em_andamento'
+  | 'pausado'
+  | 'concluido'
+  | 'cancelado'
+  | 'arquivado';
+
+export type PrioridadeProjeto = 'baixa' | 'normal' | 'alta' | 'urgente';
+
+export type MetodologiaProjeto = 'kanban' | 'scrum' | 'lista_tarefas' | 'personalizada';
+
+export interface PreferenciasRecursosProjeto {
+  tarefas: boolean;
+  epicos: boolean;
+  roadmap: boolean;
+  controle_horas: boolean;
+  documentacao: boolean;
+  controle_financeiro: boolean;
+  git_deploys: boolean;
+  agentes_skills: boolean;
+  workflows_automacoes: boolean;
+}
+
+export interface ConfiguracaoProjetoDTO extends PreferenciasRecursosProjeto {
+  projeto_id: string;
+  criado_em: string;
+  atualizado_em: string;
+}
+
+export interface ProjetoDTO {
+  id: string;
+  espaco_id: string;
+  criado_por_usuario_id: string;
+  nome: string;
+  descricao: string | null;
+  objetivo: string | null;
+  tipo: TipoProjeto;
+  ciclo_vida: CicloVidaProjeto;
+  status: StatusProjeto;
+  prioridade: PrioridadeProjeto;
+  metodologia: MetodologiaProjeto;
+  data_inicio: string | null;
+  prazo_final: string | null;
+  data_encerramento: string | null;
+  estimativa_horas: number | null;
+  meta_semanal_horas: number | null;
+  criado_em: string;
+  atualizado_em: string;
+  configuracao: ConfiguracaoProjetoDTO;
+}
+
+export interface CriarProjetoPayload {
+  nome: string;
+  descricao?: string | null;
+  objetivo?: string | null;
+  tipo?: TipoProjeto;
+  ciclo_vida?: CicloVidaProjeto;
+  prioridade?: PrioridadeProjeto;
+  metodologia?: MetodologiaProjeto;
+  data_inicio?: string | null;
+  prazo_final?: string | null;
+  estimativa_horas?: number | null;
+  meta_semanal_horas?: number | null;
+  configuracao?: PreferenciasRecursosProjeto;
+}
+
+export type ResultadoCriarProjeto =
+  | { ok: true; status: 201 | 200; projeto: ProjetoDTO }
+  | { ok: false; status: 401 | 403 | 404 | 409 | 422 | 500 | 503; erro: ErroApiDTO };
+
+export type ResultadoProjeto =
+  | { ok: true; status: 200; projeto: ProjetoDTO }
+  | { ok: false; status: 401 | 403 | 404 | 500 | 503; erro: ErroApiDTO };
+
+export type ResultadoConfiguracaoProjeto =
+  | { ok: true; status: 200; configuracao: ConfiguracaoProjetoDTO }
+  | { ok: false; status: 401 | 403 | 404 | 500 | 503; erro: ErroApiDTO };
+
+/** 0044 AC-5: cria um Projeto e sua configuracao em transacao unica com suporte a Idempotency-Key. */
+export async function criarProjeto(
+  token: string | null,
+  espacoId: string,
+  payload: CriarProjetoPayload,
+  idempotencyKey?: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<ResultadoCriarProjeto> {
+  if (!token) {
+    return {
+      ok: false,
+      status: 401,
+      erro: { erro: 'token_invalido', mensagem: 'Sessão inválida ou expirada.' }
+    };
+  }
+
+  let res: Response;
+  try {
+    res = await fetchImpl(`${getNeoApiBaseUrl()}/v1/espacos/${espacoId}/projetos`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {})
+      },
+      body: JSON.stringify(payload)
+    });
+  } catch {
+    return { ok: false, status: 503, erro: ERRO_INDISPONIVEL };
+  }
+
+  if (res.status === 201 || res.status === 200) {
+    const projeto = (await res.json()) as ProjetoDTO;
+    return { ok: true, status: res.status, projeto };
+  }
+
+  const erro = await parseErroJson(res);
+  if (
+    res.status === 401 ||
+    res.status === 403 ||
+    res.status === 404 ||
+    res.status === 409 ||
+    res.status === 422 ||
+    res.status === 500
+  ) {
+    return { ok: false, status: res.status, erro };
+  }
+  return { ok: false, status: 503, erro };
+}
+
+/** 0044 AC-5 / AC-7: recupera um Projeto especifico de um Espaco autorizado. */
+export async function fetchProjeto(
+  token: string | null,
+  espacoId: string,
+  projetoId: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<ResultadoProjeto> {
+  if (!token) {
+    return {
+      ok: false,
+      status: 401,
+      erro: { erro: 'token_invalido', mensagem: 'Sessão inválida ou expirada.' }
+    };
+  }
+
+  let res: Response;
+  try {
+    res = await fetchImpl(`${getNeoApiBaseUrl()}/v1/espacos/${espacoId}/projetos/${projetoId}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store'
+    });
+  } catch {
+    return { ok: false, status: 503, erro: ERRO_INDISPONIVEL };
+  }
+
+  if (res.status === 200) {
+    const projeto = (await res.json()) as ProjetoDTO;
+    return { ok: true, status: 200, projeto };
+  }
+
+  const erro = await parseErroJson(res);
+  if (res.status === 401 || res.status === 403 || res.status === 404 || res.status === 500) {
+    return { ok: false, status: res.status, erro };
+  }
+  return { ok: false, status: 503, erro };
+}
+
+/** 0044 AC-5: recupera a configuracao modular de um Projeto. */
+export async function fetchConfiguracaoProjeto(
+  token: string | null,
+  espacoId: string,
+  projetoId: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<ResultadoConfiguracaoProjeto> {
+  if (!token) {
+    return {
+      ok: false,
+      status: 401,
+      erro: { erro: 'token_invalido', mensagem: 'Sessão inválida ou expirada.' }
+    };
+  }
+
+  let res: Response;
+  try {
+    res = await fetchImpl(
+      `${getNeoApiBaseUrl()}/v1/espacos/${espacoId}/projetos/${projetoId}/configuracao`,
+      {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store'
+      }
+    );
+  } catch {
+    return { ok: false, status: 503, erro: ERRO_INDISPONIVEL };
+  }
+
+  if (res.status === 200) {
+    const configuracao = (await res.json()) as ConfiguracaoProjetoDTO;
+    return { ok: true, status: 200, configuracao };
+  }
+
+  const erro = await parseErroJson(res);
+  if (res.status === 401 || res.status === 403 || res.status === 404 || res.status === 500) {
     return { ok: false, status: res.status, erro };
   }
   return { ok: false, status: 503, erro };

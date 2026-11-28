@@ -52,13 +52,20 @@ function Vazio({ children }: { children: ReactNode }) {
   return <p className='text-muted-foreground text-[13px]'>{children}</p>;
 }
 
-/** 0040 AC-13: dashboard vazio do Espaço, na cor e com os indicadores do tipo. */
+/** 0040 AC-13 e 0044 AC-5: dashboard do Espaço, na cor e com os indicadores reais do tipo. */
 function DashboardDoEspaco({ espaco }: { espaco: EspacoDTO }) {
   const perfil = PERFIS_DE_TIPO[espaco.tipo];
+  const projetosAtivos = espaco.projetos_ativos ?? 0;
+  const legendaProjetos =
+    projetosAtivos === 0
+      ? 'nenhum ainda'
+      : projetosAtivos === 1
+        ? '1 ativo'
+        : `${projetosAtivos} ativos`;
   const indicadores = [
     { valor: '0', titulo: 'Tarefas abertas', legenda: '0 concluídas' },
     { valor: '0h', titulo: 'Horas na semana', legenda: `meta de ${espaco.meta_semanal}h` },
-    { valor: '0', titulo: 'Projetos ativos', legenda: 'nenhum ainda' },
+    { valor: String(projetosAtivos), titulo: 'Projetos ativos', legenda: legendaProjetos },
     {
       valor: perfil.quartoIndicador.valorVazio,
       titulo: perfil.quartoIndicador.titulo,
@@ -125,7 +132,25 @@ function DashboardDoEspaco({ espaco }: { espaco: EspacoDTO }) {
         </Cartao>
 
         <Cartao titulo='Projetos' icone={IconFolder}>
-          <Vazio>Nenhum projeto ainda.</Vazio>
+          {projetosAtivos === 0 ? (
+            <Vazio>Nenhum projeto ainda.</Vazio>
+          ) : (
+            <div className='flex flex-col gap-2 text-sm'>
+              <p className='text-muted-foreground text-[13px]'>
+                {projetosAtivos === 1
+                  ? '1 projeto ativo neste Espaço.'
+                  : `${projetosAtivos} projetos ativos neste Espaço.`}
+              </p>
+              {espaco.tipo === 'trabalho' ? (
+                <Link
+                  href={`/dashboard/espacos/${espaco.id}/projetos/novo`}
+                  className='text-primary text-xs underline underline-offset-4'
+                >
+                  Criar novo Projeto
+                </Link>
+              ) : null}
+            </div>
+          )}
         </Cartao>
 
         <Cartao titulo='Agenda' icone={IconClock}>
@@ -159,7 +184,7 @@ function DashboardDoEspaco({ espaco }: { espaco: EspacoDTO }) {
 }
 
 /** 0040 AC-14: id que não é de um Espaço do Usuário. */
-function EspacoNaoEncontrado() {
+export function EspacoNaoEncontrado() {
   return (
     <div className='flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center'>
       <h1 className={cn(fonteDisplay, 'text-2xl font-semibold')}>Espaço não encontrado</h1>

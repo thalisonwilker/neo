@@ -37,6 +37,7 @@ alwaysApply: false
   - [ADR-0007: Integração de Agentes de Codificação e Provedores SDD](architecture/adr/0007-integracao-agente-antigravity-e-sdd.md)
   - [ADR-0010: Painel web em Next.js com autenticação via Clerk](architecture/adr/0010-painel-web-nextjs-com-clerk.md)
   - [ADR-0011: API do Neo em FastAPI com PostgreSQL](architecture/adr/0011-api-fastapi-com-postgresql.md)
+  - [ADR-0012: Bounded Context Projetos, Configuração 1:1 e Idempotência](architecture/adr/0012-bounded-context-projetos-e-configuracao-modular.md)
 
 ## 🛠️ Engenharia — como construímos
 - **Testes e quality gates** (comandos e Definition of Done) → [engineering/TESTING.md](engineering/TESTING.md)

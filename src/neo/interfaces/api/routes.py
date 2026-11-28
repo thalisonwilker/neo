@@ -4,25 +4,37 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from typing import Annotated, cast
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Header, Request
 from fastapi.responses import JSONResponse
 
 from neo.application.identidade import ConcluirPrimeiroAcesso, CriarEspaco, ObterOuCriarUsuario
+from neo.application.projetos import CriarProjeto, EntradaCriarProjeto, ObterProjeto
 from neo.domain.identidade import (
     IdentidadeExterna,
     LeitorDeEmailExterno,
     RepositorioDeListaDePermissao,
     RepositorioDeUsuarios,
 )
+from neo.domain.projetos import (
+    EspacoNaoEncontradoError,
+    LeitorDeEspacoParaProjetos,
+    RepositorioDeProjetos,
+)
 from neo.interfaces.api.deps import obter_identidade_autenticada
 from neo.interfaces.api.schemas import (
+    ConfiguracaoProjetoResponse,
     CriarEspacoRequest,
+    CriarProjetoRequest,
     EspacoResponse,
     HealthResponse,
     PrimeiroAcessoRequest,
+    ProjetoResponse,
     UsuarioResponse,
+    configuracao_para_response,
     espaco_para_response,
+    projeto_para_response,
     usuario_para_response,
 )
 
@@ -112,3 +124,112 @@ async def criar_espaco(
         agentes_sugeridos=body.agentes_sugeridos,
     )
     return espaco_para_response(espaco)
+
+
+def _tentar_parse_uuid(bruto: str) -> UUID | None:
+    try:
+        return UUID(bruto)
+    except ValueError:
+        return None
+
+
+def _parse_espaco_uuid(espaco_id: str) -> UUID:
+    parsed = _tentar_parse_uuid(espaco_id)
+    if parsed is None:
+        raise EspacoNaoEncontradoError()
+    return parsed
+
+
+@router_v1.post(
+    "/espacos/{espaco_id}/projetos",
+    response_model=ProjetoResponse,
+    status_code=201,
+    responses={200: {"model": ProjetoResponse}, 201: {"model": ProjetoResponse}},
+    tags=["Projetos"],
+)
+async def criar_projeto(
+    request: Request,
+    espaco_id: str,
+    body: CriarProjetoRequest,
+    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> JSONResponse:
+    """Cria Projeto e configuracao modular em Espaco Trabalho autorizado (0044)."""
+    espaco_uuid = _parse_espaco_uuid(espaco_id)
+    caso_de_uso = CriarProjeto(
+        projetos=cast(RepositorioDeProjetos, request.app.state.repo_projetos),
+        leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
+        obter_ou_criar=_criar_caso_obter_usuario(request),
+    )
+    config_dict = body.configuracao.model_dump() if body.configuracao is not None else None
+    projeto, criado = await caso_de_uso.executar(
+        identidade,
+        EntradaCriarProjeto(
+            espaco_id=espaco_uuid,
+            nome=body.nome,
+            descricao=body.descricao,
+            objetivo=body.objetivo,
+            tipo=body.tipo,
+            ciclo_vida=body.ciclo_vida,
+            prioridade=body.prioridade,
+            metodologia=body.metodologia,
+            data_inicio=body.data_inicio,
+            prazo_final=body.prazo_final,
+            estimativa_horas=body.estimativa_horas,
+            meta_semanal_horas=body.meta_semanal_horas,
+            configuracao=config_dict,
+            chave_idempotencia=idempotency_key,
+        ),
+    )
+    payload = projeto_para_response(projeto).model_dump(mode="json")
+    return JSONResponse(status_code=201 if criado else 200, content=payload)
+
+
+@router_v1.get(
+    "/espacos/{espaco_id}/projetos/{projeto_id}",
+    response_model=ProjetoResponse,
+    tags=["Projetos"],
+)
+async def obter_projeto(
+    request: Request,
+    espaco_id: str,
+    projeto_id: str,
+    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+) -> ProjetoResponse:
+    """Recupera um Projeto especifico dentro de um Espaco autorizado (0044)."""
+    caso_de_uso = ObterProjeto(
+        projetos=cast(RepositorioDeProjetos, request.app.state.repo_projetos),
+        leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
+        obter_ou_criar=_criar_caso_obter_usuario(request),
+    )
+    projeto = await caso_de_uso.executar(
+        identidade,
+        espaco_id=_parse_espaco_uuid(espaco_id),
+        projeto_id=_tentar_parse_uuid(projeto_id),
+    )
+    return projeto_para_response(projeto)
+
+
+@router_v1.get(
+    "/espacos/{espaco_id}/projetos/{projeto_id}/configuracao",
+    response_model=ConfiguracaoProjetoResponse,
+    tags=["Projetos"],
+)
+async def obter_configuracao_projeto(
+    request: Request,
+    espaco_id: str,
+    projeto_id: str,
+    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+) -> ConfiguracaoProjetoResponse:
+    """Recupera a configuracao modular 1:1 de um Projeto (0044)."""
+    caso_de_uso = ObterProjeto(
+        projetos=cast(RepositorioDeProjetos, request.app.state.repo_projetos),
+        leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
+        obter_ou_criar=_criar_caso_obter_usuario(request),
+    )
+    projeto = await caso_de_uso.executar(
+        identidade,
+        espaco_id=_parse_espaco_uuid(espaco_id),
+        projeto_id=_tentar_parse_uuid(projeto_id),
+    )
+    return configuracao_para_response(projeto.configuracao)

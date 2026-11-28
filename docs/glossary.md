@@ -48,3 +48,8 @@ alwaysApply: false
 | **Agentes sugeridos** | Preferência do Espaço: quer que o Neo crie os agentes e skills sugeridos para o tipo (por ora só guardada) | Agente de Codificação (CLI) | `Identidade` |
 | **Boas-vindas** | Tela mostrada uma vez, ao concluir o Primeiro acesso | Tela inicial do painel | `Identidade` |
 | **Destino pós-login** | Caminho interno para onde o usuário vai depois de entrar no painel | URL externa informada em parâmetro | `Painel Web (Acesso)` |
+| **Projeto** | Iniciativa estruturada pertencente a um único Espaço de Trabalho, independente de provedores Git e Clientes | **Espaço** (`Identidade`) · **Repositório** (`Git`) · **Cliente** | `Projetos` |
+| **Ciclo de vida do Projeto** | Modelo temporal do Projeto (`prazo_definido` ou `evolucao_continua`), ortogonal a tipo, metodologia e status | **Status do Projeto** · **Metodologia** | `Projetos` |
+| **Status do Projeto** | Estado operacional do Projeto (`planejamento`, `em_andamento`, `pausado`, `concluido`, `cancelado`, `arquivado`), sempre iniciado em `planejamento` | **Ciclo de vida do Projeto** | `Projetos` |
+| **Configuração de recursos do Projeto** | Conjunto 1:1 de 9 preferências booleanas de módulos (`tarefas`, `epicos`, `roadmap`, `controle_horas`, `documentacao`, `controle_financeiro`, `git_deploys`, `agentes_skills`, `workflows_automacoes`) | Entidades ou integrações provisionadas | `Projetos` |
+| **Data de encerramento** | Timestamp efetivo de encerramento do Projeto (`DateTime`), nunca previsão; sempre nula na criação | **Prazo final** (`Date`, previsão opcional) | `Projetos` |

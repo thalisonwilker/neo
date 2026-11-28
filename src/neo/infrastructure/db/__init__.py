@@ -2,7 +2,9 @@
 
 from neo.infrastructure.db.base import Base
 from neo.infrastructure.db.repositories import (
+    LeitorDeEspacoSQLAlchemy,
     RepositorioDeListaDePermissaoSQLAlchemy,
+    RepositorioDeProjetosSQLAlchemy,
     RepositorioDeUsuariosSQLAlchemy,
 )
 from neo.infrastructure.db.session import (
@@ -13,7 +15,9 @@ from neo.infrastructure.db.session import (
 
 __all__ = [
     "Base",
+    "LeitorDeEspacoSQLAlchemy",
     "RepositorioDeListaDePermissaoSQLAlchemy",
+    "RepositorioDeProjetosSQLAlchemy",
     "RepositorioDeUsuariosSQLAlchemy",
     "criar_engine",
     "criar_session_factory",

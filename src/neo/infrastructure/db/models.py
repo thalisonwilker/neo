@@ -2,18 +2,24 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
+    Numeric,
     SmallInteger,
     String,
+    Text,
+    UniqueConstraint,
     Uuid,
     false,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -80,3 +86,138 @@ class EmailAutorizadoORM(Base):
 
     email: Mapped[str] = mapped_column(String(254), primary_key=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ProjetoORM(Base):
+    """Tabela `projetos` pertencente ao bounded context Projetos (0044)."""
+
+    __tablename__ = "projetos"
+    __table_args__ = (
+        UniqueConstraint(
+            "espaco_id",
+            "chave_idempotencia",
+            name="uq_projetos_espaco_chave_idempotencia",
+        ),
+        CheckConstraint(
+            "tipo IN ('desenvolvimento_software', 'comercial', 'operacional', "
+            "'pesquisa', 'marketing', 'personalizado')",
+            name="ck_projetos_tipo",
+        ),
+        CheckConstraint(
+            "ciclo_vida IN ('prazo_definido', 'evolucao_continua')",
+            name="ck_projetos_ciclo_vida",
+        ),
+        CheckConstraint(
+            "status IN ('planejamento', 'em_andamento', 'pausado', "
+            "'concluido', 'cancelado', 'arquivado')",
+            name="ck_projetos_status",
+        ),
+        CheckConstraint(
+            "prioridade IN ('baixa', 'normal', 'alta', 'urgente')",
+            name="ck_projetos_prioridade",
+        ),
+        CheckConstraint(
+            "metodologia IN ('kanban', 'scrum', 'lista_tarefas', 'personalizada')",
+            name="ck_projetos_metodologia",
+        ),
+        CheckConstraint(
+            "prazo_final IS NULL OR data_inicio IS NULL OR prazo_final >= data_inicio",
+            name="ck_projetos_prazo_apos_inicio",
+        ),
+        CheckConstraint(
+            "estimativa_horas IS NULL OR estimativa_horas >= 0",
+            name="ck_projetos_estimativa_nao_negativa",
+        ),
+        CheckConstraint(
+            "meta_semanal_horas IS NULL OR (meta_semanal_horas >= 0 AND meta_semanal_horas <= 168)",
+            name="ck_projetos_meta_semanal_faixa",
+        ),
+        CheckConstraint(
+            "(ciclo_vida = 'prazo_definido' AND meta_semanal_horas IS NULL) "
+            "OR (ciclo_vida = 'evolucao_continua' AND prazo_final IS NULL)",
+            name="ck_projetos_ciclo_vida_campos",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
+    espaco_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("espacos.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    criado_por_usuario_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("usuarios.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    chave_idempotencia: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    hash_idempotencia: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    nome: Mapped[str] = mapped_column(String(100), nullable=False)
+    descricao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    objetivo: Mapped[str | None] = mapped_column(Text, nullable=True)
+    tipo: Mapped[str] = mapped_column(String(40), nullable=False)
+    ciclo_vida: Mapped[str] = mapped_column(String(30), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    prioridade: Mapped[str] = mapped_column(String(20), nullable=False)
+    metodologia: Mapped[str] = mapped_column(String(30), nullable=False)
+    data_inicio: Mapped[date | None] = mapped_column(Date, nullable=True)
+    prazo_final: Mapped[date | None] = mapped_column(Date, nullable=True)
+    data_encerramento: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    estimativa_horas: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    meta_semanal_horas: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    configuracao: Mapped[ProjetoConfiguracaoORM] = relationship(
+        back_populates="projeto",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+
+
+class ProjetoConfiguracaoORM(Base):
+    """Tabela 1:1 `projeto_configuracoes` com as preferencias modulares do Projeto (0044)."""
+
+    __tablename__ = "projeto_configuracoes"
+
+    projeto_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("projetos.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    tarefas: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=true(), default=True
+    )
+    epicos: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=true(), default=True
+    )
+    roadmap: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=true(), default=True
+    )
+    controle_horas: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=true(), default=True
+    )
+    documentacao: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=true(), default=True
+    )
+    controle_financeiro: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false(), default=False
+    )
+    git_deploys: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false(), default=False
+    )
+    agentes_skills: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false(), default=False
+    )
+    workflows_automacoes: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false(), default=False
+    )
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    projeto: Mapped[ProjetoORM] = relationship(back_populates="configuracao")

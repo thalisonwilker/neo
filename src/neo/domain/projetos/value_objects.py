@@ -1,0 +1,280 @@
+"""Value objects e enumeracoes do bounded context Projetos."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from enum import StrEnum
+
+from neo.domain.projetos.errors import DadosProjetoInvalidosError
+
+_MAX_NOME_PROJETO = 100
+_MAX_DESCRICAO_PROJETO = 2000
+_MAX_OBJETIVO_PROJETO = 1000
+_MAX_META_SEMANAL_PROJETO = Decimal(168)
+_MAX_CHAVE_IDEMPOTENCIA = 128
+_DUAS_CASAS = Decimal("0.01")
+
+
+class TipoProjeto(StrEnum):
+    """Tipos de Projeto suportados no Espaco Trabalho."""
+
+    DESENVOLVIMENTO_SOFTWARE = "desenvolvimento_software"
+    COMERCIAL = "comercial"
+    OPERACIONAL = "operacional"
+    PESQUISA = "pesquisa"
+    MARKETING = "marketing"
+    PERSONALIZADO = "personalizado"
+
+    @classmethod
+    def parse(cls, valor: str) -> TipoProjeto:
+        """Valida e converte texto em TipoProjeto."""
+        if not isinstance(valor, str):
+            raise DadosProjetoInvalidosError("Tipo de projeto inválido.", campo="tipo")
+        try:
+            return cls(valor.strip())
+        except ValueError as exc:
+            raise DadosProjetoInvalidosError("Tipo de projeto inválido.", campo="tipo") from exc
+
+
+class CicloVidaProjeto(StrEnum):
+    """Modelo de ciclo de vida do Projeto."""
+
+    PRAZO_DEFINIDO = "prazo_definido"
+    EVOLUCAO_CONTINUA = "evolucao_continua"
+
+    @classmethod
+    def parse(cls, valor: str) -> CicloVidaProjeto:
+        """Valida e converte texto em CicloVidaProjeto."""
+        if not isinstance(valor, str):
+            raise DadosProjetoInvalidosError("Ciclo de vida inválido.", campo="ciclo_vida")
+        try:
+            return cls(valor.strip())
+        except ValueError as exc:
+            raise DadosProjetoInvalidosError(
+                "Ciclo de vida inválido. Escolha entre: prazo_definido ou evolucao_continua.",
+                campo="ciclo_vida",
+            ) from exc
+
+    @classmethod
+    def sugerido_para(cls, tipo: TipoProjeto) -> CicloVidaProjeto:
+        """Sugere evolucao continua para Desenvolvimento de Software e prazo definido nos demais."""
+        if tipo is TipoProjeto.DESENVOLVIMENTO_SOFTWARE:
+            return cls.EVOLUCAO_CONTINUA
+        return cls.PRAZO_DEFINIDO
+
+
+class StatusProjeto(StrEnum):
+    """Estados operacionais de um Projeto."""
+
+    PLANEJAMENTO = "planejamento"
+    EM_ANDAMENTO = "em_andamento"
+    PAUSADO = "pausado"
+    CONCLUIDO = "concluido"
+    CANCELADO = "cancelado"
+    ARQUIVADO = "arquivado"
+
+
+STATUS_PROJETO_ATIVOS = frozenset(
+    {
+        StatusProjeto.PLANEJAMENTO,
+        StatusProjeto.EM_ANDAMENTO,
+        StatusProjeto.PAUSADO,
+    }
+)
+
+
+class PrioridadeProjeto(StrEnum):
+    """Nivel de prioridade do Projeto."""
+
+    BAIXA = "baixa"
+    NORMAL = "normal"
+    ALTA = "alta"
+    URGENTE = "urgente"
+
+    @classmethod
+    def parse(cls, valor: str) -> PrioridadeProjeto:
+        """Valida e converte texto em PrioridadeProjeto."""
+        if not isinstance(valor, str):
+            raise DadosProjetoInvalidosError("Prioridade inválida.", campo="prioridade")
+        try:
+            return cls(valor.strip())
+        except ValueError as exc:
+            raise DadosProjetoInvalidosError(
+                "Prioridade inválida. Escolha entre: baixa, normal, alta ou urgente.",
+                campo="prioridade",
+            ) from exc
+
+
+class MetodologiaProjeto(StrEnum):
+    """Metodologia de trabalho do Projeto."""
+
+    KANBAN = "kanban"
+    SCRUM = "scrum"
+    LISTA_TAREFAS = "lista_tarefas"
+    PERSONALIZADA = "personalizada"
+
+    @classmethod
+    def parse(cls, valor: str) -> MetodologiaProjeto:
+        """Valida e converte texto em MetodologiaProjeto."""
+        if not isinstance(valor, str):
+            raise DadosProjetoInvalidosError("Metodologia inválida.", campo="metodologia")
+        try:
+            return cls(valor.strip())
+        except ValueError as exc:
+            raise DadosProjetoInvalidosError(
+                "Metodologia inválida. Escolha entre: kanban, scrum, lista_tarefas ou personalizada.",
+                campo="metodologia",
+            ) from exc
+
+
+@dataclass(frozen=True)
+class NomeDoProjeto:
+    """Nome obrigatorio do Projeto (1 a 100 caracteres apos trim)."""
+
+    valor: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.valor, str):
+            raise DadosProjetoInvalidosError(
+                "Nome do projeto deve ter entre 1 e 100 caracteres.",
+                campo="nome",
+            )
+        limpo = self.valor.strip()
+        if not limpo or len(limpo) > _MAX_NOME_PROJETO:
+            raise DadosProjetoInvalidosError(
+                "Nome do projeto deve ter entre 1 e 100 caracteres.",
+                campo="nome",
+            )
+        object.__setattr__(self, "valor", limpo)
+
+
+@dataclass(frozen=True)
+class DescricaoDoProjeto:
+    """Descricao opcional do Projeto (ate 2000 caracteres apos trim)."""
+
+    valor: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.valor, str):
+            raise DadosProjetoInvalidosError(
+                "Descrição do projeto deve ter no máximo 2000 caracteres.",
+                campo="descricao",
+            )
+        limpo = self.valor.strip()
+        if not limpo or len(limpo) > _MAX_DESCRICAO_PROJETO:
+            raise DadosProjetoInvalidosError(
+                "Descrição do projeto deve ter entre 1 e 2000 caracteres.",
+                campo="descricao",
+            )
+        object.__setattr__(self, "valor", limpo)
+
+    @classmethod
+    def parse_opcional(cls, valor: str | None) -> DescricaoDoProjeto | None:
+        """Normaliza texto vazio para None e valida ate 2000 caracteres."""
+        if valor is None:
+            return None
+        if not isinstance(valor, str):
+            raise DadosProjetoInvalidosError("Descrição do projeto inválida.", campo="descricao")
+        limpo = valor.strip()
+        if not limpo:
+            return None
+        return cls(limpo)
+
+
+@dataclass(frozen=True)
+class ObjetivoDoProjeto:
+    """Objetivo opcional do Projeto (ate 1000 caracteres apos trim)."""
+
+    valor: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.valor, str):
+            raise DadosProjetoInvalidosError(
+                "Objetivo do projeto deve ter no máximo 1000 caracteres.",
+                campo="objetivo",
+            )
+        limpo = self.valor.strip()
+        if not limpo or len(limpo) > _MAX_OBJETIVO_PROJETO:
+            raise DadosProjetoInvalidosError(
+                "Objetivo do projeto deve ter entre 1 e 1000 caracteres.",
+                campo="objetivo",
+            )
+        object.__setattr__(self, "valor", limpo)
+
+    @classmethod
+    def parse_opcional(cls, valor: str | None) -> ObjetivoDoProjeto | None:
+        """Normaliza texto vazio para None e valida ate 1000 caracteres."""
+        if valor is None:
+            return None
+        if not isinstance(valor, str):
+            raise DadosProjetoInvalidosError("Objetivo do projeto inválido.", campo="objetivo")
+        limpo = valor.strip()
+        if not limpo:
+            return None
+        return cls(limpo)
+
+
+def _normalizar_decimal(bruto: Decimal | float | str, campo: str) -> Decimal:
+    if isinstance(bruto, bool):
+        raise DadosProjetoInvalidosError("Valor de horas inválido.", campo=campo)
+    try:
+        dec = bruto if isinstance(bruto, Decimal) else Decimal(str(bruto).strip())
+    except (InvalidOperation, ValueError) as exc:
+        raise DadosProjetoInvalidosError("Valor de horas inválido.", campo=campo) from exc
+    if not dec.is_finite():
+        raise DadosProjetoInvalidosError("Valor de horas inválido.", campo=campo)
+    return dec.quantize(_DUAS_CASAS)
+
+
+@dataclass(frozen=True)
+class EstimativaHoras:
+    """Estimativa total de horas do Projeto (>= 0, ate 2 casas decimais)."""
+
+    valor: Decimal
+
+    def __post_init__(self) -> None:
+        normalizado = _normalizar_decimal(self.valor, "estimativa_horas")
+        if normalizado < Decimal(0):
+            raise DadosProjetoInvalidosError(
+                "Estimativa de horas não pode ser negativa.",
+                campo="estimativa_horas",
+            )
+        object.__setattr__(self, "valor", normalizado)
+
+
+@dataclass(frozen=True)
+class MetaSemanalProjeto:
+    """Meta semanal de horas do Projeto (0 a 168h, independente do Espaco)."""
+
+    valor: Decimal
+
+    def __post_init__(self) -> None:
+        normalizado = _normalizar_decimal(self.valor, "meta_semanal_horas")
+        if normalizado < Decimal(0) or normalizado > _MAX_META_SEMANAL_PROJETO:
+            raise DadosProjetoInvalidosError(
+                "Meta semanal do projeto deve estar entre 0 e 168 horas.",
+                campo="meta_semanal_horas",
+            )
+        object.__setattr__(self, "valor", normalizado)
+
+
+@dataclass(frozen=True)
+class ChaveIdempotencia:
+    """Chave opaca enviada em Idempotency-Key (1 a 128 caracteres)."""
+
+    valor: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.valor, str):
+            raise DadosProjetoInvalidosError(
+                "Chave de idempotência inválida.",
+                campo="Idempotency-Key",
+            )
+        limpo = self.valor.strip()
+        if not limpo or len(limpo) > _MAX_CHAVE_IDEMPOTENCIA:
+            raise DadosProjetoInvalidosError(
+                "Chave de idempotência deve ter entre 1 e 128 caracteres.",
+                campo="Idempotency-Key",
+            )
+        object.__setattr__(self, "valor", limpo)

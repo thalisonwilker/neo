@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { criarEspaco } from './neo-client';
+import { criarEspaco, criarProjeto, fetchConfiguracaoProjeto, fetchProjeto } from './neo-client';
 
 const payload = {
   nome: 'Faculdade',
@@ -51,5 +51,130 @@ describe('0040 AC-10 e AC-11: cliente criarEspaco', () => {
     const resultado = await criarEspaco(null, payload, fetchImpl);
     expect(resultado).toMatchObject({ ok: false, status: 401 });
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe('0044 AC-5 e AC-7: cliente Projetos (criarProjeto, fetchProjeto, fetchConfiguracaoProjeto)', () => {
+  const projetoMock = {
+    id: 'p1',
+    espaco_id: 'e1',
+    criado_por_usuario_id: 'u1',
+    nome: 'Neo ERP',
+    descricao: null,
+    objetivo: null,
+    tipo: 'desenvolvimento_software' as const,
+    ciclo_vida: 'evolucao_continua' as const,
+    status: 'planejamento' as const,
+    prioridade: 'normal' as const,
+    metodologia: 'kanban' as const,
+    data_inicio: null,
+    prazo_final: null,
+    data_encerramento: null,
+    estimativa_horas: null,
+    meta_semanal_horas: null,
+    criado_em: '2026-11-28T17:00:00Z',
+    atualizado_em: '2026-11-28T17:00:00Z',
+    configuracao: {
+      projeto_id: 'p1',
+      tarefas: true,
+      epicos: true,
+      roadmap: true,
+      controle_horas: true,
+      documentacao: true,
+      controle_financeiro: false,
+      git_deploys: false,
+      agentes_skills: false,
+      workflows_automacoes: false,
+      criado_em: '2026-11-28T17:00:00Z',
+      atualizado_em: '2026-11-28T17:00:00Z'
+    }
+  };
+
+  it('criarProjeto envia Idempotency-Key e trata 201, 200 e 409', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(resposta(201, projetoMock))
+      .mockResolvedValueOnce(resposta(200, projetoMock))
+      .mockResolvedValueOnce(
+        resposta(409, { erro: 'idempotencia_conflitante', mensagem: 'Chave em conflito.' })
+      );
+
+    const r1 = await criarProjeto('tok', 'e1', { nome: 'Neo ERP' }, 'chave-1', fetchImpl);
+    expect(r1).toEqual({ ok: true, status: 201, projeto: projetoMock });
+    expect(fetchImpl.mock.calls[0][0]).toBe('http://localhost:8000/v1/espacos/e1/projetos');
+    expect(fetchImpl.mock.calls[0][1].headers['Idempotency-Key']).toBe('chave-1');
+
+    const r2 = await criarProjeto('tok', 'e1', { nome: 'Neo ERP' }, 'chave-1', fetchImpl);
+    expect(r2).toEqual({ ok: true, status: 200, projeto: projetoMock });
+
+    const r3 = await criarProjeto('tok', 'e1', { nome: 'Outro' }, 'chave-1', fetchImpl);
+    expect(r3).toMatchObject({
+      ok: false,
+      status: 409,
+      erro: { erro: 'idempotencia_conflitante' }
+    });
+  });
+
+  it('criarProjeto trata 404, 422, rede 503 e ausencia de token 401', async () => {
+    expect(await criarProjeto(null, 'e1', { nome: 'X' }, 'k', vi.fn())).toMatchObject({
+      ok: false,
+      status: 401
+    });
+
+    const fetch404 = vi
+      .fn()
+      .mockResolvedValueOnce(resposta(404, { erro: 'espaco_nao_encontrado', mensagem: 'N/A' }))
+      .mockResolvedValueOnce(
+        resposta(422, { erro: 'dados_invalidos', mensagem: 'Inválido', campo: 'nome' })
+      )
+      .mockRejectedValueOnce(new TypeError('offline'));
+
+    expect(await criarProjeto('tok', 'e1', { nome: 'X' }, undefined, fetch404)).toMatchObject({
+      ok: false,
+      status: 404
+    });
+    expect(await criarProjeto('tok', 'e1', { nome: 'X' }, undefined, fetch404)).toMatchObject({
+      ok: false,
+      status: 422
+    });
+    expect(await criarProjeto('tok', 'e1', { nome: 'X' }, undefined, fetch404)).toMatchObject({
+      ok: false,
+      status: 503
+    });
+  });
+
+  it('fetchProjeto e fetchConfiguracaoProjeto tratam 200, 404, 503 e sem token', async () => {
+    expect(await fetchProjeto(null, 'e1', 'p1', vi.fn())).toMatchObject({ ok: false, status: 401 });
+    expect(await fetchConfiguracaoProjeto(null, 'e1', 'p1', vi.fn())).toMatchObject({
+      ok: false,
+      status: 401
+    });
+
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(resposta(200, projetoMock))
+      .mockResolvedValueOnce(resposta(200, projetoMock.configuracao))
+      .mockResolvedValueOnce(resposta(404, { erro: 'projeto_nao_encontrado', mensagem: 'N/A' }))
+      .mockRejectedValueOnce(new TypeError('offline'));
+
+    expect(await fetchProjeto('tok', 'e1', 'p1', fetchImpl)).toEqual({
+      ok: true,
+      status: 200,
+      projeto: projetoMock
+    });
+    expect(await fetchConfiguracaoProjeto('tok', 'e1', 'p1', fetchImpl)).toEqual({
+      ok: true,
+      status: 200,
+      configuracao: projetoMock.configuracao
+    });
+    expect(await fetchProjeto('tok', 'e1', 'p2', fetchImpl)).toMatchObject({
+      ok: false,
+      status: 404,
+      erro: { erro: 'projeto_nao_encontrado' }
+    });
+    expect(await fetchConfiguracaoProjeto('tok', 'e1', 'p2', fetchImpl)).toMatchObject({
+      ok: false,
+      status: 503
+    });
   });
 });

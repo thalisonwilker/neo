@@ -49,7 +49,16 @@ async def test_0040_AC_1_criar_espaco(api_harness: _ApiTestHarness) -> None:
     )
     assert res.status_code == 201
     corpo = res.json()
-    assert set(corpo) == {"id", "nome", "tipo", "meta_semanal", "agentes_sugeridos", "criado_em"}
+    assert set(corpo) == {
+        "id",
+        "nome",
+        "tipo",
+        "meta_semanal",
+        "agentes_sugeridos",
+        "projetos_ativos",
+        "criado_em",
+    }
+    assert corpo["projetos_ativos"] == 0
     assert corpo["nome"] == "Faculdade"
     assert corpo["tipo"] == "estudos"
     assert corpo["meta_semanal"] == 12

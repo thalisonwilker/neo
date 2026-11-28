@@ -14,6 +14,13 @@ from neo.domain.identidade import (
     PrimeiroAcessoPendenteError,
     TokenInvalidoError,
 )
+from neo.domain.projetos import (
+    ChaveIdempotenciaConflitanteError,
+    DadosProjetoInvalidosError,
+    EspacoNaoEncontradoError,
+    ProjetoNaoEncontradoError,
+    TipoEspacoNaoSuportadoError,
+)
 
 
 def _json_erro(
@@ -59,6 +66,36 @@ def registrar_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ClerkIndisponivelError)
     async def _tratar_clerk_indisponivel(_: Request, exc: ClerkIndisponivelError) -> JSONResponse:
         return _json_erro(503, exc.codigo, exc.mensagem)
+
+    @app.exception_handler(EspacoNaoEncontradoError)
+    async def _tratar_espaco_nao_encontrado(
+        _: Request, exc: EspacoNaoEncontradoError
+    ) -> JSONResponse:
+        return _json_erro(404, exc.codigo, exc.mensagem)
+
+    @app.exception_handler(ProjetoNaoEncontradoError)
+    async def _tratar_projeto_nao_encontrado(
+        _: Request, exc: ProjetoNaoEncontradoError
+    ) -> JSONResponse:
+        return _json_erro(404, exc.codigo, exc.mensagem)
+
+    @app.exception_handler(TipoEspacoNaoSuportadoError)
+    async def _tratar_tipo_espaco_nao_suportado(
+        _: Request, exc: TipoEspacoNaoSuportadoError
+    ) -> JSONResponse:
+        return _json_erro(422, exc.codigo, exc.mensagem)
+
+    @app.exception_handler(DadosProjetoInvalidosError)
+    async def _tratar_dados_projeto_invalidos(
+        _: Request, exc: DadosProjetoInvalidosError
+    ) -> JSONResponse:
+        return _json_erro(422, exc.codigo, exc.mensagem, campo=exc.campo)
+
+    @app.exception_handler(ChaveIdempotenciaConflitanteError)
+    async def _tratar_idempotencia_conflitante(
+        _: Request, exc: ChaveIdempotenciaConflitanteError
+    ) -> JSONResponse:
+        return _json_erro(409, exc.codigo, exc.mensagem)
 
     @app.exception_handler(RequestValidationError)
     async def _tratar_validacao_request(_: Request, exc: RequestValidationError) -> JSONResponse:
