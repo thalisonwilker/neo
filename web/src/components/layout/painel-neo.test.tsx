@@ -35,7 +35,6 @@ vi.mock('@/features/onboarding/components/neo-access-guard', () => ({
 }));
 
 import { SidebarProvider } from '@/components/ui/sidebar';
-import { CriarEspacoProvider } from '@/features/espacos/components/criar-espaco-provider';
 import { metadata as rootMetadata } from '@/app/layout';
 import { metadata as homeMetadata } from '@/app/dashboard/overview/page';
 import { metadata as contaMetadata } from '@/app/dashboard/profile/[[...profile]]/page';
@@ -113,58 +112,68 @@ describe('0039 AC-1: páginas e APIs de exemplo deixam de existir', () => {
 function renderSidebar() {
   return render(
     <SidebarProvider defaultOpen>
-      <CriarEspacoProvider>
-        <AppSidebar />
-      </CriarEspacoProvider>
+      <AppSidebar />
     </SidebarProvider>
   );
 }
 
-describe('0039 AC-2 e 0041 AC-4: menu lateral contextual ao Espaço', () => {
-  it('AC-4: mostra marca NEO, "Voltar ao Início", contexto do Espaço Trabalho com "Dashboard" ativa, lista de Espaços e "Novo Espaço"', () => {
+describe('0039 AC-2, 0041 AC-4 e 0043 AC-1 a AC-4: organização da sidebar contextual', () => {
+  it('AC-1 a AC-4: exibe perfil no topo (sem marca NEO), contexto e navegação no meio (sem seção Espaços) e "Voltar ao Início" no rodapé', () => {
     mocks.pathname = '/dashboard/espacos/e1';
     renderSidebar();
-    expect(screen.getByRole('link', { name: 'NEO — Início' })).toHaveAttribute(
-      'href',
-      '/dashboard/overview'
-    );
-    expect(screen.getByRole('link', { name: 'Voltar ao Início' })).toHaveAttribute(
-      'href',
-      '/dashboard/overview'
-    );
 
-    const contexto = document.querySelector('[data-slot="espaco-contexto"]') as HTMLElement;
+    const headerSidebar = document.querySelector('[data-slot="sidebar-header"]') as HTMLElement;
+    const contentSidebar = document.querySelector('[data-slot="sidebar-content"]') as HTMLElement;
+    const footerSidebar = document.querySelector('[data-slot="sidebar-footer"]') as HTMLElement;
+
+    expect(within(headerSidebar).getByText('Thalyson Wilker')).toBeInTheDocument();
+    expect(within(headerSidebar).getByText('dev@neo.app')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'NEO — Início' })).not.toBeInTheDocument();
+
+    const contexto = within(contentSidebar).getByText('Neo').closest('[data-slot="espaco-contexto"]') as HTMLElement;
     expect(contexto).toHaveAttribute('data-tipo', 'trabalho');
     expect(within(contexto).getByText('Neo')).toHaveStyle({ color: '#00FFB2' });
     expect(within(contexto).getByText('Trabalho')).toBeInTheDocument();
 
-    const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
+    const navEspaco = within(contentSidebar).getByRole('list', { name: 'Navegação do Espaço' });
     const dashboardLink = within(navEspaco).getByRole('link', { name: 'Dashboard' });
     expect(dashboardLink).toHaveAttribute('href', '/dashboard/espacos/e1');
     expect(dashboardLink).toHaveAttribute('aria-current', 'page');
 
-    const grupoEspacos = screen.getByRole('list', { name: 'Espaços' });
-    expect(
-      within(grupoEspacos)
-        .getAllByRole('listitem')
-        .map((i) => i.textContent)
-    ).toEqual(['Neo', 'Faculdade', 'Novo Espaço']);
+    expect(screen.queryByRole('list', { name: 'Espaços' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Novo Espaço')).not.toBeInTheDocument();
+
+    const voltarLink = within(footerSidebar).getByRole('link', { name: 'Voltar ao Início' });
+    expect(voltarLink).toHaveAttribute('href', '/dashboard/overview');
+    expect(within(footerSidebar).queryByText('Thalyson Wilker')).not.toBeInTheDocument();
+
+    // Garante ordem DOM: header -> contexto -> navegação -> footer.
+    expect(headerSidebar.compareDocumentPosition(contexto) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(contexto.compareDocumentPosition(navEspaco) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(navEspaco.compareDocumentPosition(footerSidebar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText(/organiza/i)).not.toBeInTheDocument();
   });
 
-  it('0041 AC-4 / 0042 AC-6: Espaço Estudos preserva item único "Visão geral" ativo', () => {
+  it('0041 AC-4 / 0042 AC-6 / 0043 AC-4: Espaço Estudos segue os 4 blocos e preserva item "Visão geral" ativo', () => {
     mocks.pathname = '/dashboard/espacos/e2';
     renderSidebar();
+    const headerSidebar = document.querySelector('[data-slot="sidebar-header"]') as HTMLElement;
+    const footerSidebar = document.querySelector('[data-slot="sidebar-footer"]') as HTMLElement;
+    expect(within(headerSidebar).getByText('Thalyson Wilker')).toBeInTheDocument();
+    expect(within(footerSidebar).getByRole('link', { name: 'Voltar ao Início' })).toBeInTheDocument();
+
     const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
     const visaoGeral = within(navEspaco).getByRole('link', { name: 'Visão geral' });
     expect(visaoGeral).toHaveAttribute('href', '/dashboard/espacos/e2');
     expect(visaoGeral).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('list', { name: 'Espaços' })).not.toBeInTheDocument();
   });
 
-  it('o menu do usuário tem só "Minha conta" e "Sair"', async () => {
+  it('o menu do usuário no topo tem só "Minha conta" e "Sair"', async () => {
     mocks.pathname = '/dashboard/espacos/e1';
     renderSidebar();
-    fireEvent.click(screen.getAllByText('Thalyson Wilker')[0]);
+    const headerSidebar = document.querySelector('[data-slot="sidebar-header"]') as HTMLElement;
+    fireEvent.click(within(headerSidebar).getByText('Thalyson Wilker'));
     const itens = await screen.findAllByRole('menuitem');
     expect(itens.map((i) => i.textContent)).toEqual(['Minha conta', 'Sair']);
   });
@@ -172,7 +181,8 @@ describe('0039 AC-2 e 0041 AC-4: menu lateral contextual ao Espaço', () => {
   it('"Minha conta" leva a /dashboard/profile (0039 AC-3)', async () => {
     mocks.pathname = '/dashboard/espacos/e1';
     renderSidebar();
-    fireEvent.click(screen.getAllByText('Thalyson Wilker')[0]);
+    const headerSidebar = document.querySelector('[data-slot="sidebar-header"]') as HTMLElement;
+    fireEvent.click(within(headerSidebar).getByText('Thalyson Wilker'));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Minha conta' }));
     expect(mocks.push).toHaveBeenCalledWith('/dashboard/profile');
   });

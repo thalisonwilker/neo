@@ -322,6 +322,52 @@ describe('0042 AC-2, AC-3, AC-4, AC-6, AC-7: sidebar contextual do Espaço Traba
     );
     expect(document.querySelector('[data-slot="sidebar"]')).toBeNull();
   });
+
+  it('0043 AC-1 a AC-5: garante separação visual, estado recolhido e remoção da seção Espaços em todos os tipos', () => {
+    const { rerender } = render(
+      <DashboardShell defaultSidebarOpen={false}>
+        <div>recolhida</div>
+      </DashboardShell>
+    );
+    expect(document.querySelector('[data-slot="sidebar"]')).toHaveAttribute(
+      'data-state',
+      'collapsed'
+    );
+    const headerSidebar = document.querySelector('[data-slot="sidebar-header"]') as HTMLElement;
+    const footerSidebar = document.querySelector('[data-slot="sidebar-footer"]') as HTMLElement;
+    expect(within(headerSidebar).getByText('Thalyson Wilker')).toBeInTheDocument();
+    expect(within(footerSidebar).getByRole('link', { name: 'Voltar ao Início' })).toHaveAttribute(
+      'href',
+      '/dashboard/overview'
+    );
+    expect(document.querySelectorAll('[data-slot="sidebar-separator"]').length).toBeGreaterThanOrEqual(
+      1
+    );
+    expect(screen.queryByRole('list', { name: 'Espaços' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'NEO — Início' })).not.toBeInTheDocument();
+
+    // Mobile: clicar em "Voltar ao Início" no rodapé fecha o drawer.
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn()
+    });
+    rerender(
+      <DashboardShell key='mobile-0043' defaultSidebarOpen>
+        <div>mobile</div>
+      </DashboardShell>
+    );
+    const toggleMobile = screen.getByRole('button', { name: 'Recolher ou abrir o menu' });
+    fireEvent.click(toggleMobile);
+    expect(toggleMobile).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(
+      within(document.querySelector('[data-slot="sidebar-footer"]') as HTMLElement).getByRole(
+        'link',
+        { name: 'Voltar ao Início' }
+      )
+    );
+    expect(toggleMobile).toHaveAttribute('aria-expanded', 'false');
+  });
 });
 
 describe('0042 AC-1, AC-5, AC-6: jornada integrada de Espaço Trabalho', () => {

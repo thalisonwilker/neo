@@ -19,8 +19,14 @@ import { UserAvatarProfile } from '@/components/user-avatar-profile';
 import { MINHA_CONTA_PATH } from '@/config/nav-config';
 import { SIGN_OUT_LABEL, useSignOut } from '@/features/auth/use-sign-out';
 
-/** 0039 AC-3 e 0041 AC-2: menu do usuário reutilizável para o cabeçalho global e o rodapé da sidebar. */
-export function UserMenu({ variante }: { variante: 'sidebar' | 'header' }) {
+/** 0039 AC-3, 0041 AC-2 e 0043 AC-1: menu do usuário reutilizável para o cabeçalho global e o topo da sidebar. */
+export function UserMenu({
+  variante,
+  aoNavegar
+}: {
+  variante: 'sidebar' | 'header';
+  aoNavegar?: () => void;
+}) {
   const { user } = useUser();
   const signOut = useSignOut();
   const router = useRouter();
@@ -29,7 +35,7 @@ export function UserMenu({ variante }: { variante: 'sidebar' | 'header' }) {
     <DropdownMenuContent
       className='min-w-56 rounded-lg'
       side={variante === 'sidebar' ? 'right' : 'bottom'}
-      align='end'
+      align={variante === 'sidebar' ? 'start' : 'end'}
       sideOffset={variante === 'sidebar' ? 4 : 6}
     >
       <DropdownMenuGroup>
@@ -41,7 +47,12 @@ export function UserMenu({ variante }: { variante: 'sidebar' | 'header' }) {
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
-        <DropdownMenuItem onClick={() => router.push(MINHA_CONTA_PATH)}>
+        <DropdownMenuItem
+          onClick={() => {
+            aoNavegar?.();
+            router.push(MINHA_CONTA_PATH);
+          }}
+        >
           <Icons.account />
           Minha conta
         </DropdownMenuItem>
@@ -85,17 +96,18 @@ export function UserMenu({ variante }: { variante: 'sidebar' | 'header' }) {
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuButton
-                size='lg'
-                className='data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground'
-              />
-            }
+          <SidebarMenuButton
+            size='lg'
+            tooltip={user?.fullName || 'Perfil'}
+            className='data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground'
+            render={<DropdownMenuTrigger />}
           >
             {user && <UserAvatarProfile className='size-8 rounded-lg' showInfo user={user} />}
-            <Icons.chevronsUpDown className='text-muted-foreground ml-auto size-4' />
-          </DropdownMenuTrigger>
+            <Icons.chevronsUpDown
+              className='text-muted-foreground ml-auto size-4 group-data-[collapsible=icon]:hidden'
+              aria-hidden
+            />
+          </SidebarMenuButton>
           {conteudo}
         </DropdownMenu>
       </SidebarMenuItem>
