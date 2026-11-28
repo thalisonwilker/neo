@@ -6,7 +6,7 @@ alwaysApply: true
 
 # Spec — Refatoração da organização da sidebar contextual
 
-> **Fonte da verdade.** Status: aprovado (28/11/2026) · Tier: pequeno
+> **Fonte da verdade.** Status: implementado (28/11/2026) · Tier: pequeno
 > Termos conforme [docs/glossary.md](../../docs/glossary.md) e [domínio da 0040](../0040-criar-espaco/domain.md).
 > Evolui pontualmente a estrutura da sidebar contextual definida em [0039](../0039-limpeza-template-painel/spec.md) (`AC-2`), [0040](../0040-criar-espaco/spec.md) (`AC-7`, `AC-10`, `AC-15`), [0041](../0041-navegacao-contextual-espaco/spec.md) (`AC-4`, `AC-5`, `AC-7`) e [0042](../0042-navegacao-espaco-trabalho/spec.md) (`AC-1`, `AC-7`).
 
