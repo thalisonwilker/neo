@@ -17,9 +17,7 @@ import {
   SidebarSeparator,
   useSidebar
 } from '@/components/ui/sidebar';
-import { IconeDoTipoEspaco } from '@/features/espacos/components/icone-do-tipo';
 import { navegacaoDoEspaco, type EntradaNavegacaoEspaco } from '@/features/espacos/navegacao';
-import { PERFIS_DE_TIPO } from '@/features/espacos/perfis';
 import { useUsuarioNeo } from '@/features/onboarding/components/neo-access-guard';
 import type { EspacoDTO } from '@/lib/api';
 import Link from 'next/link';
@@ -201,25 +199,6 @@ export default function AppSidebar({ espacoAtivo }: { espacoAtivo?: EspacoDTO } 
       <SidebarContent className='overflow-x-hidden'>
         {espacoAtual ? (
           <SidebarGroup className={railPadding} aria-label='Espaço selecionado'>
-            <div
-              data-slot='espaco-contexto'
-              data-tipo={espacoAtual.tipo}
-              className='flex items-center gap-2 px-2 py-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0'
-            >
-              <IconeDoTipoEspaco tipo={espacoAtual.tipo} size={16} />
-              <div className='flex min-w-0 flex-col group-data-[collapsible=icon]:hidden'>
-                <span
-                  className='truncate text-xs font-semibold tracking-wide'
-                  style={{ color: PERFIS_DE_TIPO[espacoAtual.tipo].cor }}
-                  title={espacoAtual.nome}
-                >
-                  {espacoAtual.nome}
-                </span>
-                <span className='text-muted-foreground truncate text-[11px]'>
-                  {PERFIS_DE_TIPO[espacoAtual.tipo].rotulo}
-                </span>
-              </div>
-            </div>
             <SidebarMenu className='gap-0.5' aria-label='Navegação do Espaço'>
               {entradas.map((entrada) => (
                 <EntradaDeNavegacaoDoEspaco

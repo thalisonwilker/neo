@@ -18,9 +18,8 @@ A sidebar contextual exibida dentro de qualquer Espaço (`/dashboard/espacos/<id
 | Ordem | Região | Comportamento de rolagem | Conteúdo |
 |---|---|---|---|
 | 1 | Topo (`SidebarHeader`) | Fixo | **Perfil do usuário** (`UserMenu`: avatar, nome e e-mail quando expandida; avatar com tooltip quando recolhida; dropdown com **"Minha conta"** → `/dashboard/profile` e **"Sair"**). Sem marca NEO. |
-| 2 | Início de `SidebarContent` | Rola com a navegação | **Identificação do Espaço selecionado** (ícone, cor do tipo, nome truncado com `title` e rótulo do tipo). |
-| 3 | Corpo de `SidebarContent` | Rolagem independente (`overflow-auto`) | **Navegação contextual do Espaço** (9 grupos expansíveis/diretos para **Trabalho**; **"Visão geral"** para **Estudos**, **Hobbies** e **Pessoal**). Sem seção "Espaços". |
-| 4 | Rodapé (`SidebarFooter` + separador visual) | Fixo | Ação **"Voltar ao Início"** (link para `/dashboard/overview`, fecha drawer mobile ao navegar e oculta a sidebar ao chegar no dashboard global). Sem menu do usuário. |
+| 2 | Corpo de `SidebarContent` | Rolagem independente (`overflow-auto`) | **Navegação contextual do Espaço** (9 grupos expansíveis/diretos para **Trabalho**; **"Visão geral"** para **Estudos**, **Hobbies** e **Pessoal**). Sem seção "Espaços" e sem bloco de identificação do Espaço selecionado. |
+| 3 | Rodapé (`SidebarFooter` + separador visual) | Fixo | Ação **"Voltar ao Início"** (link para `/dashboard/overview`, fecha drawer mobile ao navegar e oculta a sidebar ao chegar no dashboard global). Sem menu do usuário. |
 
 ## Critérios de aceite
 
@@ -51,7 +50,7 @@ A sidebar contextual exibida dentro de qualquer Espaço (`/dashboard/espacos/<id
 - **Dado** um Espaço válido de qualquer tipo (`trabalho`, `estudos`, `hobbies` ou `pessoal`)
 - **Quando** a sidebar é renderizada
 - **Então**:
-  - os elementos aparecem exatamente na ordem **1) Perfil do usuário** (`sidebar-header`, fixo) → **2) Identificação do Espaço selecionado** (`espaco-contexto`) → **3) Navegação contextual do Espaço** (`Navegação do Espaço`) → **4) "Voltar ao Início"** (`sidebar-footer`, fixo);
+  - os elementos aparecem exatamente na ordem **1) Perfil do usuário** (`sidebar-header`, fixo) → **2) Navegação contextual do Espaço** (`Navegação do Espaço`) → **3) "Voltar ao Início"** (`sidebar-footer`, fixo), sem bloco `espaco-contexto`;
   - `SidebarContent` mantém rolagem independente (`min-h-0 flex-1 overflow-auto`) enquanto `SidebarHeader` e `SidebarFooter` permanecem fixos;
   - a navegação contextual de **Trabalho** (9 grupos, Home expandido, Dashboard ativo, selos `"Em breve"`) e dos demais tipos (`Visão geral`) permanece integralmente preservada
 

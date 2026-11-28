@@ -40,7 +40,7 @@ Ordem obrigatória dos 9 grupos exibidos **exclusivamente** quando o Espaço abe
 - **Dado** um Usuário acessando um Espaço válido do tipo **Trabalho** em `/dashboard/espacos/<id>`
 - **Quando** a sidebar contextual carrega
 - **Então**:
-  - o cabeçalho do contexto do Espaço exibe **ícone, cor do tipo (`#00FFB2`), nome** (truncado com `title` completo) e **tipo (`Trabalho`)** do Espaço selecionado;
+  - a sidebar **não** repete bloco de contexto do Espaço nem exibe a marca NEO;
   - a área de navegação do Espaço apresenta exatamente os **9 grupos** na ordem da tabela acima (**Home**, **Projetos**, **Entregas**, **Clientes**, **Orçamentos**, **Agentes & Skills**, **Insights**, **Integrações**, **Configurações**), com ícones semânticos em cada grupo e item e todos os subitens na ordem estabelecida
 
 ### AC-3: Expansão e recolhimento independente dos grupos

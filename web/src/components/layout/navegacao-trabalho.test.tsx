@@ -126,14 +126,10 @@ function renderSidebarTrabalho() {
 }
 
 describe('0042 AC-2, AC-3, AC-4, AC-6, AC-7: sidebar contextual do Espaço Trabalho', () => {
-  it('AC-2: exibe contexto (nome, ícone e tipo Trabalho) e os 9 grupos na ordem estabelecida com ícones', () => {
+  it('AC-2: não exibe bloco de contexto do Espaço e mostra os 9 grupos na ordem estabelecida com ícones', () => {
     renderSidebarTrabalho();
 
-    const contexto = document.querySelector('[data-slot="espaco-contexto"]') as HTMLElement;
-    expect(contexto).toHaveAttribute('data-tipo', 'trabalho');
-    expect(contexto.querySelector('svg')).toHaveStyle({ color: '#00FFB2' });
-    expect(within(contexto).getByText('Neo Trabalho')).toHaveStyle({ color: '#00FFB2' });
-    expect(within(contexto).getByText('Trabalho')).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="espaco-contexto"]')).toBeNull();
 
     const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
     const grupos = Array.from(navEspaco.querySelectorAll(':scope > [data-grupo]'));
@@ -262,36 +258,32 @@ describe('0042 AC-2, AC-3, AC-4, AC-6, AC-7: sidebar contextual do Espaço Traba
   });
 
   it.each([
-    ['estudos', '/dashboard/espacos/e1', 'Estudos'],
-    ['hobbies', '/dashboard/espacos/h1', 'Hobbies'],
-    ['pessoal', '/dashboard/espacos/p1', 'Pessoal']
-  ])(
-    'AC-6: tipo %s exibe apenas "Visão geral" sem os grupos exclusivos de Trabalho',
-    (_, rota, rotulo) => {
-      mocks.pathname = rota;
-      renderSidebarTrabalho();
-      const contexto = document.querySelector('[data-slot="espaco-contexto"]') as HTMLElement;
-      expect(within(contexto).getByText(rotulo)).toBeInTheDocument();
+    ['estudos', '/dashboard/espacos/e1'],
+    ['hobbies', '/dashboard/espacos/h1'],
+    ['pessoal', '/dashboard/espacos/p1']
+  ])('AC-6: tipo %s exibe apenas "Visão geral" sem os grupos exclusivos de Trabalho', (_, rota) => {
+    mocks.pathname = rota;
+    renderSidebarTrabalho();
+    expect(document.querySelector('[data-slot="espaco-contexto"]')).toBeNull();
 
-      const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
-      const links = within(navEspaco).getAllByRole('link');
-      expect(links).toHaveLength(1);
-      expect(links[0]).toHaveTextContent('Visão geral');
-      expect(links[0]).toHaveAttribute('aria-current', 'page');
+    const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
+    const links = within(navEspaco).getAllByRole('link');
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveTextContent('Visão geral');
+    expect(links[0]).toHaveAttribute('aria-current', 'page');
 
-      for (const exclusivo of [
-        'Projetos',
-        'Entregas',
-        'Clientes',
-        'Orçamentos',
-        'Agentes & Skills',
-        'Insights',
-        'Integrações'
-      ]) {
-        expect(within(navEspaco).queryByText(exclusivo)).not.toBeInTheDocument();
-      }
+    for (const exclusivo of [
+      'Projetos',
+      'Entregas',
+      'Clientes',
+      'Orçamentos',
+      'Agentes & Skills',
+      'Insights',
+      'Integrações'
+    ]) {
+      expect(within(navEspaco).queryByText(exclusivo)).not.toBeInTheDocument();
     }
-  );
+  });
 
   it('AC-7: preserva retorno ao Início (ocultando sidebar) e controles de desktop/mobile', () => {
     const { rerender } = render(
@@ -463,10 +455,9 @@ describe('0042 AC-1, AC-5, AC-6: jornada integrada de Espaço Trabalho', () => {
       </CriarEspacoProvider>
     );
 
-    const contexto = document.querySelector('[data-slot="espaco-contexto"]') as HTMLElement;
-    expect(within(contexto).getByText('Consultoria')).toBeInTheDocument();
-    expect(within(contexto).queryByText('Neo Trabalho')).not.toBeInTheDocument();
-    expect(within(screen.getByRole('banner')).getByText('Consultoria')).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="espaco-contexto"]')).toBeNull();
+    expect(document.title).toBe('Consultoria | NEO');
+    expect(within(screen.getByRole('banner')).queryByText('Consultoria')).not.toBeInTheDocument();
     expect(screen.getByText('meta de 45h')).toBeInTheDocument();
 
     const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });

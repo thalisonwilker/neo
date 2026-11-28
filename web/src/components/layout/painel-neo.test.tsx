@@ -118,7 +118,7 @@ function renderSidebar() {
 }
 
 describe('0039 AC-2, 0041 AC-4 e 0043 AC-1 a AC-4: organização da sidebar contextual', () => {
-  it('AC-1 a AC-4: exibe perfil no topo (sem marca NEO), contexto e navegação no meio (sem seção Espaços) e "Voltar ao Início" no rodapé', () => {
+  it('AC-1 a AC-4: exibe perfil no topo (sem marca NEO), navegação no meio (sem bloco de contexto nem seção Espaços) e "Voltar ao Início" no rodapé', () => {
     mocks.pathname = '/dashboard/espacos/e1';
     renderSidebar();
 
@@ -130,12 +130,7 @@ describe('0039 AC-2, 0041 AC-4 e 0043 AC-1 a AC-4: organização da sidebar cont
     expect(within(headerSidebar).getByText('dev@neo.app')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'NEO — Início' })).not.toBeInTheDocument();
 
-    const contexto = within(contentSidebar)
-      .getByText('Neo')
-      .closest('[data-slot="espaco-contexto"]') as HTMLElement;
-    expect(contexto).toHaveAttribute('data-tipo', 'trabalho');
-    expect(within(contexto).getByText('Neo')).toHaveStyle({ color: '#00FFB2' });
-    expect(within(contexto).getByText('Trabalho')).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="espaco-contexto"]')).toBeNull();
 
     const navEspaco = within(contentSidebar).getByRole('list', { name: 'Navegação do Espaço' });
     const dashboardLink = within(navEspaco).getByRole('link', { name: 'Dashboard' });
@@ -149,12 +144,9 @@ describe('0039 AC-2, 0041 AC-4 e 0043 AC-1 a AC-4: organização da sidebar cont
     expect(voltarLink).toHaveAttribute('href', '/dashboard/overview');
     expect(within(footerSidebar).queryByText('Thalyson Wilker')).not.toBeInTheDocument();
 
-    // Garante ordem DOM: header -> contexto -> navegação -> footer.
+    // Garante ordem DOM: header -> navegação -> footer.
     expect(
-      headerSidebar.compareDocumentPosition(contexto) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    expect(
-      contexto.compareDocumentPosition(navEspaco) & Node.DOCUMENT_POSITION_FOLLOWING
+      headerSidebar.compareDocumentPosition(navEspaco) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     expect(
       navEspaco.compareDocumentPosition(footerSidebar) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -245,14 +237,14 @@ describe('0039 AC-4 e 0041 AC-2: cabeçalho enxuto nos dois modos', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('no modo Espaço, mostra só o botão do menu e a trilha do Espaço', () => {
+  it('no modo Espaço, mostra só o botão do menu sem trilha do Espaço', () => {
     mocks.pathname = '/dashboard/espacos/e1';
     renderHeaderComSidebar();
     const header = screen.getByRole('banner');
     expect(
       within(header).getByRole('button', { name: 'Recolher ou abrir o menu' })
     ).toBeInTheDocument();
-    expect(within(header).getByText('Neo')).toBeInTheDocument();
+    expect(within(header).queryByText('Neo')).not.toBeInTheDocument();
     expect(header.querySelectorAll('a')).toHaveLength(0);
   });
 });
@@ -361,25 +353,26 @@ describe('0041 AC-1, AC-2, AC-5, AC-6: DashboardShell condicional', () => {
     expect(toggleMobile).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('AC-5 e AC-7: retornar ao Início oculta a sidebar, trocar de Espaço atualiza contexto e mobile fecha ao navegar', () => {
+  it('AC-5 e AC-7: retornar ao Início oculta a sidebar, trocar de Espaço atualiza navegação e mobile fecha ao navegar', () => {
     mocks.pathname = '/dashboard/espacos/e1';
     const { rerender } = render(
       <DashboardShell defaultSidebarOpen>
         <div>conteudo</div>
       </DashboardShell>
     );
-    expect(document.querySelector('[data-slot="espaco-contexto"]')).toHaveTextContent('Neo');
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+      'href',
+      '/dashboard/espacos/e1'
+    );
 
-    // Troca direta de Espaço: mantém sidebar e atualiza contexto para e2.
+    // Troca direta de Espaço: mantém sidebar e atualiza navegação para e2.
     mocks.pathname = '/dashboard/espacos/e2';
     rerender(
       <DashboardShell defaultSidebarOpen>
         <div>conteudo</div>
       </DashboardShell>
     );
-    const contextoE2 = document.querySelector('[data-slot="espaco-contexto"]') as HTMLElement;
-    expect(contextoE2).toHaveAttribute('data-tipo', 'estudos');
-    expect(within(contextoE2).getByText('Faculdade')).toHaveStyle({ color: '#38BDF8' });
+    expect(document.querySelector('[data-slot="espaco-contexto"]')).toBeNull();
     expect(screen.getByRole('link', { name: 'Visão geral' })).toHaveAttribute(
       'href',
       '/dashboard/espacos/e2'

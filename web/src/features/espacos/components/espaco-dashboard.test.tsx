@@ -117,13 +117,15 @@ describe('0040 AC-13: dashboard vazio do Espaço', () => {
     expect(itens[3].textContent).toBe(quarto);
   });
 
-  it('a trilha do cabeçalho mostra o nome do Espaço', () => {
+  it('no modo Espaço, o cabeçalho exibe apenas o controle da sidebar sem repetir o nome do Espaço', () => {
     render(
       <SidebarProvider defaultOpen>
         <Header />
       </SidebarProvider>
     );
-    expect(within(screen.getByRole('banner')).getByText('Novo Espaço de trabalho')).toBeVisible();
+    const banner = screen.getByRole('banner');
+    expect(within(banner).getByRole('button', { name: 'Recolher ou abrir o menu' })).toBeVisible();
+    expect(within(banner).queryByText('Novo Espaço de trabalho')).not.toBeInTheDocument();
   });
 });
 
