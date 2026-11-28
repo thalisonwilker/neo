@@ -32,7 +32,7 @@ Ordem obrigatória dos 9 grupos exibidos **exclusivamente** quando o Espaço abe
 ## Critérios de aceite
 
 ### AC-1: Criação de Espaço Trabalho com validação, persistência e redirecionamento
-- **Dado** o modal **"Criar Espaço"** aberto a partir da página inicial (`+`) ou da sidebar (**"Novo Espaço"**) com o tipo **Trabalho** selecionado
+- **Dado** o modal **"Criar Espaço"** aberto a partir da página inicial (`+`) *(item da sidebar removido pela [0043](../0043-organizacao-sidebar-contextual/spec.md))* com o tipo **Trabalho** selecionado
 - **Quando** o Usuário informa nome obrigatório (1 a 100 caracteres), meta semanal válida (1 a 168 horas, sugerida em 30h) e escolhe ligar ou desligar a opção de carregar agentes e skills sugeridos (`agentes_sugeridos`), e confirma
 - **Então** o painel valida os campos obrigatórios (impedindo envio inválido), persiste `nome`, `tipo: "trabalho"`, `meta_semanal` e `agentes_sugeridos` via `POST /v1/espacos`, redireciona para `/dashboard/espacos/<novo-id>` e, confirmada a autorização do Espaço na conta, exibe o dashboard de Trabalho com a sidebar contextual de Trabalho
 
@@ -71,13 +71,13 @@ Ordem obrigatória dos 9 grupos exibidos **exclusivamente** quando o Espaço abe
   - abre um Espaço do tipo **Estudos**, **Hobbies** ou **Pessoal** → exibe **apenas** a navegação padrão desse tipo (**Visão geral**), sem exibir nenhum dos 9 grupos exclusivos de Trabalho;
   - acessa um ID inexistente/de terceiro ou enquanto a validação/autorização está pendente → mantém a sidebar **indisponível** conforme a 0041
 
-### AC-7: Controles da sidebar, retorno ao Início, troca de Espaços e menu do usuário
+### AC-7: Controles da sidebar, retorno ao Início e menu do usuário
 - **Dado** um Usuário dentro de um Espaço **Trabalho**
 - **Quando** interage com os controles estruturais da sidebar
 - **Então**:
   - recolher e expandir a sidebar em desktop (`SidebarToggle` / cookie `sidebar_state`) e abrir/fechar o drawer em mobile funcionam sem quebra visual;
-  - a opção **"Voltar ao Início"** (e a marca **NEO**) leva para `/dashboard/overview` e torna a sidebar indisponível (0041 AC-5);
-  - o grupo de troca rápida **"Espaços"** + **"Novo Espaço"** e o rodapé com o menu do usuário (**"Minha conta"** e **"Sair"**) permanecem preservados e fecham o drawer mobile ao navegar
+  - a opção **"Voltar ao Início"** no rodapé da sidebar leva para `/dashboard/overview` e torna a sidebar indisponível (`0041 AC-5`);
+  - o menu do usuário (**"Minha conta"** e **"Sair"**) permanece no topo da sidebar (`0043 AC-1`) e fecha o drawer mobile ao navegar *(troca rápida e "Novo Espaço" na sidebar removidos pela [0043](../0043-organizacao-sidebar-contextual/spec.md))*
 
 ### AC-8: Extensibilidade, Design System, acessibilidade e regressão zero
 - **Dado** a implementação da navegação por tipo de Espaço

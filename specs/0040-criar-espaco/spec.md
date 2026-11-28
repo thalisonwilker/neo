@@ -60,7 +60,7 @@ dashboard vazio desse Espaço, na cor e com os indicadores do tipo.
 
 ### AC-7: Abrir o modal
 - **Dado** o painel aberto
-- **Quando** a pessoa clica no "+" ("Novo Espaço") do cartão Espaços da página inicial ou no item "Novo Espaço" do menu lateral
+- **Quando** a pessoa clica no "+" ("Novo Espaço") do cartão Espaços da página inicial *(item da sidebar removido pela [0043](../0043-organizacao-sidebar-contextual/spec.md))*
 - **Então** abre o modal "Criar Espaço", com o texto "Escolha o tipo. Ele define o calendário, as tarefas, os agentes e as skills sugeridas.", o nome vazio com foco, o tipo Trabalho selecionado, a meta em 30 horas e a opção "Criar agentes e skills sugeridos para este tipo" desligada
 
 ### AC-8: Escolher o tipo
@@ -76,7 +76,7 @@ dashboard vazio desse Espaço, na cor e com os indicadores do tipo.
 ### AC-10: Criar e abrir o dashboard
 - **Dado** o modal preenchido e válido
 - **Quando** a pessoa clica em "Criar Espaço"
-- **Então** o painel chama `POST /v1/espacos` com nome, tipo, meta e a opção de agentes; enquanto espera, o botão fica desabilitado com "Criando…"; com 201, o modal fecha, o painel vai para `/dashboard/espacos/<id>` e o novo Espaço passa a aparecer no cartão Espaços da página inicial e no menu lateral
+- **Então** o painel chama `POST /v1/espacos` com nome, tipo, meta e a opção de agentes; enquanto espera, o botão fica desabilitado com "Criando…"; com 201, o modal fecha, o painel vai para `/dashboard/espacos/<id>` e o novo Espaço passa a aparecer no cartão Espaços da página inicial *(troca rápida na sidebar removida pela [0043](../0043-organizacao-sidebar-contextual/spec.md))*
 
 ### AC-11: Erro ao criar
 - **Dado** o modal preenchido
@@ -103,10 +103,8 @@ dashboard vazio desse Espaço, na cor e com os indicadores do tipo.
 - **Quando** abre `/dashboard/espacos/<id>` com um id que não é de um Espaço dele
 - **Então** vê "Espaço não encontrado" com um link para o Início, sem dados de outro Usuário
 
-### AC-15: Espaços no menu lateral
-- **Dado** um Usuário com Espaços
-- **Quando** olha o menu lateral
-- **Então** vê o grupo "Espaços" com um atalho por Espaço, na ordem de criação, com o ícone e a cor do tipo e o nome cortado com reticências se for longo; o atalho do Espaço aberto fica destacado; o grupo termina com o item "Novo Espaço"
+### AC-15: Espaços no menu lateral *(revogado pela [0043](../0043-organizacao-sidebar-contextual/spec.md))*
+- A listagem, troca rápida de Espaços e o item "Novo Espaço" foram removidos da sidebar contextual pela feature 0043; seleção e criação ocorrem pelo cartão Espaços do dashboard global (`/dashboard/overview`).
 
 ## Casos de borda e erros
 - Dois Espaços com o mesmo nome → permitido; cada um tem seu id.

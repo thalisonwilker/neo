@@ -27,6 +27,7 @@ e das dependências.
 - **Dado** o painel aberto
 - **Quando** a pessoa olha o menu lateral
 - **Então** vê no topo a marca NEO (sem seletor de organização), um único item "Início" que leva a `/dashboard/overview`, e no rodapé o seu usuário; o menu do usuário tem só "Minha conta" e "Sair"
+- *(Atualizado pela [0041](../0041-navegacao-contextual-espaco/spec.md) e pela [0043](../0043-organizacao-sidebar-contextual/spec.md): a marca NEO fica apenas no cabeçalho global fora de Espaço; na sidebar contextual de um Espaço, o perfil do usuário fica no topo no lugar da marca NEO e o retorno ao Início fica no rodapé.)*
 
 ### AC-3: Minha conta
 - **Dado** o menu do usuário aberto

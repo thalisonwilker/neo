@@ -130,7 +130,9 @@ describe('0039 AC-2, 0041 AC-4 e 0043 AC-1 a AC-4: organização da sidebar cont
     expect(within(headerSidebar).getByText('dev@neo.app')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'NEO — Início' })).not.toBeInTheDocument();
 
-    const contexto = within(contentSidebar).getByText('Neo').closest('[data-slot="espaco-contexto"]') as HTMLElement;
+    const contexto = within(contentSidebar)
+      .getByText('Neo')
+      .closest('[data-slot="espaco-contexto"]') as HTMLElement;
     expect(contexto).toHaveAttribute('data-tipo', 'trabalho');
     expect(within(contexto).getByText('Neo')).toHaveStyle({ color: '#00FFB2' });
     expect(within(contexto).getByText('Trabalho')).toBeInTheDocument();
@@ -148,9 +150,15 @@ describe('0039 AC-2, 0041 AC-4 e 0043 AC-1 a AC-4: organização da sidebar cont
     expect(within(footerSidebar).queryByText('Thalyson Wilker')).not.toBeInTheDocument();
 
     // Garante ordem DOM: header -> contexto -> navegação -> footer.
-    expect(headerSidebar.compareDocumentPosition(contexto) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(contexto.compareDocumentPosition(navEspaco) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(navEspaco.compareDocumentPosition(footerSidebar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      headerSidebar.compareDocumentPosition(contexto) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      contexto.compareDocumentPosition(navEspaco) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      navEspaco.compareDocumentPosition(footerSidebar) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
     expect(screen.queryByText(/organiza/i)).not.toBeInTheDocument();
   });
 
@@ -160,7 +168,9 @@ describe('0039 AC-2, 0041 AC-4 e 0043 AC-1 a AC-4: organização da sidebar cont
     const headerSidebar = document.querySelector('[data-slot="sidebar-header"]') as HTMLElement;
     const footerSidebar = document.querySelector('[data-slot="sidebar-footer"]') as HTMLElement;
     expect(within(headerSidebar).getByText('Thalyson Wilker')).toBeInTheDocument();
-    expect(within(footerSidebar).getByRole('link', { name: 'Voltar ao Início' })).toBeInTheDocument();
+    expect(
+      within(footerSidebar).getByRole('link', { name: 'Voltar ao Início' })
+    ).toBeInTheDocument();
 
     const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
     const visaoGeral = within(navEspaco).getByRole('link', { name: 'Visão geral' });

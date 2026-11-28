@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { EspacoDTO, UsuarioDTO } from '@/lib/api';
@@ -27,7 +27,6 @@ vi.mock('@/features/onboarding/components/neo-access-guard', () => ({
 import AppSidebar from '@/components/layout/app-sidebar';
 import Header from '@/components/layout/header';
 import { SidebarProvider } from '@/components/ui/sidebar';
-import { CriarEspacoProvider } from './criar-espaco-provider';
 import { EspacoView, SUGESTOES_DO_NEO } from './espaco-dashboard';
 
 const espaco = (parcial: Partial<EspacoDTO> & Pick<EspacoDTO, 'id' | 'tipo'>): EspacoDTO => ({
@@ -143,42 +142,22 @@ describe('0040 AC-14: Espaço inexistente', () => {
 function renderSidebar() {
   return render(
     <SidebarProvider defaultOpen>
-      <CriarEspacoProvider>
-        <AppSidebar />
-      </CriarEspacoProvider>
+      <AppSidebar />
     </SidebarProvider>
   );
 }
 
-describe('0040 AC-15: Espaços no menu lateral', () => {
-  it('lista os Espaços na ordem de criação, destaca o aberto e termina com "Novo Espaço"', () => {
+describe('0043 AC-3: seção Espaços removida da sidebar contextual', () => {
+  it('não renderiza a marca NEO nem a lista de Espaços ou o item "Novo Espaço" na sidebar', () => {
     renderSidebar();
-    const grupo = screen.getByRole('list', { name: 'Espaços' });
-    const itens = within(grupo).getAllByRole('listitem');
-    expect(itens.map((i) => i.textContent)).toEqual([
-      'Neo',
-      'Novo Espaço de trabalho',
-      'Novo Espaço'
-    ]);
-    expect(within(itens[0]).getByRole('link')).toHaveAttribute('href', '/dashboard/espacos/e1');
-    expect(within(itens[1]).getByRole('link')).toHaveAttribute('aria-current', 'page');
-    expect(within(itens[0]).getByRole('link')).not.toHaveAttribute('aria-current');
-    expect(itens[0]).toHaveAttribute('data-tipo', 'trabalho');
-    expect(itens[0].querySelector('svg')).toHaveStyle({ color: '#00FFB2' });
-  });
-
-  it('nome longo é cortado com reticências e fica inteiro no title', () => {
-    const longo = 'Faculdade · Ciência da Computação e Engenharia de Software';
-    mocks.usuario = usuarioBase([espaco({ id: 'e3', nome: longo, tipo: 'estudos' })]);
-    renderSidebar();
-    const link = screen.getByRole('link', { name: longo });
-    expect(link).toHaveAttribute('title', longo);
-    expect(within(link).getByText(longo)).toHaveClass('truncate');
-  });
-
-  it('"Novo Espaço" abre o modal "Criar Espaço" (AC-7)', () => {
-    renderSidebar();
-    fireEvent.click(within(screen.getByRole('list', { name: 'Espaços' })).getByText('Novo Espaço'));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Criar Espaço');
+    expect(screen.queryByRole('link', { name: 'NEO — Início' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Espaços' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Novo Espaço')).not.toBeInTheDocument();
+    expect(
+      within(document.querySelector('[data-slot="sidebar-footer"]') as HTMLElement).getByRole(
+        'link',
+        { name: 'Voltar ao Início' }
+      )
+    ).toHaveAttribute('href', '/dashboard/overview');
   });
 });

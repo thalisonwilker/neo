@@ -340,9 +340,9 @@ describe('0042 AC-2, AC-3, AC-4, AC-6, AC-7: sidebar contextual do Espaço Traba
       'href',
       '/dashboard/overview'
     );
-    expect(document.querySelectorAll('[data-slot="sidebar-separator"]').length).toBeGreaterThanOrEqual(
-      1
-    );
+    expect(
+      document.querySelectorAll('[data-slot="sidebar-separator"]').length
+    ).toBeGreaterThanOrEqual(1);
     expect(screen.queryByRole('list', { name: 'Espaços' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'NEO — Início' })).not.toBeInTheDocument();
 

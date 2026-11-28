@@ -40,16 +40,15 @@ Para evitar ambiguidades entre regra de navegação e preferência visual, esta 
 ### AC-4: Sidebar disponível e contextual dentro de um Espaço válido
 - **Dado** um Usuário acessando `/dashboard/espacos/<id>` de um Espaço válido e pertencente à sua conta (validade e autorização confirmadas)
 - **Quando** a página carrega
-- **Então** a sidebar está **disponível** junto com o botão toggle no cabeçalho e apresenta:
-  - a marca **NEO** no topo (link para `/dashboard/overview`) e uma opção explícita **"Voltar ao Início"** apontando para `/dashboard/overview`;
-  - o contexto do **Espaço selecionado** (ícone, cor do tipo e nome em destaque) com o item ativo **"Visão geral"** (`/dashboard/espacos/<id>`, marcado com `aria-current="page"`);
-  - o grupo de troca rápida **"Espaços"** com os Espaços do Usuário na ordem de criação (destacando o Espaço aberto) e o item **"Novo Espaço"** abrindo o modal de criação;
-  - o rodapé com o menu do usuário (**"Minha conta"** e **"Sair"**);
+- **Então** a sidebar está **disponível** junto com o botão toggle no cabeçalho e apresenta *(organização atualizada pela [0043](../0043-organizacao-sidebar-contextual/spec.md))*:
+  - no topo fixo (`SidebarHeader`), o **perfil do usuário** (**"Minha conta"** e **"Sair"**), sem a marca NEO;
+  - o contexto do **Espaço selecionado** (ícone, cor do tipo, nome e rótulo do tipo) com a navegação contextual (**9 grupos** em Trabalho ou **"Visão geral"** nos demais tipos, marcado com `aria-current="page"`);
+  - no rodapé fixo (`SidebarFooter`), a opção explícita **"Voltar ao Início"** apontando para `/dashboard/overview` (sem seção "Espaços" / "Novo Espaço");
   - **e** respeita o estado de apresentação independente da disponibilidade: em desktop (`≥ 768 px`), alterna entre **expandida** e **recolhida** conforme o toggle e o cookie `sidebar_state`; em mobile (`< 768 px`), inicia **fechada** e abre em drawer pelo toggle
 
 ### AC-5: Retornar ao dashboard global torna a sidebar indisponível
 - **Dado** um Usuário dentro de um Espaço (`/dashboard/espacos/<id>`) com a sidebar disponível
-- **Quando** clica em **"Voltar ao Início"** (ou na marca **NEO** na sidebar)
+- **Quando** clica em **"Voltar ao Início"** no rodapé da sidebar
 - **Então** o painel navega para `/dashboard/overview`, a sidebar volta a ficar **indisponível** e o conteúdo volta a ocupar toda a largura disponível (mantendo a preferência `sidebar_state` apenas para futuras visitas a Espaços válidos)
 
 ### AC-6: Consistência ao recarregar, validação pendente e Espaço inexistente ou de terceiros
@@ -60,11 +59,11 @@ Para evitar ambiguidades entre regra de navegação e preferência visual, esta 
   - **em `/dashboard/espacos/<id>` de um Espaço válido e pertencente ao Usuário** → a sidebar permanece **disponível** com o contexto daquele Espaço (no estado expandido/recolhido em desktop ou fechado em mobile);
   - **em `/dashboard/espacos/<id>` cujo ID não existe ou pertence a outro Usuário** → ambos recebem **exatamente o mesmo tratamento**: sidebar **indisponível**, cabeçalho global com trilha genérica `"Espaço"`, título `"Espaço não encontrado | NEO"`, conteúdo `"Espaço não encontrado"` ("Este Espaço não existe ou não pertence à sua conta.") e link `"Ir para o Início"`, sem expor nome, tipo, existência ou qualquer informação de terceiros
 
-### AC-7: Criação de Espaço por qualquer ponto de entrada, preservação de contratos, responsividade e acessibilidade
+### AC-7: Criação de Espaço pela página inicial, preservação de contratos, responsividade e acessibilidade
 - **Dado** o painel nas rotas `/dashboard/overview`, `/dashboard/profile` e `/dashboard/espacos/<id>`
-- **Quando** o Usuário cria um novo Espaço pelo botão `+` ("Novo Espaço") da página inicial ou pelo item **"Novo Espaço"** da sidebar, navega pelo teclado ou usa telas estreitas (`< 768 px`) e largas (`≥ 1280 px`)
+- **Quando** o Usuário cria um novo Espaço pelo botão `+` ("Novo Espaço") da página inicial *(item da sidebar removido pela [0043](../0043-organizacao-sidebar-contextual/spec.md))*, navega pelo teclado ou usa telas estreitas (`< 768 px`) e largas (`≥ 1280 px`)
 - **Então**:
-  - **independentemente do ponto de entrada** (página inicial ou sidebar de outro Espaço), concluir a criação com sucesso (`201`) fecha o modal e **redireciona para `/dashboard/espacos/<novo-id>`**; enquanto a atualização/validação da conta estiver pendente, a sidebar permanece oculta e, ao confirmar o novo Espaço, o dashboard dele é exibido com a sidebar disponível e contextualizada para o Espaço criado;
+  - ao concluir a criação com sucesso (`201`), fecha o modal e **redireciona para `/dashboard/espacos/<novo-id>`**; enquanto a atualização/validação da conta estiver pendente, a sidebar permanece oculta e, ao confirmar o novo Espaço, o dashboard dele é exibido com a sidebar disponível e contextualizada para o Espaço criado;
   - a arquitetura (`auth.protect()`, `NeoAccessGuard`, `CriarEspacoProvider`/`CriarEspacoModal`, sem mudanças em API/banco/CLI), o Design System (tema único NEO escuro, primitivos `web/src/components/ui/`, `PERFIS_DE_TIPO`) e todos os contratos anteriores não substituídos (0036, 0037, 0038, 0039 AC-1/3/5/6/7 e 0040 AC-1 a AC-14) permanecem sem regressão;
   - não há rolagem horizontal nem deslocamentos visuais desnecessários na transição entre dashboard global e Espaço;
   - o link "Pular para o conteúdo", foco visível, `aria-label`, `aria-current="page"` e o fechamento automático do drawer mobile ao navegar são preservados
@@ -77,7 +76,7 @@ Para evitar ambiguidades entre regra de navegação e preferência visual, esta 
 | Qualquer `/dashboard/*` | **Negada ou erro** (401, 403 ou 5xx) | Indisponível | — | Não | — | Fluxo da 0037 (encerrar sessão / Acesso não liberado / API indisponível) | AC-6, AC-7 |
 | `/dashboard/overview` | Não aplicável (rota global) | Indisponível | — (`sidebar_state` ignorado) | Não | Cabeçalho (direita) | Dashboard global em largura total | AC-1, AC-2, AC-5, AC-6 |
 | `/dashboard/profile` (e subrotas) | Não aplicável (rota global) | Indisponível | — (`sidebar_state` ignorado) | Não | Cabeçalho (direita) | Minha conta (Clerk) em largura total | AC-2, AC-6 |
-| `/dashboard/espacos/<id>` | **Confirmada** (existe e pertence ao Usuário) | Disponível | Desktop: expandida ou recolhida (`sidebar_state`) · Mobile: fechada (drawer via toggle) | Sim | Rodapé da sidebar | Dashboard do Espaço + sidebar contextual | AC-3, AC-4, AC-6, AC-7 |
+| `/dashboard/espacos/<id>` | **Confirmada** (existe e pertence ao Usuário) | Disponível | Desktop: expandida ou recolhida (`sidebar_state`) · Mobile: fechada (drawer via toggle) | Sim | Topo da sidebar (`0043`) | Dashboard do Espaço + sidebar contextual | AC-3, AC-4, AC-6, AC-7 |
 | `/dashboard/espacos/<id>` | **Inexistente ou de outro Usuário** (tratamento idêntico) | Indisponível | — (`sidebar_state` ignorado) | Não | Cabeçalho (direita) | "Espaço não encontrado" + link "Ir para o Início" (zero dados de terceiros) | AC-2, AC-6 |
 
 ## Casos de borda e erros
