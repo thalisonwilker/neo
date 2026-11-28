@@ -10,6 +10,7 @@ import {
   IconBrandTwitter,
   IconBrightness,
   IconCalendar,
+  IconChartBar,
   IconCheck,
   IconChecks,
   IconChevronDown,
@@ -41,8 +42,10 @@ import {
   IconFileTypeXls,
   IconFileZip,
   IconFolder,
+  IconGitBranch,
   IconGripVertical,
   IconHelpCircle,
+  IconHome,
   IconInfoCircle,
   IconItalic,
   IconLayoutDashboard,
@@ -63,8 +66,11 @@ import {
   IconPhone,
   IconPhoto,
   IconPizza,
+  IconPlug,
   IconPlus,
   IconProps,
+  IconRobot,
+  IconRocket,
   IconRosetteDiscountCheck,
   IconSearch,
   IconSelector,
@@ -88,6 +94,7 @@ import {
   IconUserX,
   IconUsers,
   IconVideo,
+  IconWallet,
   IconCrown,
   IconX
 } from '@tabler/icons-react';
@@ -127,10 +134,17 @@ export const Icons = {
 
   // Layout
   dashboard: IconLayoutDashboard,
+  home: IconHome,
   kanban: IconLayoutKanban,
   panelLeft: IconLayoutSidebar,
   panelLeftClose: IconLayoutSidebarLeftCollapse,
   panelLeftOpen: IconLayoutSidebarLeftExpand,
+  rocket: IconRocket,
+  gitBranch: IconGitBranch,
+  wallet: IconWallet,
+  chartBar: IconChartBar,
+  plug: IconPlug,
+  robot: IconRobot,
 
   // User
   user: IconUser,
@@ -225,3 +239,5 @@ export const Icons = {
   galleryVerticalEnd: IconStack2,
   moreHorizontal: IconDots
 };
+
+export type IconName = keyof typeof Icons;
