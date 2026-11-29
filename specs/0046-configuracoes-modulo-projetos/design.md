@@ -19,7 +19,7 @@ O bounded context `Projetos` introduzido na feature 0044 e expandido na 0045 já
 ### 1. Tech Stack
 - **Backend:** Python >= 3.13 com FastAPI, Pydantic v2 e SQLAlchemy 2.0 (async).
 - **Banco de dados:** PostgreSQL (produção/dev) e SQLite in-memory (testes unitários/integração).
-- **Migrations:** Alembic (`0004_configuracoes_modulo_projetos`).
+- **Migrations:** Alembic (`0004_config_modulo_projetos`).
 - **Frontend:** Next.js 16 (App Router), React 19, Tailwind CSS v4, Base UI / Shadcn tabs e form components.
 - **Testes:** Pytest + coverage (backend) e Vitest + Testing Library + v8 coverage (frontend).
 

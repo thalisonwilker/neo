@@ -1,6 +1,6 @@
 """Cria tabela espaco_projetos_configuracoes para configuracoes globais do modulo Projetos (0046).
 
-Revision ID: 0004_configuracoes_modulo_projetos
+Revision ID: 0004_config_modulo_projetos
 Revises: 0003_projetos_e_configuracoes
 Create Date: 2026-11-29 15:30:00
 """
@@ -12,7 +12,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0004_configuracoes_modulo_projetos"
+revision: str = "0004_config_modulo_projetos"
 down_revision: str | Sequence[str] | None = "0003_projetos_e_configuracoes"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
