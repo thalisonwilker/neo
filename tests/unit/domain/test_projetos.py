@@ -177,3 +177,87 @@ def test_0044_AC_5_chave_e_hash_idempotencia() -> None:
     )
     assert len(h1) == 64
     assert h1 != h2
+
+
+def test_0045_AC_3_AC_4_criterios_e_resultado_listagem_projetos() -> None:
+    from neo.domain.projetos import (
+        CampoOrdenacaoProjeto,
+        CriteriosListagemProjetos,
+        DirecaoOrdenacao,
+        ResultadoListagemProjetos,
+    )
+
+    padrao = CriteriosListagemProjetos()
+    assert padrao.busca is None
+    assert padrao.status is None
+    assert padrao.tipo is None
+    assert padrao.ordenar_por is CampoOrdenacaoProjeto.ATUALIZADO_EM
+    assert padrao.ordem is DirecaoOrdenacao.DESC
+    assert padrao.pagina == 1
+    assert padrao.tamanho_pagina == 20
+
+    custom = CriteriosListagemProjetos(
+        busca="  Portal de Vendas  ",
+        status=StatusProjeto.EM_ANDAMENTO,
+        tipo=TipoProjeto.COMERCIAL,
+        ordenar_por=CampoOrdenacaoProjeto.NOME,
+        ordem=DirecaoOrdenacao.ASC,
+        pagina=3,
+        tamanho_pagina=50,
+    )
+    assert custom.busca == "Portal de Vendas"
+    assert custom.status is StatusProjeto.EM_ANDAMENTO
+    assert custom.tipo is TipoProjeto.COMERCIAL
+    assert custom.ordenar_por is CampoOrdenacaoProjeto.NOME
+    assert custom.ordem is DirecaoOrdenacao.ASC
+    assert custom.pagina == 3
+    assert custom.tamanho_pagina == 50
+
+    # Busca em branco vira None
+    assert CriteriosListagemProjetos(busca="   ").busca is None
+
+    # Validacao de paginação
+    for p_invalida in (0, -1, False):  # type: ignore[arg-type]
+        with pytest.raises(DadosProjetoInvalidosError) as exc_p:
+            CriteriosListagemProjetos(pagina=p_invalida)  # type: ignore[arg-type]
+        assert exc_p.value.campo == "pagina"
+
+    for t_invalido in (0, -5, 101, True):  # type: ignore[arg-type]
+        with pytest.raises(DadosProjetoInvalidosError) as exc_t:
+            CriteriosListagemProjetos(tamanho_pagina=t_invalido)  # type: ignore[arg-type]
+        assert exc_t.value.campo == "tamanho_pagina"
+
+    # Enums parse
+    assert CampoOrdenacaoProjeto.parse(None) is CampoOrdenacaoProjeto.ATUALIZADO_EM
+    assert CampoOrdenacaoProjeto.parse("criado_em") is CampoOrdenacaoProjeto.CRIADO_EM
+    with pytest.raises(DadosProjetoInvalidosError) as exc_cp:
+        CampoOrdenacaoProjeto.parse("invalido")
+    assert exc_cp.value.campo == "ordenar_por"
+
+    assert DirecaoOrdenacao.parse(None) is DirecaoOrdenacao.DESC
+    assert DirecaoOrdenacao.parse("asc") is DirecaoOrdenacao.ASC
+    with pytest.raises(DadosProjetoInvalidosError) as exc_dir:
+        DirecaoOrdenacao.parse("invalido")
+    assert exc_dir.value.campo == "ordem"
+
+    # Calculo de total_paginas
+    resultado_vazio = ResultadoListagemProjetos(
+        itens=(),
+        total_geral=0,
+        total_filtrado=0,
+        total_ativos=0,
+        pagina=1,
+        tamanho_pagina=20,
+    )
+    assert resultado_vazio.total_paginas == 1
+
+    resultado_com_itens = ResultadoListagemProjetos(
+        itens=(),
+        total_geral=55,
+        total_filtrado=45,
+        total_ativos=30,
+        pagina=1,
+        tamanho_pagina=20,
+    )
+    assert resultado_com_itens.total_paginas == 3
+

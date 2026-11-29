@@ -290,6 +290,33 @@ export interface CriarProjetoPayload {
   configuracao?: PreferenciasRecursosProjeto;
 }
 
+export type CampoOrdenacaoProjeto = 'atualizado_em' | 'criado_em' | 'nome';
+export type DirecaoOrdenacao = 'asc' | 'desc';
+
+export interface ParametrosListarProjetos {
+  busca?: string;
+  status?: StatusProjeto;
+  tipo?: TipoProjeto;
+  ordenar_por?: CampoOrdenacaoProjeto;
+  ordem?: DirecaoOrdenacao;
+  pagina?: number;
+  tamanho_pagina?: number;
+}
+
+export interface ListaProjetosDTO {
+  itens: ProjetoDTO[];
+  total_geral: number;
+  total_filtrado: number;
+  total_ativos: number;
+  pagina: number;
+  tamanho_pagina: number;
+  total_paginas: number;
+}
+
+export type ResultadoListarProjetos =
+  | { ok: true; status: 200; lista: ListaProjetosDTO }
+  | { ok: false; status: 401 | 403 | 404 | 409 | 422 | 500 | 503; erro: ErroApiDTO };
+
 export type ResultadoCriarProjeto =
   | { ok: true; status: 201 | 200; projeto: ProjetoDTO }
   | { ok: false; status: 401 | 403 | 404 | 409 | 422 | 500 | 503; erro: ErroApiDTO };
@@ -428,5 +455,65 @@ export async function fetchConfiguracaoProjeto(
   if (res.status === 401 || res.status === 403 || res.status === 404 || res.status === 500) {
     return { ok: false, status: res.status, erro };
   }
+  return { ok: false, status: 503, erro };
+}
+
+/** 0045 AC-2, AC-3, AC-4, AC-7: consulta lista paginada de projetos com filtros e contadores. */
+export async function fetchProjetos(
+  token: string | null,
+  espacoId: string,
+  params?: ParametrosListarProjetos,
+  fetchImpl: typeof fetch = fetch
+): Promise<ResultadoListarProjetos> {
+  if (!token) {
+    return {
+      ok: false,
+      status: 401,
+      erro: { erro: 'token_invalido', mensagem: 'Sessão inválida ou expirada.' }
+    };
+  }
+
+  const searchParams = new URLSearchParams();
+  if (params?.busca) searchParams.set('busca', params.busca);
+  if (params?.status) searchParams.set('status', params.status);
+  if (params?.tipo) searchParams.set('tipo', params.tipo);
+  if (params?.ordenar_por) searchParams.set('ordenar_por', params.ordenar_por);
+  if (params?.ordem) searchParams.set('ordem', params.ordem);
+  if (params?.pagina) searchParams.set('pagina', String(params.pagina));
+  if (params?.tamanho_pagina) searchParams.set('tamanho_pagina', String(params.tamanho_pagina));
+
+  const qs = searchParams.toString();
+  const url = `${getNeoApiBaseUrl()}/v1/espacos/${espacoId}/projetos${qs ? `?${qs}` : ''}`;
+
+  let res: Response;
+  try {
+    res = await fetchImpl(url, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`
+      },
+      cache: 'no-store'
+    });
+  } catch {
+    return { ok: false, status: 503, erro: ERRO_INDISPONIVEL };
+  }
+
+  if (res.status === 200) {
+    const lista = (await res.json()) as ListaProjetosDTO;
+    return { ok: true, status: 200, lista };
+  }
+
+  const erro = await parseErroJson(res);
+  if (
+    res.status === 401 ||
+    res.status === 403 ||
+    res.status === 404 ||
+    res.status === 409 ||
+    res.status === 422 ||
+    res.status === 500
+  ) {
+    return { ok: false, status: res.status, erro };
+  }
+
   return { ok: false, status: 503, erro };
 }

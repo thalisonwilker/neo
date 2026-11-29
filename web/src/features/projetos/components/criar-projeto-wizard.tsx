@@ -75,7 +75,7 @@ import {
   type EtapaWizardProjeto
 } from '../projeto-rules';
 
-function TipoEspacoNaoSuportado({ espaco }: { espaco: EspacoDTO }) {
+export function TipoEspacoNaoSuportado({ espaco }: { espaco: EspacoDTO }) {
   return (
     <div className='mx-auto flex max-w-xl flex-1 flex-col justify-center p-6'>
       <Card>
@@ -183,7 +183,6 @@ function FormularioNovoProjeto({ espaco }: { espaco: EspacoDTO }) {
     if (!alterado || concluidoRef.current) return;
     const aoDescarregar = (event: BeforeUnloadEvent) => {
       event.preventDefault();
-      event.returnValue = '';
     };
     window.addEventListener('beforeunload', aoDescarregar);
     return () => window.removeEventListener('beforeunload', aoDescarregar);

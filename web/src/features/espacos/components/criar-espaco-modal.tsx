@@ -4,7 +4,7 @@ import { useAuth } from '@clerk/nextjs';
 import { IconX } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
-import type { CSSProperties, FormEvent } from 'react';
+import type { CSSProperties, SyntheticEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -71,7 +71,7 @@ export function CriarEspacoModal({ aberto, aoFechar }: { aberto: boolean; aoFech
     setErrosApi((e) => ({ ...e, tipo: undefined, meta_semanal: undefined }));
   }
 
-  async function aoEnviar(evento: FormEvent<HTMLFormElement>) {
+  async function aoEnviar(evento: SyntheticEvent<HTMLFormElement>) {
     evento.preventDefault();
     setNomeTocado(true);
     if (!valido || enviando) return;

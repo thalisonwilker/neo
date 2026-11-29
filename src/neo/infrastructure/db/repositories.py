@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import CursorResult, delete, func, select, update
+from sqlalchemy import CursorResult, case, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import selectinload
@@ -26,11 +26,14 @@ from neo.domain.identidade import (
 )
 from neo.domain.projetos import (
     STATUS_PROJETO_ATIVOS,
+    CampoOrdenacaoProjeto,
     ChaveIdempotencia,
     ChaveIdempotenciaConflitanteError,
     CicloVidaProjeto,
     ConfiguracaoDeProjeto,
+    CriteriosListagemProjetos,
     DescricaoDoProjeto,
+    DirecaoOrdenacao,
     EstimativaHoras,
     MetaSemanalProjeto,
     MetodologiaProjeto,
@@ -38,6 +41,7 @@ from neo.domain.projetos import (
     ObjetivoDoProjeto,
     PrioridadeProjeto,
     Projeto,
+    ResultadoListagemProjetos,
     ResumoEspacoProprietario,
     StatusProjeto,
     TipoProjeto,
@@ -425,3 +429,88 @@ class RepositorioDeProjetosSQLAlchemy:
             )
             orm = (await session.execute(stmt)).scalar_one_or_none()
             return _projeto_para_dominio(orm) if orm is not None else None
+
+    async def listar_por_espaco(
+        self,
+        espaco_id: UUID,
+        criterios: CriteriosListagemProjetos,
+    ) -> ResultadoListagemProjetos:
+        """Consulta paginada com contadores (total, filtrado, ativos) e ordenacao deterministica."""
+        async with self._session_factory() as session:
+            stmt_contadores = select(
+                func.count(ProjetoORM.id).label("total_geral"),
+                func.sum(
+                    case(
+                        (
+                            ProjetoORM.status.in_([s.value for s in STATUS_PROJETO_ATIVOS]),
+                            1,
+                        ),
+                        else_=0,
+                    )
+                ).label("total_ativos"),
+            ).where(ProjetoORM.espaco_id == espaco_id)
+            res_cont = (await session.execute(stmt_contadores)).one()
+            total_geral = int(res_cont.total_geral or 0)
+            total_ativos = int(res_cont.total_ativos or 0)
+
+            filtros = [ProjetoORM.espaco_id == espaco_id]
+            possui_filtros_extras = False
+
+            if criterios.busca:
+                termo = f"%{criterios.busca}%"
+                filtros.append(ProjetoORM.nome.ilike(termo))
+                possui_filtros_extras = True
+            if criterios.status:
+                filtros.append(ProjetoORM.status == criterios.status.value)
+                possui_filtros_extras = True
+            if criterios.tipo:
+                filtros.append(ProjetoORM.tipo == criterios.tipo.value)
+                possui_filtros_extras = True
+
+            if not possui_filtros_extras:
+                total_filtrado = total_geral
+            else:
+                stmt_total_filtrado = select(func.count(ProjetoORM.id)).where(*filtros)
+                total_filtrado = int((await session.execute(stmt_total_filtrado)).scalar() or 0)
+
+            coluna_map = {
+                CampoOrdenacaoProjeto.NOME: ProjetoORM.nome,
+                CampoOrdenacaoProjeto.CRIADO_EM: ProjetoORM.criado_em,
+                CampoOrdenacaoProjeto.ATUALIZADO_EM: ProjetoORM.atualizado_em,
+            }
+            coluna_ord = coluna_map.get(criterios.ordenar_por, ProjetoORM.atualizado_em)
+
+            offset = (criterios.pagina - 1) * criterios.tamanho_pagina
+            stmt_base = (
+                select(ProjetoORM)
+                .options(selectinload(ProjetoORM.configuracao))
+                .where(*filtros)
+            )
+
+            if criterios.ordem is DirecaoOrdenacao.ASC:
+                stmt_itens = (
+                    stmt_base
+                    .order_by(coluna_ord.asc(), ProjetoORM.id.asc())
+                    .offset(offset)
+                    .limit(criterios.tamanho_pagina)
+                )
+            else:
+                stmt_itens = (
+                    stmt_base
+                    .order_by(coluna_ord.desc(), ProjetoORM.id.desc())
+                    .offset(offset)
+                    .limit(criterios.tamanho_pagina)
+                )
+
+            orms = (await session.execute(stmt_itens)).scalars().all()
+            itens = tuple(_projeto_para_dominio(orm) for orm in orms)
+
+            return ResultadoListagemProjetos(
+                itens=itens,
+                total_geral=total_geral,
+                total_filtrado=total_filtrado,
+                total_ativos=total_ativos,
+                pagina=criterios.pagina,
+                tamanho_pagina=criterios.tamanho_pagina,
+            )
+

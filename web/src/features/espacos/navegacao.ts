@@ -57,7 +57,13 @@ function navegacaoTrabalho(espacoId: string): readonly EntradaNavegacaoEspaco[] 
       icone: 'workspace',
       expandidoPorPadrao: false,
       itens: [
-        { id: 'todos-projetos', titulo: 'Todos os Projetos', icone: 'workspace', emBreve: true },
+        {
+          id: 'todos-projetos',
+          titulo: 'Todos os Projetos',
+          icone: 'workspace',
+          href: `${rotaDoEspaco(espacoId)}/projetos`,
+          emBreve: false
+        },
         {
           id: 'criar-projeto',
           titulo: 'Criar novo Projeto',

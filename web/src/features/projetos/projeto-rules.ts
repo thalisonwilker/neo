@@ -405,3 +405,46 @@ export function formatarHorasProjeto(valor: number | null): string {
   const texto = Number.isInteger(valor) ? String(valor) : String(valor).replace('.', ',');
   return `${texto}h`;
 }
+
+export function formatarPrazoFinalProjeto(
+  prazoFinal: string | null,
+  cicloVida: CicloVidaProjeto
+): string {
+  if (cicloVida === 'evolucao_continua' || !prazoFinal) {
+    return 'Sem prazo definido';
+  }
+  return formatarDataProjeto(prazoFinal);
+}
+
+export function isProjetoAtivo(status: StatusProjeto): boolean {
+  return status === 'planejamento' || status === 'em_andamento' || status === 'pausado';
+}
+
+export const VARIANTE_STATUS_PROJETO: Record<
+  StatusProjeto,
+  'default' | 'secondary' | 'outline' | 'destructive'
+> = {
+  planejamento: 'secondary',
+  em_andamento: 'default',
+  pausado: 'outline',
+  concluido: 'secondary',
+  cancelado: 'destructive',
+  arquivado: 'outline'
+};
+
+export const OPCOES_FILTRO_STATUS = [
+  { valor: 'todos', rotulo: 'Todos os status' },
+  { valor: 'planejamento', rotulo: 'Planejamento' },
+  { valor: 'em_andamento', rotulo: 'Em andamento' },
+  { valor: 'pausado', rotulo: 'Pausado' },
+  { valor: 'concluido', rotulo: 'Concluído' },
+  { valor: 'cancelado', rotulo: 'Cancelado' },
+  { valor: 'arquivado', rotulo: 'Arquivado' }
+] as const;
+
+export const OPCOES_ORDENACAO_PROJETO = [
+  { valor: 'atualizado_em', rotulo: 'Última atualização' },
+  { valor: 'criado_em', rotulo: 'Data de criação' },
+  { valor: 'nome', rotulo: 'Nome' }
+] as const;
+

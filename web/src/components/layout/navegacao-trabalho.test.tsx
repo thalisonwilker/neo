@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { EspacoDTO, UsuarioDTO } from '@/lib/api';
@@ -257,11 +257,20 @@ describe('0042 AC-2, AC-3, AC-4, AC-6, AC-7: sidebar contextual do Espaço Traba
     expect(mocks.replace).not.toHaveBeenCalled();
 
     // Na rota /projetos/novo, o grupo Projetos inicia expandido e "Criar novo Projeto" fica ativo.
+    cleanup();
     mocks.pathname = '/dashboard/espacos/t1/projetos/novo';
     renderSidebarTrabalho();
     const criarProjetoLink = screen.getByRole('link', { name: 'Criar novo Projeto' });
     expect(criarProjetoLink).toHaveAttribute('href', '/dashboard/espacos/t1/projetos/novo');
     expect(criarProjetoLink).toHaveAttribute('aria-current', 'page');
+
+    // 0045 AC-1: Na rota /projetos, o grupo Projetos inicia expandido e "Todos os Projetos" fica ativo.
+    cleanup();
+    mocks.pathname = '/dashboard/espacos/t1/projetos';
+    renderSidebarTrabalho();
+    const todosProjetosLink = screen.getByRole('link', { name: 'Todos os Projetos' });
+    expect(todosProjetosLink).toHaveAttribute('href', '/dashboard/espacos/t1/projetos');
+    expect(todosProjetosLink).toHaveAttribute('aria-current', 'page');
   });
 
   it.each([

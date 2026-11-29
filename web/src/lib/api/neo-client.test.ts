@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { criarEspaco, criarProjeto, fetchConfiguracaoProjeto, fetchProjeto } from './neo-client';
+import {
+  criarEspaco,
+  criarProjeto,
+  fetchConfiguracaoProjeto,
+  fetchProjeto,
+  fetchProjetos
+} from './neo-client';
 
 const payload = {
   nome: 'Faculdade',
@@ -173,6 +179,71 @@ describe('0044 AC-5 e AC-7: cliente Projetos (criarProjeto, fetchProjeto, fetchC
       erro: { erro: 'projeto_nao_encontrado' }
     });
     expect(await fetchConfiguracaoProjeto('tok', 'e1', 'p2', fetchImpl)).toMatchObject({
+      ok: false,
+      status: 503
+    });
+  });
+
+  it('fetchProjetos trata 200 com query params, 401 sem token e erros 404, 422 e 503', async () => {
+    expect(await fetchProjetos(null, 'e1', undefined, vi.fn())).toMatchObject({
+      ok: false,
+      status: 401
+    });
+
+    const listaMock = {
+      itens: [projetoMock],
+      total_geral: 5,
+      total_filtrado: 1,
+      total_ativos: 3,
+      pagina: 1,
+      tamanho_pagina: 20,
+      total_paginas: 1
+    };
+
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(resposta(200, listaMock))
+      .mockResolvedValueOnce(resposta(422, { erro: 'tipo_espaco_nao_suportado', mensagem: 'Inválido' }))
+      .mockRejectedValueOnce(new TypeError('offline'));
+
+    const resSucesso = await fetchProjetos(
+      'tok',
+      'e1',
+      {
+        busca: 'portal',
+        status: 'em_andamento',
+        tipo: 'desenvolvimento_software',
+        ordenar_por: 'nome',
+        ordem: 'asc',
+        pagina: 2,
+        tamanho_pagina: 10
+      },
+      fetchImpl
+    );
+
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:8000/v1/espacos/e1/projetos?busca=portal&status=em_andamento&tipo=desenvolvimento_software&ordenar_por=nome&ordem=asc&pagina=2&tamanho_pagina=10',
+      expect.objectContaining({
+        method: 'GET',
+        headers: { Authorization: 'Bearer tok' }
+      })
+    );
+    expect(resSucesso).toEqual({
+      ok: true,
+      status: 200,
+      lista: listaMock
+    });
+
+    const res422 = await fetchProjetos('tok', 'e1', undefined, fetchImpl);
+    expect(res422).toMatchObject({
+      ok: false,
+      status: 422,
+      erro: { erro: 'tipo_espaco_nao_suportado' }
+    });
+
+    const resOffline = await fetchProjetos('tok', 'e1', undefined, fetchImpl);
+    expect(resOffline).toMatchObject({
       ok: false,
       status: 503
     });

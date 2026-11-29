@@ -13,6 +13,7 @@ const IGNORE_DIRS = new Set([
   "node_modules", ".git", ".spec-driven",
   ".agents", ".cursor", ".gemini", ".windsurf",
   ".venv", "venv", ".pytest_cache", ".ruff_cache", ".mypy_cache",
+  "jornadas",
 ]);
 // Caminhos (relativos à raiz) fora da auditoria: `web/` é o painel web, baseado em um template
 // de terceiros (ADR-0010) que segue as convenções do próprio projeto, não a esteira SDD.

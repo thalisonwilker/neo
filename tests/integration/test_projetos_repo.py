@@ -256,3 +256,161 @@ async def test_0044_AC_5_constraints_sql_e_cascade(
         )
     assert await repo_p.buscar_por_id_no_espaco(espaco.id, projeto.id) is None
     _ = Decimal(1)
+
+
+async def test_0045_AC_2_AC_3_AC_8_listar_por_espaco_repositorio_sqlalchemy(
+    db_projetos_engine: tuple[str, AsyncEngine],
+) -> None:
+    from neo.domain.projetos import (
+        CampoOrdenacaoProjeto,
+        CriteriosListagemProjetos,
+        DirecaoOrdenacao,
+        PrioridadeProjeto,
+        StatusProjeto,
+        TipoProjeto,
+    )
+
+    _, engine = db_projetos_engine
+    session_factory = criar_session_factory(engine)
+    repo_u = RepositorioDeUsuariosSQLAlchemy(session_factory)
+    repo_p = RepositorioDeProjetosSQLAlchemy(session_factory)
+
+    # 1. Cria usuario e espaco A (trabalho)
+    u_a, _ = await repo_u.criar_ou_obter_existente(
+        Usuario.registrar(IdentidadeExterna(f"u_list_{uuid4().hex[:6]}"), Email("list_a@neo.app"))
+    )
+    espaco_a = u_a.concluir_primeiro_acesso(
+        NomeDeExibicao("User A"),
+        NomeDoEspaco("Trabalho A"),
+        TipoEspaco.TRABALHO,
+    )
+    await repo_u.salvar_primeiro_acesso(u_a, espaco_a)
+
+    # 2. Cria espaco B para testar isolamento multi-tenant
+    u_b, _ = await repo_u.criar_ou_obter_existente(
+        Usuario.registrar(IdentidadeExterna(f"u_b_{uuid4().hex[:6]}"), Email("list_b@neo.app"))
+    )
+    espaco_b = u_b.concluir_primeiro_acesso(
+        NomeDeExibicao("User B"),
+        NomeDoEspaco("Trabalho B"),
+        TipoEspaco.TRABALHO,
+    )
+    await repo_u.salvar_primeiro_acesso(u_b, espaco_b)
+
+    proj_b = Projeto.criar(
+        espaco_id=espaco_b.id,
+        criado_por_usuario_id=u_b.id,
+        nome=NomeDoProjeto("Projeto Espaco B"),
+    )
+    await repo_p.criar_com_configuracao(proj_b)
+
+    # 3. Cria 3 projetos no espaco A:
+    #    p1: "Sistema de Cobranca" (comercial, em_andamento)
+    #    p2: "Portal do Cliente" (desenvolvimento_software, planejamento)
+    #    p3: "Pesquisa de Mercado" (pesquisa, concluido)
+    p1 = Projeto.criar(
+        espaco_id=espaco_a.id,
+        criado_por_usuario_id=u_a.id,
+        nome=NomeDoProjeto("Sistema de Cobranca"),
+        tipo=TipoProjeto.COMERCIAL,
+        prioridade=PrioridadeProjeto.ALTA,
+    )
+    p1.status = StatusProjeto.EM_ANDAMENTO
+
+    p2 = Projeto.criar(
+        espaco_id=espaco_a.id,
+        criado_por_usuario_id=u_a.id,
+        nome=NomeDoProjeto("Portal do Cliente"),
+        tipo=TipoProjeto.DESENVOLVIMENTO_SOFTWARE,
+        prioridade=PrioridadeProjeto.NORMAL,
+    )
+
+    p3 = Projeto.criar(
+        espaco_id=espaco_a.id,
+        criado_por_usuario_id=u_a.id,
+        nome=NomeDoProjeto("Pesquisa de Mercado"),
+        tipo=TipoProjeto.PESQUISA,
+        prioridade=PrioridadeProjeto.BAIXA,
+    )
+    p3.status = StatusProjeto.CONCLUIDO
+
+    await repo_p.criar_com_configuracao(p1)
+    await repo_p.criar_com_configuracao(p2)
+    await repo_p.criar_com_configuracao(p3)
+
+    # 4. Listagem padrao sem filtros
+    res_padrao = await repo_p.listar_por_espaco(
+        espaco_a.id,
+        CriteriosListagemProjetos(pagina=1, tamanho_pagina=20),
+    )
+    assert res_padrao.total_geral == 3
+    assert res_padrao.total_filtrado == 3
+    assert res_padrao.total_ativos == 2  # p1 e p2
+    assert len(res_padrao.itens) == 3
+    # Nao deve conter o projeto do espaco B (isolamento estrito)
+    assert all(item.espaco_id == espaco_a.id for item in res_padrao.itens)
+
+    # 5. Busca textual case-insensitive ("cliente")
+    res_busca = await repo_p.listar_por_espaco(
+        espaco_a.id,
+        CriteriosListagemProjetos(busca="cliente"),
+    )
+    assert res_busca.total_geral == 3
+    assert res_busca.total_filtrado == 1
+    assert res_busca.total_ativos == 2
+    assert res_busca.itens[0].nome.valor == "Portal do Cliente"
+
+    # 6. Filtro por status ativo (em_andamento)
+    res_status = await repo_p.listar_por_espaco(
+        espaco_a.id,
+        CriteriosListagemProjetos(status=StatusProjeto.EM_ANDAMENTO),
+    )
+    assert res_status.total_filtrado == 1
+    assert res_status.itens[0].nome.valor == "Sistema de Cobranca"
+
+    # 7. Filtro por tipo (pesquisa)
+    res_tipo = await repo_p.listar_por_espaco(
+        espaco_a.id,
+        CriteriosListagemProjetos(tipo=TipoProjeto.PESQUISA),
+    )
+    assert res_tipo.total_filtrado == 1
+    assert res_tipo.itens[0].nome.valor == "Pesquisa de Mercado"
+
+    # 8. Ordenacao deterministica por nome ASC (desempate por id)
+    res_ord = await repo_p.listar_por_espaco(
+        espaco_a.id,
+        CriteriosListagemProjetos(
+            ordenar_por=CampoOrdenacaoProjeto.NOME,
+            ordem=DirecaoOrdenacao.ASC,
+        ),
+    )
+    nomes = [item.nome.valor for item in res_ord.itens]
+    assert nomes == ["Pesquisa de Mercado", "Portal do Cliente", "Sistema de Cobranca"]
+
+    # 9. Paginacao com tamanho 2
+    res_p1 = await repo_p.listar_por_espaco(
+        espaco_a.id,
+        CriteriosListagemProjetos(
+            pagina=1,
+            tamanho_pagina=2,
+            ordenar_por=CampoOrdenacaoProjeto.NOME,
+            ordem=DirecaoOrdenacao.ASC,
+        ),
+    )
+    assert len(res_p1.itens) == 2
+    assert res_p1.total_paginas == 2
+    assert res_p1.itens[0].nome.valor == "Pesquisa de Mercado"
+    assert res_p1.itens[1].nome.valor == "Portal do Cliente"
+
+    res_p2 = await repo_p.listar_por_espaco(
+        espaco_a.id,
+        CriteriosListagemProjetos(
+            pagina=2,
+            tamanho_pagina=2,
+            ordenar_por=CampoOrdenacaoProjeto.NOME,
+            ordem=DirecaoOrdenacao.ASC,
+        ),
+    )
+    assert len(res_p2.itens) == 1
+    assert res_p2.itens[0].nome.valor == "Sistema de Cobranca"
+

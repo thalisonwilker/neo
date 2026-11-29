@@ -42,7 +42,7 @@ export function PrimeiroAcessoView() {
   const [errosCampo, setErrosCampo] = useState<Record<string, string>>({});
   const [erroGeral, setErroGeral] = useState<string | null>(null);
 
-  async function aoEnviar(evento: React.FormEvent<HTMLFormElement>) {
+  async function aoEnviar(evento: React.SyntheticEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (enviando) return;
 

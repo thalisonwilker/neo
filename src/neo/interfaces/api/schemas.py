@@ -231,3 +231,16 @@ def projeto_para_response(projeto: Projeto) -> ProjetoResponse:
         atualizado_em=projeto.atualizado_em,
         configuracao=configuracao_para_response(projeto.configuracao),
     )
+
+
+class ListaProjetosResponse(BaseModel):
+    """Envelope paginado de Projetos com contadores essenciais (0045)."""
+
+    itens: list[ProjetoResponse]
+    total_geral: int
+    total_filtrado: int
+    total_ativos: int
+    pagina: int
+    tamanho_pagina: int
+    total_paginas: int
+

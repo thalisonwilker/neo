@@ -7,7 +7,11 @@ from typing import Protocol
 from uuid import UUID
 
 from neo.domain.projetos.entities import Projeto
-from neo.domain.projetos.value_objects import ChaveIdempotencia
+from neo.domain.projetos.value_objects import (
+    ChaveIdempotencia,
+    CriteriosListagemProjetos,
+    ResultadoListagemProjetos,
+)
 
 
 @dataclass(frozen=True)
@@ -45,3 +49,9 @@ class RepositorioDeProjetos(Protocol):
         espaco_id: UUID,
         chave: ChaveIdempotencia,
     ) -> Projeto | None: ...
+
+    async def listar_por_espaco(
+        self,
+        espaco_id: UUID,
+        criterios: CriteriosListagemProjetos,
+    ) -> ResultadoListagemProjetos: ...

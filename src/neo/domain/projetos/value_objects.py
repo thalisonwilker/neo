@@ -5,6 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from neo.domain.projetos.entities import Projeto
 
 from neo.domain.projetos.errors import DadosProjetoInvalidosError
 
@@ -73,6 +77,17 @@ class StatusProjeto(StrEnum):
     CONCLUIDO = "concluido"
     CANCELADO = "cancelado"
     ARQUIVADO = "arquivado"
+
+    @classmethod
+    def parse(cls, valor: str) -> StatusProjeto:
+        """Valida e converte texto em StatusProjeto."""
+        if not isinstance(valor, str):
+            raise DadosProjetoInvalidosError("Status de projeto inválido.", campo="status")
+        try:
+            return cls(valor.strip())
+        except ValueError as exc:
+            raise DadosProjetoInvalidosError("Status de projeto inválido.", campo="status") from exc
+
 
 
 STATUS_PROJETO_ATIVOS = frozenset(
@@ -278,3 +293,95 @@ class ChaveIdempotencia:
                 campo="Idempotency-Key",
             )
         object.__setattr__(self, "valor", limpo)
+
+
+class CampoOrdenacaoProjeto(StrEnum):
+    """Campos permitidos para ordenacao na listagem de Projetos."""
+
+    ATUALIZADO_EM = "atualizado_em"
+    CRIADO_EM = "criado_em"
+    NOME = "nome"
+
+    @classmethod
+    def parse(cls, valor: str | None) -> CampoOrdenacaoProjeto:
+        if valor is None or not str(valor).strip():
+            return cls.ATUALIZADO_EM
+        try:
+            return cls(str(valor).strip())
+        except ValueError as exc:
+            raise DadosProjetoInvalidosError(
+                "Campo de ordenação inválido. Escolha entre: atualizado_em, criado_em ou nome.",
+                campo="ordenar_por",
+            ) from exc
+
+
+class DirecaoOrdenacao(StrEnum):
+    """Direcao da ordenacao: ascendente ou descendente."""
+
+    ASC = "asc"
+    DESC = "desc"
+
+    @classmethod
+    def parse(cls, valor: str | None) -> DirecaoOrdenacao:
+        if valor is None or not str(valor).strip():
+            return cls.DESC
+        try:
+            return cls(str(valor).strip().lower())
+        except ValueError as exc:
+            raise DadosProjetoInvalidosError(
+                "Direção de ordenação inválida. Escolha entre: asc ou desc.",
+                campo="ordem",
+            ) from exc
+
+
+@dataclass(frozen=True)
+class CriteriosListagemProjetos:
+    """Parametros validados para consulta paginada de Projetos."""
+
+    busca: str | None = None
+    status: StatusProjeto | None = None
+    tipo: TipoProjeto | None = None
+    ordenar_por: CampoOrdenacaoProjeto = CampoOrdenacaoProjeto.ATUALIZADO_EM
+    ordem: DirecaoOrdenacao = DirecaoOrdenacao.DESC
+    pagina: int = 1
+    tamanho_pagina: int = 20
+
+    def __post_init__(self) -> None:
+        if isinstance(self.pagina, bool) or not isinstance(self.pagina, int) or self.pagina < 1:
+            raise DadosProjetoInvalidosError(
+                "Página deve ser um número inteiro maior ou igual a 1.",
+                campo="pagina",
+            )
+        if (
+            isinstance(self.tamanho_pagina, bool)
+            or not isinstance(self.tamanho_pagina, int)
+            or self.tamanho_pagina < 1
+            or self.tamanho_pagina > 100
+        ):
+            raise DadosProjetoInvalidosError(
+                "Tamanho da página deve ser um número inteiro entre 1 e 100.",
+                campo="tamanho_pagina",
+            )
+        busca_limpa = self.busca.strip() if isinstance(self.busca, str) else None
+        if busca_limpa == "":
+            busca_limpa = None
+        object.__setattr__(self, "busca", busca_limpa)
+
+
+@dataclass(frozen=True)
+class ResultadoListagemProjetos:
+    """Envelope com a lista de Projetos paginada e os tres contadores essenciais."""
+
+    itens: tuple[Projeto, ...]
+    total_geral: int
+    total_filtrado: int
+    total_ativos: int
+    pagina: int
+    tamanho_pagina: int
+
+    @property
+    def total_paginas(self) -> int:
+        if self.total_filtrado <= 0:
+            return 1
+        return (self.total_filtrado + self.tamanho_pagina - 1) // self.tamanho_pagina
+

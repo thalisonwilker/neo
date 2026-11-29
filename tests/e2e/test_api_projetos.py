@@ -326,3 +326,172 @@ async def test_0044_AC_1_AC_6_seguranca_isolamento_e_diferenciacao_404(
     )
     assert res_uuid_err.status_code == 404
     assert res_uuid_err.json()["erro"] == "espaco_nao_encontrado"
+
+
+async def test_0045_AC_2_AC_4_listar_projetos_seguranca_e_paginacao_invalida(
+    api_harness: _ApiTestHarness,
+) -> None:
+    headers, espaco_id = await _preparar_usuario(api_harness)
+
+    # 401: sem auth
+    res_401 = await api_harness.client.get(f"/v1/espacos/{espaco_id}/projetos")
+    assert res_401.status_code == 401
+
+    # 404: espaco inexistente ou de terceiro
+    res_404 = await api_harness.client.get(
+        f"/v1/espacos/{uuid4()}/projetos",
+        headers=headers,
+    )
+    assert res_404.status_code == 404
+    assert res_404.json()["erro"] == "espaco_nao_encontrado"
+
+    # 409: primeiro acesso pendente
+    headers_pendente = api_harness.headers(api_harness.assinar(sub="pendente_0045"))
+    await api_harness.repo_lista.adicionar(Email("pendente_0045@neo.app"))
+    api_harness.leitor_email.mapa["pendente_0045"] = "pendente_0045@neo.app"
+    await api_harness.client.get("/v1/me", headers=headers_pendente)
+    res_409 = await api_harness.client.get(
+        f"/v1/espacos/{espaco_id}/projetos",
+        headers=headers_pendente,
+    )
+    assert res_409.status_code == 409
+    assert res_409.json()["erro"] == "primeiro_acesso_pendente"
+
+    # 422: espaco do tipo pessoal
+    api_harness.leitor_email.mapa["u_pessoal"] = "pessoal@neo.app"
+    headers_pessoal, espaco_pessoal = await _preparar_usuario(
+        api_harness,
+        sub="u_pessoal",
+        email="pessoal@neo.app",
+        tipo_espaco="pessoal",
+    )
+    res_422_espaco = await api_harness.client.get(
+        f"/v1/espacos/{espaco_pessoal}/projetos",
+        headers=headers_pessoal,
+    )
+    assert res_422_espaco.status_code == 422
+    assert res_422_espaco.json()["erro"] == "tipo_espaco_nao_suportado"
+
+    # 422: paginacao invalida (pagina=0 ou tamanho_pagina > 100)
+    res_p0 = await api_harness.client.get(
+        f"/v1/espacos/{espaco_id}/projetos?pagina=0",
+        headers=headers,
+    )
+    assert res_p0.status_code == 422
+
+    res_t101 = await api_harness.client.get(
+        f"/v1/espacos/{espaco_id}/projetos?tamanho_pagina=101",
+        headers=headers,
+    )
+    assert res_t101.status_code == 422
+
+
+async def test_0045_AC_2_AC_3_AC_7_listar_projetos_filtros_e_contadores(
+    api_harness: _ApiTestHarness,
+) -> None:
+    api_harness.leitor_email.mapa["u_filtro_0045"] = "filtro@neo.app"
+    headers, espaco_id = await _preparar_usuario(
+        api_harness, sub="u_filtro_0045", email="filtro@neo.app"
+    )
+
+    # Cria 3 projetos:
+    # 1. "Dashboard de Vendas" (comercial, em_andamento)
+    # 2. "API Core" (desenvolvimento_software, planejamento)
+    # 3. "Pesquisa de Usuários" (pesquisa, concluido)
+    await api_harness.client.post(
+        f"/v1/espacos/{espaco_id}/projetos",
+        json={
+            "nome": "Dashboard de Vendas",
+            "tipo": "comercial",
+            "prioridade": "alta",
+        },
+        headers=headers,
+    )
+    await api_harness.client.post(
+        f"/v1/espacos/{espaco_id}/projetos",
+        json={
+            "nome": "API Core",
+            "tipo": "desenvolvimento_software",
+            "prioridade": "normal",
+        },
+        headers=headers,
+    )
+    res_p3 = await api_harness.client.post(
+        f"/v1/espacos/{espaco_id}/projetos",
+        json={
+            "nome": "Pesquisa de Usuários",
+            "tipo": "pesquisa",
+            "prioridade": "baixa",
+        },
+        headers=headers,
+    )
+    p3_id = res_p3.json()["id"]
+
+    # Concluir o projeto 3 no banco para testar contagem de ativos
+    from uuid import UUID
+
+    from sqlalchemy import update
+
+    from neo.infrastructure.db.models import ProjetoORM
+    async with api_harness.app.state.repo_projetos._session_factory() as session, session.begin():
+        await session.execute(
+            update(ProjetoORM)
+            .where(ProjetoORM.id == UUID(p3_id))
+            .values(status="concluido")
+        )
+
+    # 1. Listagem completa: 3 geral, 3 filtrado, 2 ativos
+    res_todos = await api_harness.client.get(
+        f"/v1/espacos/{espaco_id}/projetos",
+        headers=headers,
+    )
+    assert res_todos.status_code == 200
+    dados = res_todos.json()
+    assert dados["total_geral"] == 3
+    assert dados["total_filtrado"] == 3
+    assert dados["total_ativos"] == 2
+    assert len(dados["itens"]) == 3
+    assert dados["pagina"] == 1
+    assert dados["tamanho_pagina"] == 20
+    assert dados["total_paginas"] == 1
+
+    # 2. Busca textual case-insensitive ("vendas")
+    res_busca = await api_harness.client.get(
+        f"/v1/espacos/{espaco_id}/projetos?busca=vendas",
+        headers=headers,
+    )
+    assert res_busca.status_code == 200
+    dados_busca = res_busca.json()
+    assert dados_busca["total_geral"] == 3
+    assert dados_busca["total_filtrado"] == 1
+    assert dados_busca["total_ativos"] == 2
+    assert len(dados_busca["itens"]) == 1
+    assert dados_busca["itens"][0]["nome"] == "Dashboard de Vendas"
+
+    # 3. Filtro por tipo (desenvolvimento_software)
+    res_tipo = await api_harness.client.get(
+        f"/v1/espacos/{espaco_id}/projetos?tipo=desenvolvimento_software",
+        headers=headers,
+    )
+    assert res_tipo.status_code == 200
+    assert res_tipo.json()["total_filtrado"] == 1
+    assert res_tipo.json()["itens"][0]["nome"] == "API Core"
+
+    # 4. Ordenacao deterministica por nome ASC
+    res_ord = await api_harness.client.get(
+        f"/v1/espacos/{espaco_id}/projetos?ordenar_por=nome&ordem=asc",
+        headers=headers,
+    )
+    assert res_ord.status_code == 200
+    nomes = [item["nome"] for item in res_ord.json()["itens"]]
+    assert nomes == ["API Core", "Dashboard de Vendas", "Pesquisa de Usuários"]
+
+    # 5. Paginacao com tamanho 2
+    res_pag = await api_harness.client.get(
+        f"/v1/espacos/{espaco_id}/projetos?pagina=1&tamanho_pagina=2&ordenar_por=nome&ordem=asc",
+        headers=headers,
+    )
+    assert res_pag.status_code == 200
+    assert len(res_pag.json()["itens"]) == 2
+    assert res_pag.json()["total_paginas"] == 2
+

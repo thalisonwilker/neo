@@ -6,11 +6,16 @@ from collections.abc import Awaitable, Callable
 from typing import Annotated, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import JSONResponse
 
 from neo.application.identidade import ConcluirPrimeiroAcesso, CriarEspaco, ObterOuCriarUsuario
-from neo.application.projetos import CriarProjeto, EntradaCriarProjeto, ObterProjeto
+from neo.application.projetos import (
+    CriarProjeto,
+    EntradaCriarProjeto,
+    ListarProjetos,
+    ObterProjeto,
+)
 from neo.domain.identidade import (
     IdentidadeExterna,
     LeitorDeEmailExterno,
@@ -18,9 +23,14 @@ from neo.domain.identidade import (
     RepositorioDeUsuarios,
 )
 from neo.domain.projetos import (
+    CampoOrdenacaoProjeto,
+    CriteriosListagemProjetos,
+    DirecaoOrdenacao,
     EspacoNaoEncontradoError,
     LeitorDeEspacoParaProjetos,
     RepositorioDeProjetos,
+    StatusProjeto,
+    TipoProjeto,
 )
 from neo.interfaces.api.deps import obter_identidade_autenticada
 from neo.interfaces.api.schemas import (
@@ -29,6 +39,7 @@ from neo.interfaces.api.schemas import (
     CriarProjetoRequest,
     EspacoResponse,
     HealthResponse,
+    ListaProjetosResponse,
     PrimeiroAcessoRequest,
     ProjetoResponse,
     UsuarioResponse,
@@ -183,6 +194,55 @@ async def criar_projeto(
     )
     payload = projeto_para_response(projeto).model_dump(mode="json")
     return JSONResponse(status_code=201 if criado else 200, content=payload)
+
+
+@router_v1.get(
+    "/espacos/{espaco_id}/projetos",
+    response_model=ListaProjetosResponse,
+    tags=["Projetos"],
+)
+async def listar_projetos(
+    request: Request,
+    espaco_id: str,
+    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    busca: Annotated[str | None, Query(max_length=100)] = None,
+    status: Annotated[str | None, Query()] = None,
+    tipo: Annotated[str | None, Query()] = None,
+    ordenar_por: Annotated[str | None, Query()] = None,
+    ordem: Annotated[str | None, Query()] = None,
+    pagina: Annotated[int, Query(ge=1)] = 1,
+    tamanho_pagina: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> ListaProjetosResponse:
+    """Lista projetos do Espaco com filtros, ordenacao deterministica e contadores (0045)."""
+    espaco_uuid = _parse_espaco_uuid(espaco_id)
+    criterios = CriteriosListagemProjetos(
+        busca=busca,
+        status=StatusProjeto.parse(status) if status is not None else None,
+        tipo=TipoProjeto.parse(tipo) if tipo is not None else None,
+        ordenar_por=CampoOrdenacaoProjeto.parse(ordenar_por),
+        ordem=DirecaoOrdenacao.parse(ordem),
+        pagina=pagina,
+        tamanho_pagina=tamanho_pagina,
+    )
+    caso_de_uso = ListarProjetos(
+        projetos=cast(RepositorioDeProjetos, request.app.state.repo_projetos),
+        leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
+        obter_ou_criar=_criar_caso_obter_usuario(request),
+    )
+    resultado = await caso_de_uso.executar(
+        identidade,
+        espaco_id=espaco_uuid,
+        criterios=criterios,
+    )
+    return ListaProjetosResponse(
+        itens=[projeto_para_response(p) for p in resultado.itens],
+        total_geral=resultado.total_geral,
+        total_filtrado=resultado.total_filtrado,
+        total_ativos=resultado.total_ativos,
+        pagina=resultado.pagina,
+        tamanho_pagina=resultado.tamanho_pagina,
+        total_paginas=resultado.total_paginas,
+    )
 
 
 @router_v1.get(
