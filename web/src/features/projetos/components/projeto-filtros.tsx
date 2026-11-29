@@ -1,26 +1,13 @@
 'use client';
 
 import * as React from 'react';
-import {
-  IconArrowDown,
-  IconArrowUp,
-  IconFilterOff,
-  IconSearch,
-  IconX
-} from '@tabler/icons-react';
+import { IconArrowDown, IconArrowUp, IconFilterOff, IconSearch, IconX } from '@tabler/icons-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import type {
-  CampoOrdenacaoProjeto,
-  DirecaoOrdenacao
-} from '@/lib/api';
-import {
-  OPCOES_FILTRO_STATUS,
-  OPCOES_ORDENACAO_PROJETO,
-  TIPOS_DE_PROJETO
-} from '../projeto-rules';
+import type { CampoOrdenacaoProjeto, DirecaoOrdenacao } from '@/lib/api';
+import { OPCOES_FILTRO_STATUS, OPCOES_ORDENACAO_PROJETO, TIPOS_DE_PROJETO } from '../projeto-rules';
 
 export interface FiltrosProjetoValores {
   busca: string;
@@ -37,12 +24,7 @@ export interface ProjetoFiltrosProps {
   carregando?: boolean;
 }
 
-export function ProjetoFiltros({
-  filtros,
-  aoMudar,
-  aoLimpar,
-  carregando
-}: ProjetoFiltrosProps) {
+export function ProjetoFiltros({ filtros, aoMudar, aoLimpar, carregando }: ProjetoFiltrosProps) {
   const temFiltrosAtivos =
     filtros.busca.trim().length > 0 ||
     filtros.status !== 'todos' ||
@@ -131,9 +113,7 @@ export function ProjetoFiltros({
           <span className='text-muted-foreground hidden sm:inline'>Ordenar:</span>
           <NativeSelect
             value={filtros.ordenarPor}
-            onChange={(e) =>
-              atualizar({ ordenarPor: e.target.value as CampoOrdenacaoProjeto })
-            }
+            onChange={(e) => atualizar({ ordenarPor: e.target.value as CampoOrdenacaoProjeto })}
             disabled={carregando}
             aria-label='Ordenar por'
             className='w-40'
@@ -157,7 +137,11 @@ export function ProjetoFiltros({
                 ? 'Ordenação ascendente (clique para alternar para descendente)'
                 : 'Ordenação descendente (clique para alternar para ascendente)'
             }
-            title={filtros.ordem === 'asc' ? 'Ascendente (A-Z ou mais antigo)' : 'Descendente (Z-A ou mais recente)'}
+            title={
+              filtros.ordem === 'asc'
+                ? 'Ascendente (A-Z ou mais antigo)'
+                : 'Descendente (Z-A ou mais recente)'
+            }
           >
             {filtros.ordem === 'asc' ? (
               <IconArrowUp className='size-3.5' />

@@ -89,7 +89,6 @@ class StatusProjeto(StrEnum):
             raise DadosProjetoInvalidosError("Status de projeto inválido.", campo="status") from exc
 
 
-
 STATUS_PROJETO_ATIVOS = frozenset(
     {
         StatusProjeto.PLANEJAMENTO,
@@ -385,3 +384,127 @@ class ResultadoListagemProjetos:
             return 1
         return (self.total_filtrado + self.tamanho_pagina - 1) // self.tamanho_pagina
 
+
+class PoliticaCargaHoraria(StrEnum):
+    """Politicas de governanca para alocacao de horas no Espaco Trabalho."""
+
+    LIVRE = "livre"
+    ALERTA = "alerta"
+    RESTRITIVA = "restritiva"
+
+    @classmethod
+    def parse(cls, valor: str) -> PoliticaCargaHoraria:
+        """Valida e converte texto em PoliticaCargaHoraria."""
+        if not isinstance(valor, str):
+            raise DadosProjetoInvalidosError(
+                "Política de carga horária inválida.", campo="politica_carga_horaria"
+            )
+        try:
+            return cls(valor.strip().lower())
+        except ValueError as exc:
+            raise DadosProjetoInvalidosError(
+                "Política de carga horária inválida. Escolha entre: livre, alerta ou restritiva.",
+                campo="politica_carga_horaria",
+            ) from exc
+
+
+@dataclass(frozen=True)
+class PadroesNovosProjetos:
+    """Valores pre-selecionados para novas criacoes de Projeto (0046)."""
+
+    tipo: TipoProjeto = TipoProjeto.DESENVOLVIMENTO_SOFTWARE
+    ciclo_vida: CicloVidaProjeto = CicloVidaProjeto.EVOLUCAO_CONTINUA
+    metodologia: MetodologiaProjeto = MetodologiaProjeto.KANBAN
+    prioridade: PrioridadeProjeto = PrioridadeProjeto.NORMAL
+
+
+@dataclass(frozen=True)
+class RecursosModularesPadrao:
+    """Preferencia de ativacao inicial dos 9 modulos para novos Projetos (0046)."""
+
+    tarefas: bool = True
+    epicos: bool = True
+    roadmap: bool = True
+    controle_horas: bool = True
+    documentacao: bool = True
+    controle_financeiro: bool = False
+    git_deploys: bool = False
+    agentes_skills: bool = False
+    workflows_automacoes: bool = False
+
+
+@dataclass(frozen=True)
+class PoliticaAlertasPrazo:
+    """Preferencia de alertas de prazo para Projetos com prazo definido (0046)."""
+
+    ativo: bool = True
+    dias_antecedencia: int = 7
+    alerta_prazo_proximo: bool = True
+    alerta_prazo_vencido: bool = True
+
+    def __post_init__(self) -> None:
+        if (
+            isinstance(self.dias_antecedencia, bool)
+            or not isinstance(self.dias_antecedencia, int)
+            or self.dias_antecedencia < 1
+            or self.dias_antecedencia > 365
+        ):
+            raise DadosProjetoInvalidosError(
+                "Dias de antecedência de alerta deve ser um número inteiro entre 1 e 365.",
+                campo="alertas_dias_antecedencia",
+            )
+
+
+@dataclass(frozen=True)
+class PoliticaVisibilidadeListagem:
+    """Status selecionados por padrao na listagem de Todos os Projetos (0046)."""
+
+    status_padrao: tuple[StatusProjeto, ...] = (
+        StatusProjeto.PLANEJAMENTO,
+        StatusProjeto.EM_ANDAMENTO,
+        StatusProjeto.PAUSADO,
+    )
+
+    def __post_init__(self) -> None:
+        if not self.status_padrao:
+            raise DadosProjetoInvalidosError(
+                "Pelo menos um status de projeto deve permanecer selecionado na visibilidade.",
+                campo="visibilidade_status",
+            )
+
+
+@dataclass(frozen=True)
+class PoliticaArquivamento:
+    """Parametros de arquivamento para Projetos concluidos, cancelados ou inativos (0046)."""
+
+    ativo: bool = False
+    dias_apos_conclusao: int | None = 30
+    dias_apos_cancelamento: int | None = 30
+    dias_inatividade: int | None = 90
+
+    def __post_init__(self) -> None:
+        for campo, valor in (
+            ("arquivamento_dias_conclusao", self.dias_apos_conclusao),
+            ("arquivamento_dias_cancelamento", self.dias_apos_cancelamento),
+            ("arquivamento_dias_inatividade", self.dias_inatividade),
+        ):
+            if valor is not None and (
+                isinstance(valor, bool) or not isinstance(valor, int) or valor < 1
+            ):
+                raise DadosProjetoInvalidosError(
+                    f"O campo '{campo}' deve ser um número inteiro maior ou igual a 1.",
+                    campo=campo,
+                )
+
+
+@dataclass(frozen=True)
+class BalancoCargaHorariaEspaco:
+    """Calculo dinâmico de utilizacao da carga horaria semanal no Espaco Trabalho (0046)."""
+
+    meta_semanal_espaco: Decimal
+    horas_alocadas_projetos: Decimal
+    horas_disponiveis: Decimal
+    percentual_comprometimento: Decimal
+    em_sobrecarga: bool
+    projetos_continuos_sem_meta: int
+    politica: PoliticaCargaHoraria

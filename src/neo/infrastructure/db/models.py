@@ -12,6 +12,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Integer,
     Numeric,
     SmallInteger,
     String,
@@ -221,3 +222,131 @@ class ProjetoConfiguracaoORM(Base):
     atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     projeto: Mapped[ProjetoORM] = relationship(back_populates="configuracao")
+
+
+class EspacoProjetosConfiguracaoORM(Base):
+    """Tabela 1:1 `espaco_projetos_configuracoes` com configuracoes do modulo Projetos (0046)."""
+
+    __tablename__ = "espaco_projetos_configuracoes"
+    __table_args__ = (
+        CheckConstraint(
+            "politica_carga_horaria IN ('livre', 'alerta', 'restritiva')",
+            name="ck_espaco_proj_cfg_politica",
+        ),
+        CheckConstraint(
+            "alertas_dias_antecedencia >= 1 AND alertas_dias_antecedencia <= 365",
+            name="ck_espaco_proj_cfg_dias_alerta",
+        ),
+        CheckConstraint(
+            "padrao_tipo IN ('desenvolvimento_software', 'comercial', 'operacional', "
+            "'pesquisa', 'marketing', 'personalizado')",
+            name="ck_espaco_proj_cfg_padrao_tipo",
+        ),
+        CheckConstraint(
+            "padrao_ciclo_vida IN ('prazo_definido', 'evolucao_continua')",
+            name="ck_espaco_proj_cfg_padrao_ciclo",
+        ),
+        CheckConstraint(
+            "padrao_metodologia IN ('kanban', 'scrum', 'lista_tarefas', 'personalizada')",
+            name="ck_espaco_proj_cfg_padrao_metodo",
+        ),
+        CheckConstraint(
+            "padrao_prioridade IN ('baixa', 'normal', 'alta', 'urgente')",
+            name="ck_espaco_proj_cfg_padrao_prio",
+        ),
+    )
+
+    espaco_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("espacos.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    padrao_tipo: Mapped[str] = mapped_column(
+        String(40),
+        nullable=False,
+        server_default="desenvolvimento_software",
+        default="desenvolvimento_software",
+    )
+    padrao_ciclo_vida: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        server_default="evolucao_continua",
+        default="evolucao_continua",
+    )
+    padrao_metodologia: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        server_default="kanban",
+        default="kanban",
+    )
+    padrao_prioridade: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        server_default="normal",
+        default="normal",
+    )
+    recurso_tarefas: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=true(), default=True
+    )
+    recurso_epicos: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=true(), default=True
+    )
+    recurso_roadmap: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=true(), default=True
+    )
+    recurso_controle_horas: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=true(), default=True
+    )
+    recurso_documentacao: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=true(), default=True
+    )
+    recurso_controle_financeiro: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false(), default=False
+    )
+    recurso_git_deploys: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false(), default=False
+    )
+    recurso_agentes_skills: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false(), default=False
+    )
+    recurso_workflows_automacoes: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false(), default=False
+    )
+    politica_carga_horaria: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        server_default="alerta",
+        default="alerta",
+    )
+    alertas_ativo: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=true(), default=True
+    )
+    alertas_dias_antecedencia: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="7", default=7
+    )
+    alertas_prazo_proximo: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=true(), default=True
+    )
+    alertas_prazo_vencido: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=true(), default=True
+    )
+    visibilidade_status: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+        server_default="planejamento,em_andamento,pausado",
+        default="planejamento,em_andamento,pausado",
+    )
+    arquivamento_ativo: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false(), default=False
+    )
+    arquivamento_dias_conclusao: Mapped[int | None] = mapped_column(
+        Integer, nullable=True, server_default="30", default=30
+    )
+    arquivamento_dias_cancelamento: Mapped[int | None] = mapped_column(
+        Integer, nullable=True, server_default="30", default=30
+    )
+    arquivamento_dias_inatividade: Mapped[int | None] = mapped_column(
+        Integer, nullable=True, server_default="90", default=90
+    )
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

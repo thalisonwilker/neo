@@ -413,4 +413,3 @@ async def test_0045_AC_2_AC_3_AC_8_listar_por_espaco_repositorio_sqlalchemy(
     )
     assert len(res_p2.itens) == 1
     assert res_p2.itens[0].nome.valor == "Sistema de Cobranca"
-

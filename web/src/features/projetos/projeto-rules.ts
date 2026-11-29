@@ -207,21 +207,34 @@ export function cicloVidaSugeridoParaTipo(tipo: TipoProjeto): CicloVidaProjeto {
   return tipo === 'desenvolvimento_software' ? 'evolucao_continua' : 'prazo_definido';
 }
 
-export function criarEstadoInicialWizard(): EstadoWizardProjeto {
+export function criarEstadoInicialWizard(defaults?: {
+  padroes?: Partial<{
+    tipo: TipoProjeto;
+    ciclo_vida: CicloVidaProjeto;
+    metodologia: MetodologiaProjeto;
+    prioridade: PrioridadeProjeto;
+  }>;
+  recursos?: Partial<PreferenciasRecursosProjeto>;
+}): EstadoWizardProjeto {
+  const tipo = defaults?.padroes?.tipo ?? 'desenvolvimento_software';
+  const cicloVida = defaults?.padroes?.ciclo_vida ?? cicloVidaSugeridoParaTipo(tipo);
   return {
     nome: '',
     descricao: '',
     objetivo: '',
-    tipo: 'desenvolvimento_software',
-    ciclo_vida: 'evolucao_continua',
-    cicloVidaEditadoManualmente: false,
-    prioridade: 'normal',
-    metodologia: 'kanban',
+    tipo,
+    ciclo_vida: cicloVida,
+    cicloVidaEditadoManualmente: Boolean(defaults?.padroes?.ciclo_vida),
+    prioridade: defaults?.padroes?.prioridade ?? 'normal',
+    metodologia: defaults?.padroes?.metodologia ?? 'kanban',
     data_inicio: '',
     prazo_final: '',
     estimativa_horas: '',
     meta_semanal_horas: '',
-    configuracao: { ...CONFIGURACAO_INICIAL_PROJETO }
+    configuracao: {
+      ...CONFIGURACAO_INICIAL_PROJETO,
+      ...defaults?.recursos
+    }
   };
 }
 
@@ -447,4 +460,3 @@ export const OPCOES_ORDENACAO_PROJETO = [
   { valor: 'criado_em', rotulo: 'Data de criação' },
   { valor: 'nome', rotulo: 'Nome' }
 ] as const;
-

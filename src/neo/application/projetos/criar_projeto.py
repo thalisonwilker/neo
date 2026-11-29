@@ -22,9 +22,12 @@ from neo.domain.projetos import (
     MetodologiaProjeto,
     NomeDoProjeto,
     ObjetivoDoProjeto,
+    PoliticaCargaHoraria,
     PrioridadeProjeto,
     Projeto,
+    RepositorioDeConfiguracaoProjetosEspaco,
     RepositorioDeProjetos,
+    SobrecargaDeCargaHorariaRestritivaError,
     TipoEspacoNaoSuportadoError,
     TipoProjeto,
 )
@@ -60,10 +63,12 @@ class CriarProjeto:
         projetos: RepositorioDeProjetos,
         leitor_espaco: LeitorDeEspacoParaProjetos,
         obter_ou_criar: ObterOuCriarUsuario,
+        repo_configuracao: RepositorioDeConfiguracaoProjetosEspaco | None = None,
     ) -> None:
         self._projetos = projetos
         self._leitor_espaco = leitor_espaco
         self._obter_ou_criar = obter_ou_criar
+        self._repo_configuracao = repo_configuracao
 
     async def executar(
         self,
@@ -145,6 +150,24 @@ class CriarProjeto:
                 if existente.hash_idempotencia == projeto.hash_idempotencia:
                     return existente, False
                 raise ChaveIdempotenciaConflitanteError()
+
+        if (
+            self._repo_configuracao is not None
+            and ciclo_vida is CicloVidaProjeto.EVOLUCAO_CONTINUA
+            and meta_semanal is not None
+        ):
+            config_espaco = await self._repo_configuracao.obter_ou_criar_padrao(espaco.id)
+            if config_espaco.politica_carga_horaria == PoliticaCargaHoraria.RESTRITIVA:
+                (
+                    horas_alocadas,
+                    _,
+                ) = await self._repo_configuracao.calcular_horas_alocadas_projetos_ativos(espaco.id)
+                meta_espaco = Decimal(str(espaco.meta_semanal or 30))
+                if horas_alocadas + meta_semanal.valor > meta_espaco:
+                    raise SobrecargaDeCargaHorariaRestritivaError(
+                        f"A meta semanal solicitada ({meta_semanal.valor}h) excede o limite disponível "
+                        f"({meta_espaco - horas_alocadas}h) do Espaço Trabalho na política restritiva."
+                    )
 
         salvo, criado = await self._projetos.criar_com_configuracao(projeto)
         if criado:

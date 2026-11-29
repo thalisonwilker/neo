@@ -14,12 +14,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { ProjetoDTO } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import {
@@ -81,9 +76,7 @@ export function ProjetoCardCompacto({ projeto, espacoId }: ProjetoCardCompactoPr
           </div>
 
           {projeto.descricao && (
-            <p className='text-xs text-muted-foreground line-clamp-2 pt-0.5'>
-              {projeto.descricao}
-            </p>
+            <p className='text-xs text-muted-foreground line-clamp-2 pt-0.5'>{projeto.descricao}</p>
           )}
         </div>
 

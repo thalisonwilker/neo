@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
-from neo.domain.projetos.entities import Projeto
+from neo.domain.projetos.entities import ConfiguracaoDeProjetosDoEspaco, Projeto
 from neo.domain.projetos.value_objects import (
     ChaveIdempotencia,
     CriteriosListagemProjetos,
@@ -21,6 +22,7 @@ class ResumoEspacoProprietario:
     id: UUID
     usuario_id: UUID
     tipo: str
+    meta_semanal: int = 30
 
 
 class LeitorDeEspacoParaProjetos(Protocol):
@@ -55,3 +57,24 @@ class RepositorioDeProjetos(Protocol):
         espaco_id: UUID,
         criterios: CriteriosListagemProjetos,
     ) -> ResultadoListagemProjetos: ...
+
+
+class RepositorioDeConfiguracaoProjetosEspaco(Protocol):
+    """Porta de persistencia para ConfiguracaoDeProjetosDoEspaco e calculo de carga horaria."""
+
+    async def obter_ou_criar_padrao(
+        self,
+        espaco_id: UUID,
+    ) -> ConfiguracaoDeProjetosDoEspaco: ...
+
+    async def salvar(
+        self,
+        configuracao: ConfiguracaoDeProjetosDoEspaco,
+    ) -> ConfiguracaoDeProjetosDoEspaco: ...
+
+    async def calcular_horas_alocadas_projetos_ativos(
+        self,
+        espaco_id: UUID,
+    ) -> tuple[Decimal, int]:
+        """Retorna (soma_horas_semanais_projetos_continuos_ativos, qtd_projetos_continuos_sem_meta)."""
+        ...

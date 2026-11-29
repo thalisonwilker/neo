@@ -52,3 +52,15 @@ class ChaveIdempotenciaConflitanteError(ErroDeDominioProjeto):
         mensagem: str = "Esta chave de idempotência já foi usada com dados diferentes.",
     ) -> None:
         super().__init__("idempotencia_conflitante", mensagem)
+
+
+class SobrecargaDeCargaHorariaRestritivaError(ErroDeDominioProjeto):
+    """Politica restritiva impede alocacao de horas acima da meta semanal do Espaco."""
+
+    def __init__(
+        self,
+        mensagem: str = "A meta semanal total dos projetos ativos excede o limite configurado do Espaço.",
+        *,
+        campo: str | None = "meta_semanal_horas",
+    ) -> None:
+        super().__init__("sobrecarga_de_horas", mensagem, campo=campo)

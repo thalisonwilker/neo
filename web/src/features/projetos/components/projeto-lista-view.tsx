@@ -26,10 +26,7 @@ import { useUsuarioNeo } from '@/features/onboarding/components/neo-access-guard
 import { TipoEspacoNaoSuportado } from './criar-projeto-wizard';
 import { ProjetoCardCompacto } from './projeto-card-compacto';
 import { ProjetoEmptyState } from './projeto-empty-state';
-import {
-  type FiltrosProjetoValores,
-  ProjetoFiltros
-} from './projeto-filtros';
+import { type FiltrosProjetoValores, ProjetoFiltros } from './projeto-filtros';
 import { ProjetoListaSkeleton } from './projeto-lista-skeleton';
 
 export interface ProjetoListaViewProps {
@@ -38,6 +35,7 @@ export interface ProjetoListaViewProps {
   /** Injeção para testes ou SSR */
   listaInicial?: ListaProjetosDTO;
   fetchFn?: typeof fetchProjetos;
+  filtrosIniciais?: Partial<FiltrosProjetoValores>;
 }
 
 const FILTROS_PADRAO: FiltrosProjetoValores = {
@@ -52,9 +50,13 @@ export function ProjetoListaView({
   espacoId,
   token,
   listaInicial,
-  fetchFn = fetchProjetos
+  fetchFn = fetchProjetos,
+  filtrosIniciais
 }: ProjetoListaViewProps) {
-  const [filtros, setFiltros] = React.useState<FiltrosProjetoValores>(FILTROS_PADRAO);
+  const [filtros, setFiltros] = React.useState<FiltrosProjetoValores>(() => ({
+    ...FILTROS_PADRAO,
+    ...filtrosIniciais
+  }));
   const [pagina, setPagina] = React.useState(1);
   const [carregando, setCarregando] = React.useState(!listaInicial);
   const [erro, setErro] = React.useState<string | null>(null);
@@ -121,15 +123,21 @@ export function ProjetoListaView({
       <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b pb-4'>
         <div className='space-y-1'>
           <div className='flex flex-wrap items-center gap-2.5'>
-            <h1 className='text-2xl font-bold tracking-tight text-foreground'>
-              Todos os Projetos
-            </h1>
+            <h1 className='text-2xl font-bold tracking-tight text-foreground'>Todos os Projetos</h1>
             {dados && (
               <div className='flex items-center gap-1.5' data-testid='contadores-projetos'>
-                <Badge variant='outline' className='text-xs font-normal' title='Total geral de projetos no espaço'>
+                <Badge
+                  variant='outline'
+                  className='text-xs font-normal'
+                  title='Total geral de projetos no espaço'
+                >
                   {totalGeral} {totalGeral === 1 ? 'projeto' : 'projetos'}
                 </Badge>
-                <Badge variant='secondary' className='text-xs font-normal' title='Projetos correspondentes aos filtros ativos'>
+                <Badge
+                  variant='secondary'
+                  className='text-xs font-normal'
+                  title='Projetos correspondentes aos filtros ativos'
+                >
                   {totalFiltrado} {totalFiltrado === 1 ? 'filtrado' : 'filtrados'}
                 </Badge>
                 <Badge
@@ -143,13 +151,17 @@ export function ProjetoListaView({
             )}
           </div>
           <p className='text-xs text-muted-foreground'>
-            Gestão consolidada, acompanhamento operacional e visão rápida de todos os projetos do Espaço.
+            Gestão consolidada, acompanhamento operacional e visão rápida de todos os projetos do
+            Espaço.
           </p>
         </div>
 
         <Link
           href={`/dashboard/espacos/${espacoId}/projetos/novo`}
-          className={cn(buttonVariants({ size: 'sm' }), 'gap-1.5 shrink-0 self-start sm:self-center')}
+          className={cn(
+            buttonVariants({ size: 'sm' }),
+            'gap-1.5 shrink-0 self-start sm:self-center'
+          )}
         >
           <IconPlus className='size-4' />
           <span>Novo Projeto</span>
@@ -171,14 +183,11 @@ export function ProjetoListaView({
         ) : erro ? (
           <Card className='flex flex-col items-center justify-center p-8 text-center border-destructive/30 bg-destructive/5'>
             <IconAlertCircle className='size-8 text-destructive mb-2' />
-            <h3 className='text-sm font-semibold text-foreground'>Não foi possível carregar os projetos</h3>
+            <h3 className='text-sm font-semibold text-foreground'>
+              Não foi possível carregar os projetos
+            </h3>
             <p className='text-xs text-muted-foreground mt-1 max-w-sm'>{erro}</p>
-            <Button
-              variant='outline'
-              size='sm'
-              onClick={recarregar}
-              className='mt-4 gap-1.5'
-            >
+            <Button variant='outline' size='sm' onClick={recarregar} className='mt-4 gap-1.5'>
               <IconRefresh className='size-3.5' />
               <span>Tentar novamente</span>
             </Button>
@@ -190,11 +199,7 @@ export function ProjetoListaView({
         ) : dados ? (
           <div className='flex flex-col gap-3' data-testid='projetos-lista-cards'>
             {dados.itens.map((projeto) => (
-              <ProjetoCardCompacto
-                key={projeto.id}
-                projeto={projeto}
-                espacoId={espacoId}
-              />
+              <ProjetoCardCompacto key={projeto.id} projeto={projeto} espacoId={espacoId} />
             ))}
           </div>
         ) : null}

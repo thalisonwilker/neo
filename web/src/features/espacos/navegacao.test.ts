@@ -67,13 +67,13 @@ describe('0042 AC-2, AC-3, AC-4, AC-8: catálogo de navegação do Espaço Traba
     ]);
   });
 
-  it('AC-4: Home → Dashboard, Projetos → Todos os Projetos e Projetos → Criar novo Projeto são navegáveis; os demais itens têm emBreve=true e sem href', () => {
+  it('AC-4: Home → Dashboard, Projetos → Todos os Projetos, Criar novo Projeto e Configurações são navegáveis; os demais itens têm emBreve=true e sem href', () => {
     const entradas = navegacaoDoEspaco('trabalho', 'e1');
     const todosItens = entradas.flatMap((e) => (e.kind === 'grupo' ? e.itens : [e]));
     const navegaveis = todosItens.filter((item) => !item.emBreve);
     const emBreve = todosItens.filter((item) => item.emBreve);
 
-    expect(navegaveis).toHaveLength(3);
+    expect(navegaveis).toHaveLength(4);
     expect(navegaveis[0]).toMatchObject({
       titulo: 'Dashboard',
       href: '/dashboard/espacos/e1',
@@ -89,7 +89,12 @@ describe('0042 AC-2, AC-3, AC-4, AC-8: catálogo de navegação do Espaço Traba
       href: '/dashboard/espacos/e1/projetos/novo',
       emBreve: false
     });
-    expect(emBreve).toHaveLength(todosItens.length - 3);
+    expect(navegaveis[3]).toMatchObject({
+      titulo: 'Configurações',
+      href: '/dashboard/espacos/e1/projetos/configuracoes',
+      emBreve: false
+    });
+    expect(emBreve).toHaveLength(todosItens.length - 4);
     for (const item of emBreve) {
       expect(item.href).toBeUndefined();
       expect(item.emBreve).toBe(true);

@@ -92,7 +92,9 @@ describe('0045 AC-1, AC-8: Página /dashboard/espacos/[id]/projetos', () => {
     render(<TodosOsProjetosView espacoId='t1' fetchFn={fetchMock} />);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 1, name: 'Todos os Projetos' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Todos os Projetos' })
+      ).toBeInTheDocument();
     });
     expect(screen.getByRole('link', { name: /Novo Projeto/i })).toBeInTheDocument();
   });
@@ -101,7 +103,9 @@ describe('0045 AC-1, AC-8: Página /dashboard/espacos/[id]/projetos', () => {
     render(<TodosOsProjetosView espacoId='espaco-inexistente' />);
 
     expect(screen.getByRole('heading', { name: 'Espaço não encontrado' })).toBeInTheDocument();
-    expect(screen.getByText('Este Espaço não existe ou não pertence à sua conta.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Este Espaço não existe ou não pertence à sua conta.')
+    ).toBeInTheDocument();
   });
 
   it('AC-1: exibe aviso quando o Espaço não é do tipo trabalho', () => {

@@ -11,9 +11,12 @@ from fastapi.responses import JSONResponse
 
 from neo.application.identidade import ConcluirPrimeiroAcesso, CriarEspaco, ObterOuCriarUsuario
 from neo.application.projetos import (
+    AtualizarConfiguracaoProjetosEspaco,
     CriarProjeto,
+    EntradaAtualizarConfiguracaoProjetos,
     EntradaCriarProjeto,
     ListarProjetos,
+    ObterConfiguracaoProjetosEspaco,
     ObterProjeto,
 )
 from neo.domain.identidade import (
@@ -24,16 +27,28 @@ from neo.domain.identidade import (
 )
 from neo.domain.projetos import (
     CampoOrdenacaoProjeto,
+    CicloVidaProjeto,
     CriteriosListagemProjetos,
     DirecaoOrdenacao,
     EspacoNaoEncontradoError,
     LeitorDeEspacoParaProjetos,
+    MetodologiaProjeto,
+    PadroesNovosProjetos,
+    PoliticaAlertasPrazo,
+    PoliticaArquivamento,
+    PoliticaCargaHoraria,
+    PoliticaVisibilidadeListagem,
+    PrioridadeProjeto,
+    RecursosModularesPadrao,
+    RepositorioDeConfiguracaoProjetosEspaco,
     RepositorioDeProjetos,
     StatusProjeto,
     TipoProjeto,
 )
 from neo.interfaces.api.deps import obter_identidade_autenticada
 from neo.interfaces.api.schemas import (
+    AtualizarConfiguracaoModuloProjetosRequest,
+    ConfiguracaoModuloProjetosResponse,
     ConfiguracaoProjetoResponse,
     CriarEspacoRequest,
     CriarProjetoRequest,
@@ -43,6 +58,7 @@ from neo.interfaces.api.schemas import (
     PrimeiroAcessoRequest,
     ProjetoResponse,
     UsuarioResponse,
+    configuracao_modulo_para_response,
     configuracao_para_response,
     espaco_para_response,
     projeto_para_response,
@@ -171,6 +187,10 @@ async def criar_projeto(
         projetos=cast(RepositorioDeProjetos, request.app.state.repo_projetos),
         leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
         obter_ou_criar=_criar_caso_obter_usuario(request),
+        repo_configuracao=cast(
+            RepositorioDeConfiguracaoProjetosEspaco,
+            getattr(request.app.state, "repo_configuracao_projetos", None),
+        ),
     )
     config_dict = body.configuracao.model_dump() if body.configuracao is not None else None
     projeto, criado = await caso_de_uso.executar(
@@ -243,6 +263,97 @@ async def listar_projetos(
         tamanho_pagina=resultado.tamanho_pagina,
         total_paginas=resultado.total_paginas,
     )
+
+
+@router_v1.get(
+    "/espacos/{espaco_id}/projetos/configuracoes",
+    response_model=ConfiguracaoModuloProjetosResponse,
+    tags=["Projetos"],
+)
+async def obter_configuracoes_modulo_projetos(
+    request: Request,
+    espaco_id: str,
+    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+) -> ConfiguracaoModuloProjetosResponse:
+    """Recupera configuracao e balanço de carga horaria do modulo de Projetos (0046)."""
+    espaco_uuid = _parse_espaco_uuid(espaco_id)
+    caso_de_uso = ObterConfiguracaoProjetosEspaco(
+        repo_configuracao=cast(
+            RepositorioDeConfiguracaoProjetosEspaco, request.app.state.repo_configuracao_projetos
+        ),
+        leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
+        obter_ou_criar=_criar_caso_obter_usuario(request),
+    )
+    config, balanco = await caso_de_uso.executar(identidade, espaco_uuid)
+    return configuracao_modulo_para_response(config, balanco)
+
+
+@router_v1.put(
+    "/espacos/{espaco_id}/projetos/configuracoes",
+    response_model=ConfiguracaoModuloProjetosResponse,
+    tags=["Projetos"],
+)
+async def atualizar_configuracoes_modulo_projetos(
+    request: Request,
+    espaco_id: str,
+    body: AtualizarConfiguracaoModuloProjetosRequest,
+    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+) -> ConfiguracaoModuloProjetosResponse:
+    """Atualiza preferencias, politicas e padroes de Projetos no Espaco Trabalho (0046)."""
+    espaco_uuid = _parse_espaco_uuid(espaco_id)
+    caso_de_uso = AtualizarConfiguracaoProjetosEspaco(
+        repo_configuracao=cast(
+            RepositorioDeConfiguracaoProjetosEspaco, request.app.state.repo_configuracao_projetos
+        ),
+        leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
+        obter_ou_criar=_criar_caso_obter_usuario(request),
+    )
+    p = body.padroes
+    r = body.recursos_padrao
+    a = body.alertas
+    v = body.visibilidade
+    arq = body.arquivamento
+
+    status_padrao = tuple(StatusProjeto.parse(s) for s in v.status_padrao)
+
+    entrada = EntradaAtualizarConfiguracaoProjetos(
+        espaco_id=espaco_uuid,
+        padroes=PadroesNovosProjetos(
+            tipo=TipoProjeto.parse(p.tipo),
+            ciclo_vida=CicloVidaProjeto.parse(p.ciclo_vida),
+            metodologia=MetodologiaProjeto.parse(p.metodologia),
+            prioridade=PrioridadeProjeto.parse(p.prioridade),
+        ),
+        recursos_padrao=RecursosModularesPadrao(
+            tarefas=r.tarefas,
+            epicos=r.epicos,
+            roadmap=r.roadmap,
+            controle_horas=r.controle_horas,
+            documentacao=r.documentacao,
+            controle_financeiro=r.controle_financeiro,
+            git_deploys=r.git_deploys,
+            agentes_skills=r.agentes_skills,
+            workflows_automacoes=r.workflows_automacoes,
+        ),
+        politica_carga_horaria=PoliticaCargaHoraria.parse(body.politica_carga_horaria),
+        alertas=PoliticaAlertasPrazo(
+            ativo=a.ativo,
+            dias_antecedencia=a.dias_antecedencia,
+            alerta_prazo_proximo=a.alerta_prazo_proximo,
+            alerta_prazo_vencido=a.alerta_prazo_vencido,
+        ),
+        visibilidade=PoliticaVisibilidadeListagem(
+            status_padrao=status_padrao,
+        ),
+        arquivamento=PoliticaArquivamento(
+            ativo=arq.ativo,
+            dias_apos_conclusao=arq.dias_apos_conclusao,
+            dias_apos_cancelamento=arq.dias_apos_cancelamento,
+            dias_inatividade=arq.dias_inatividade,
+        ),
+    )
+    config, balanco = await caso_de_uso.executar(identidade, entrada)
+    return configuracao_modulo_para_response(config, balanco)
 
 
 @router_v1.get(

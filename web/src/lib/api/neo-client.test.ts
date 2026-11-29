@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  atualizarConfiguracaoProjetosEspaco,
   criarEspaco,
   criarProjeto,
   fetchConfiguracaoProjeto,
+  fetchConfiguracaoProjetosEspaco,
   fetchProjeto,
   fetchProjetos
 } from './neo-client';
@@ -203,7 +205,9 @@ describe('0044 AC-5 e AC-7: cliente Projetos (criarProjeto, fetchProjeto, fetchC
     const fetchImpl = vi
       .fn()
       .mockResolvedValueOnce(resposta(200, listaMock))
-      .mockResolvedValueOnce(resposta(422, { erro: 'tipo_espaco_nao_suportado', mensagem: 'Inválido' }))
+      .mockResolvedValueOnce(
+        resposta(422, { erro: 'tipo_espaco_nao_suportado', mensagem: 'Inválido' })
+      )
       .mockRejectedValueOnce(new TypeError('offline'));
 
     const resSucesso = await fetchProjetos(
@@ -247,5 +251,153 @@ describe('0044 AC-5 e AC-7: cliente Projetos (criarProjeto, fetchProjeto, fetchC
       ok: false,
       status: 503
     });
+  });
+});
+
+describe('0046 AC-1, AC-4, AC-9: cliente fetchConfiguracaoProjetosEspaco', () => {
+  it('sem token devolve 401', async () => {
+    const res = await fetchConfiguracaoProjetosEspaco(null, 'e1');
+    expect(res).toMatchObject({ ok: false, status: 401 });
+  });
+
+  it('sucesso 200 devolve configuracao e balanço', async () => {
+    const mock = {
+      espaco_id: 'e1',
+      padroes: {
+        tipo: 'desenvolvimento_software',
+        ciclo_vida: 'evolucao_continua',
+        metodologia: 'kanban',
+        prioridade: 'normal'
+      },
+      recursos_padrao: { tarefas: true },
+      politica_carga_horaria: 'alerta',
+      alertas: { ativo: true, dias_antecedencia: 7 },
+      visibilidade: { status_padrao: ['planejamento'] },
+      arquivamento: { ativo: false },
+      balanco_carga_horaria: {
+        meta_semanal_espaco: 30,
+        horas_alocadas_projetos: 15,
+        horas_disponiveis: 15,
+        percentual_comprometimento: 50,
+        em_sobrecarga: false,
+        projetos_continuos_sem_meta: 0,
+        politica: 'alerta'
+      },
+      criado_em: '2026-01-01T00:00:00Z',
+      atualizado_em: '2026-01-01T00:00:00Z'
+    };
+    const fetchImpl = vi.fn().mockResolvedValue(resposta(200, mock));
+
+    const res = await fetchConfiguracaoProjetosEspaco('tok', 'e1', fetchImpl);
+    expect(res).toEqual({ ok: true, status: 200, configuracao: mock });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8000/v1/espacos/e1/projetos/configuracoes',
+      expect.objectContaining({ method: 'GET', headers: { Authorization: 'Bearer tok' } })
+    );
+  });
+
+  it('erro 404 neutro mapeia corretamente', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValue(
+        resposta(404, { erro: 'espaco_nao_encontrado', mensagem: 'Espaço não encontrado.' })
+      );
+    const res = await fetchConfiguracaoProjetosEspaco('tok', 'e1', fetchImpl);
+    expect(res).toMatchObject({ ok: false, status: 404, erro: { erro: 'espaco_nao_encontrado' } });
+  });
+
+  it('falha de rede mapeia 503', async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new Error('Network error'));
+    const res = await fetchConfiguracaoProjetosEspaco('tok', 'e1', fetchImpl);
+    expect(res).toMatchObject({ ok: false, status: 503 });
+  });
+});
+
+describe('0046 AC-2, AC-3, AC-6, AC-7, AC-8: cliente atualizarConfiguracaoProjetosEspaco', () => {
+  const payloadAtualizar = {
+    padroes: {
+      tipo: 'marketing' as const,
+      ciclo_vida: 'prazo_definido' as const,
+      metodologia: 'scrum' as const,
+      prioridade: 'alta' as const
+    },
+    recursos_padrao: {
+      tarefas: true,
+      epicos: false,
+      roadmap: false,
+      controle_horas: true,
+      documentacao: true,
+      controle_financeiro: true,
+      git_deploys: false,
+      agentes_skills: false,
+      workflows_automacoes: false
+    },
+    politica_carga_horaria: 'restritiva' as const,
+    alertas: {
+      ativo: true,
+      dias_antecedencia: 15,
+      alerta_prazo_proximo: true,
+      alerta_prazo_vencido: false
+    },
+    visibilidade: {
+      status_padrao: ['em_andamento' as const]
+    },
+    arquivamento: {
+      ativo: true,
+      dias_apos_conclusao: 45,
+      dias_apos_cancelamento: 60,
+      dias_inatividade: 120
+    }
+  };
+
+  it('sem token devolve 401', async () => {
+    const res = await atualizarConfiguracaoProjetosEspaco(null, 'e1', payloadAtualizar);
+    expect(res).toMatchObject({ ok: false, status: 401 });
+  });
+
+  it('envia PUT com JSON no body e retorna configuracao atualizada', async () => {
+    const respostaMock = {
+      espaco_id: 'e1',
+      ...payloadAtualizar,
+      balanco_carga_horaria: {
+        meta_semanal_espaco: 30,
+        horas_alocadas_projetos: 0,
+        horas_disponiveis: 30,
+        percentual_comprometimento: 0,
+        em_sobrecarga: false,
+        projetos_continuos_sem_meta: 0,
+        politica: 'restritiva'
+      },
+      criado_em: '2026-01-01T00:00:00Z',
+      atualizado_em: '2026-01-01T01:00:00Z'
+    };
+    const fetchImpl = vi.fn().mockResolvedValue(resposta(200, respostaMock));
+
+    const res = await atualizarConfiguracaoProjetosEspaco('tok', 'e1', payloadAtualizar, fetchImpl);
+    expect(res).toEqual({ ok: true, status: 200, configuracao: respostaMock });
+
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(url).toBe('http://localhost:8000/v1/espacos/e1/projetos/configuracoes');
+    expect(init.method).toBe('PUT');
+    expect(init.headers['Content-Type']).toBe('application/json');
+    expect(JSON.parse(init.body)).toEqual(payloadAtualizar);
+  });
+
+  it('422 dados invalidos retorna erro de validacao', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      resposta(422, {
+        erro: 'dados_invalidos',
+        mensagem: 'Status inválido.',
+        campo: 'visibilidade_status'
+      })
+    );
+    const res = await atualizarConfiguracaoProjetosEspaco('tok', 'e1', payloadAtualizar, fetchImpl);
+    expect(res).toMatchObject({ ok: false, status: 422, erro: { erro: 'dados_invalidos' } });
+  });
+
+  it('falha de rede mapeia 503', async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new Error('Network error'));
+    const res = await atualizarConfiguracaoProjetosEspaco('tok', 'e1', payloadAtualizar, fetchImpl);
+    expect(res).toMatchObject({ ok: false, status: 503 });
   });
 });

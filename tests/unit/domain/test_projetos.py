@@ -260,4 +260,3 @@ def test_0045_AC_3_AC_4_criterios_e_resultado_listagem_projetos() -> None:
         tamanho_pagina=20,
     )
     assert resultado_com_itens.total_paginas == 3
-

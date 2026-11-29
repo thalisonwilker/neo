@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, StrictBool, StrictInt
@@ -244,3 +244,141 @@ class ListaProjetosResponse(BaseModel):
     tamanho_pagina: int
     total_paginas: int
 
+
+class PadroesNovosProjetosSchema(BaseModel):
+    """Padroes para criacao de novos projetos no espaco (0046)."""
+
+    tipo: str = "desenvolvimento_software"
+    ciclo_vida: str = "evolucao_continua"
+    metodologia: str = "kanban"
+    prioridade: str = "normal"
+
+
+class RecursosModularesPadraoSchema(BaseModel):
+    """Recursos modulares ativados por padrao para novos projetos (0046)."""
+
+    tarefas: bool = True
+    epicos: bool = True
+    roadmap: bool = True
+    controle_horas: bool = True
+    documentacao: bool = True
+    controle_financeiro: bool = False
+    git_deploys: bool = False
+    agentes_skills: bool = False
+    workflows_automacoes: bool = False
+
+
+class PoliticaAlertasPrazoSchema(BaseModel):
+    """Parametros de alertas de prazo para projetos de prazo definido (0046)."""
+
+    ativo: bool = True
+    dias_antecedencia: int = 7
+    alerta_prazo_proximo: bool = True
+    alerta_prazo_vencido: bool = True
+
+
+class PoliticaVisibilidadeListagemSchema(BaseModel):
+    """Status padrao selecionados inicialmente na listagem (0046)."""
+
+    status_padrao: list[str] = ["planejamento", "em_andamento", "pausado"]
+
+
+class PoliticaArquivamentoSchema(BaseModel):
+    """Parametros de arquivamento de projetos (0046)."""
+
+    ativo: bool = False
+    dias_apos_conclusao: int | None = 30
+    dias_apos_cancelamento: int | None = 30
+    dias_inatividade: int | None = 90
+
+
+class BalancoCargaHorariaResponse(BaseModel):
+    """Indicadores de utilizacao e capacidade de carga horaria semanal (0046)."""
+
+    meta_semanal_espaco: float
+    horas_alocadas_projetos: float
+    horas_disponiveis: float
+    percentual_comprometimento: float
+    em_sobrecarga: bool
+    projetos_continuos_sem_meta: int
+    politica: str
+
+
+class ConfiguracaoModuloProjetosResponse(BaseModel):
+    """Configuracao global do modulo de Projetos de um Espaco Trabalho (0046)."""
+
+    espaco_id: UUID
+    padroes: PadroesNovosProjetosSchema
+    recursos_padrao: RecursosModularesPadraoSchema
+    politica_carga_horaria: str
+    alertas: PoliticaAlertasPrazoSchema
+    visibilidade: PoliticaVisibilidadeListagemSchema
+    arquivamento: PoliticaArquivamentoSchema
+    balanco_carga_horaria: BalancoCargaHorariaResponse
+    criado_em: datetime
+    atualizado_em: datetime
+
+
+class AtualizarConfiguracaoModuloProjetosRequest(BaseModel):
+    """Payload de atualizacao das preferencias de Projetos do Espaco (0046)."""
+
+    padroes: PadroesNovosProjetosSchema
+    recursos_padrao: RecursosModularesPadraoSchema
+    politica_carga_horaria: str
+    alertas: PoliticaAlertasPrazoSchema
+    visibilidade: PoliticaVisibilidadeListagemSchema
+    arquivamento: PoliticaArquivamentoSchema
+
+
+def configuracao_modulo_para_response(
+    config: Any,
+    balanco: Any,
+) -> ConfiguracaoModuloProjetosResponse:
+    """Converte entidades de dominio de configuracao e balanço em schema HTTP."""
+    return ConfiguracaoModuloProjetosResponse(
+        espaco_id=config.espaco_id,
+        padroes=PadroesNovosProjetosSchema(
+            tipo=config.padroes.tipo.value,
+            ciclo_vida=config.padroes.ciclo_vida.value,
+            metodologia=config.padroes.metodologia.value,
+            prioridade=config.padroes.prioridade.value,
+        ),
+        recursos_padrao=RecursosModularesPadraoSchema(
+            tarefas=config.recursos_padrao.tarefas,
+            epicos=config.recursos_padrao.epicos,
+            roadmap=config.recursos_padrao.roadmap,
+            controle_horas=config.recursos_padrao.controle_horas,
+            documentacao=config.recursos_padrao.documentacao,
+            controle_financeiro=config.recursos_padrao.controle_financeiro,
+            git_deploys=config.recursos_padrao.git_deploys,
+            agentes_skills=config.recursos_padrao.agentes_skills,
+            workflows_automacoes=config.recursos_padrao.workflows_automacoes,
+        ),
+        politica_carga_horaria=config.politica_carga_horaria.value,
+        alertas=PoliticaAlertasPrazoSchema(
+            ativo=config.alertas.ativo,
+            dias_antecedencia=config.alertas.dias_antecedencia,
+            alerta_prazo_proximo=config.alertas.alerta_prazo_proximo,
+            alerta_prazo_vencido=config.alertas.alerta_prazo_vencido,
+        ),
+        visibilidade=PoliticaVisibilidadeListagemSchema(
+            status_padrao=[s.value for s in config.visibilidade.status_padrao],
+        ),
+        arquivamento=PoliticaArquivamentoSchema(
+            ativo=config.arquivamento.ativo,
+            dias_apos_conclusao=config.arquivamento.dias_apos_conclusao,
+            dias_apos_cancelamento=config.arquivamento.dias_apos_cancelamento,
+            dias_inatividade=config.arquivamento.dias_inatividade,
+        ),
+        balanco_carga_horaria=BalancoCargaHorariaResponse(
+            meta_semanal_espaco=float(balanco.meta_semanal_espaco),
+            horas_alocadas_projetos=float(balanco.horas_alocadas_projetos),
+            horas_disponiveis=float(balanco.horas_disponiveis),
+            percentual_comprometimento=float(balanco.percentual_comprometimento),
+            em_sobrecarga=balanco.em_sobrecarga,
+            projetos_continuos_sem_meta=balanco.projetos_continuos_sem_meta,
+            politica=balanco.politica.value,
+        ),
+        criado_em=config.criado_em,
+        atualizado_em=config.atualizado_em,
+    )

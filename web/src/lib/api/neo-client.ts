@@ -517,3 +517,170 @@ export async function fetchProjetos(
 
   return { ok: false, status: 503, erro };
 }
+
+export type PoliticaCargaHoraria = 'livre' | 'alerta' | 'restritiva';
+
+export interface PadroesNovosProjetosDTO {
+  tipo: TipoProjeto;
+  ciclo_vida: CicloVidaProjeto;
+  metodologia: MetodologiaProjeto;
+  prioridade: PrioridadeProjeto;
+}
+
+export interface PoliticaAlertasPrazoDTO {
+  ativo: boolean;
+  dias_antecedencia: number;
+  alerta_prazo_proximo: boolean;
+  alerta_prazo_vencido: boolean;
+}
+
+export interface PoliticaVisibilidadeListagemDTO {
+  status_padrao: StatusProjeto[];
+}
+
+export interface PoliticaArquivamentoDTO {
+  ativo: boolean;
+  dias_apos_conclusao: number | null;
+  dias_apos_cancelamento: number | null;
+  dias_inatividade: number | null;
+}
+
+export interface BalancoCargaHorariaDTO {
+  meta_semanal_espaco: number;
+  horas_alocadas_projetos: number;
+  horas_disponiveis: number;
+  percentual_comprometimento: number;
+  em_sobrecarga: boolean;
+  projetos_continuos_sem_meta: number;
+  politica: PoliticaCargaHoraria;
+}
+
+export interface ConfiguracaoModuloProjetosDTO {
+  espaco_id: string;
+  padroes: PadroesNovosProjetosDTO;
+  recursos_padrao: PreferenciasRecursosProjeto;
+  politica_carga_horaria: PoliticaCargaHoraria;
+  alertas: PoliticaAlertasPrazoDTO;
+  visibilidade: PoliticaVisibilidadeListagemDTO;
+  arquivamento: PoliticaArquivamentoDTO;
+  balanco_carga_horaria: BalancoCargaHorariaDTO;
+  criado_em: string;
+  atualizado_em: string;
+}
+
+export interface AtualizarConfiguracaoModuloProjetosPayload {
+  padroes: PadroesNovosProjetosDTO;
+  recursos_padrao: PreferenciasRecursosProjeto;
+  politica_carga_horaria: PoliticaCargaHoraria;
+  alertas: PoliticaAlertasPrazoDTO;
+  visibilidade: PoliticaVisibilidadeListagemDTO;
+  arquivamento: PoliticaArquivamentoDTO;
+}
+
+export type ResultadoObterConfiguracaoProjetos =
+  | { ok: true; status: 200; configuracao: ConfiguracaoModuloProjetosDTO }
+  | { ok: false; status: number; erro: ErroApiDTO };
+
+export type ResultadoAtualizarConfiguracaoProjetos =
+  | { ok: true; status: 200; configuracao: ConfiguracaoModuloProjetosDTO }
+  | { ok: false; status: number; erro: ErroApiDTO };
+
+/** 0046 AC-1, AC-4, AC-9: consulta configuracao global e balanco de carga horaria do modulo Projetos. */
+export async function fetchConfiguracaoProjetosEspaco(
+  token: string | null,
+  espacoId: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<ResultadoObterConfiguracaoProjetos> {
+  if (!token) {
+    return {
+      ok: false,
+      status: 401,
+      erro: { erro: 'token_invalido', mensagem: 'Sessão inválida ou expirada.' }
+    };
+  }
+
+  const url = `${getNeoApiBaseUrl()}/v1/espacos/${espacoId}/projetos/configuracoes`;
+
+  let res: Response;
+  try {
+    res = await fetchImpl(url, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`
+      },
+      cache: 'no-store'
+    });
+  } catch {
+    return { ok: false, status: 503, erro: ERRO_INDISPONIVEL };
+  }
+
+  if (res.status === 200) {
+    const configuracao = (await res.json()) as ConfiguracaoModuloProjetosDTO;
+    return { ok: true, status: 200, configuracao };
+  }
+
+  const erro = await parseErroJson(res);
+  if (
+    res.status === 401 ||
+    res.status === 403 ||
+    res.status === 404 ||
+    res.status === 409 ||
+    res.status === 422 ||
+    res.status === 500
+  ) {
+    return { ok: false, status: res.status, erro };
+  }
+
+  return { ok: false, status: 503, erro };
+}
+
+/** 0046 AC-2, AC-3, AC-6, AC-7, AC-8: atualiza configuracao global do modulo Projetos. */
+export async function atualizarConfiguracaoProjetosEspaco(
+  token: string | null,
+  espacoId: string,
+  payload: AtualizarConfiguracaoModuloProjetosPayload,
+  fetchImpl: typeof fetch = fetch
+): Promise<ResultadoAtualizarConfiguracaoProjetos> {
+  if (!token) {
+    return {
+      ok: false,
+      status: 401,
+      erro: { erro: 'token_invalido', mensagem: 'Sessão inválida ou expirada.' }
+    };
+  }
+
+  const url = `${getNeoApiBaseUrl()}/v1/espacos/${espacoId}/projetos/configuracoes`;
+
+  let res: Response;
+  try {
+    res = await fetchImpl(url, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+  } catch {
+    return { ok: false, status: 503, erro: ERRO_INDISPONIVEL };
+  }
+
+  if (res.status === 200) {
+    const configuracao = (await res.json()) as ConfiguracaoModuloProjetosDTO;
+    return { ok: true, status: 200, configuracao };
+  }
+
+  const erro = await parseErroJson(res);
+  if (
+    res.status === 401 ||
+    res.status === 403 ||
+    res.status === 404 ||
+    res.status === 409 ||
+    res.status === 422 ||
+    res.status === 500
+  ) {
+    return { ok: false, status: res.status, erro };
+  }
+
+  return { ok: false, status: 503, erro };
+}

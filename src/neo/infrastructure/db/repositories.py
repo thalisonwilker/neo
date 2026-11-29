@@ -31,6 +31,7 @@ from neo.domain.projetos import (
     ChaveIdempotenciaConflitanteError,
     CicloVidaProjeto,
     ConfiguracaoDeProjeto,
+    ConfiguracaoDeProjetosDoEspaco,
     CriteriosListagemProjetos,
     DescricaoDoProjeto,
     DirecaoOrdenacao,
@@ -39,8 +40,14 @@ from neo.domain.projetos import (
     MetodologiaProjeto,
     NomeDoProjeto,
     ObjetivoDoProjeto,
+    PadroesNovosProjetos,
+    PoliticaAlertasPrazo,
+    PoliticaArquivamento,
+    PoliticaCargaHoraria,
+    PoliticaVisibilidadeListagem,
     PrioridadeProjeto,
     Projeto,
+    RecursosModularesPadrao,
     ResultadoListagemProjetos,
     ResumoEspacoProprietario,
     StatusProjeto,
@@ -49,6 +56,7 @@ from neo.domain.projetos import (
 from neo.infrastructure.db.models import (
     EmailAutorizadoORM,
     EspacoORM,
+    EspacoProjetosConfiguracaoORM,
     ProjetoConfiguracaoORM,
     ProjetoORM,
     UsuarioORM,
@@ -360,14 +368,25 @@ class LeitorDeEspacoSQLAlchemy:
     ) -> ResumoEspacoProprietario | None:
         """Retorna visao minima do Espaco somente se pertencer ao Usuario informado."""
         async with self._session_factory() as session:
-            stmt = select(EspacoORM.id, EspacoORM.usuario_id, EspacoORM.tipo).where(
+            stmt = select(
+                EspacoORM.id,
+                EspacoORM.usuario_id,
+                EspacoORM.tipo,
+                EspacoORM.meta_semanal,
+            ).where(
                 EspacoORM.id == espaco_id,
                 EspacoORM.usuario_id == usuario_id,
             )
             linha = (await session.execute(stmt)).one_or_none()
             if linha is None:
                 return None
-            return ResumoEspacoProprietario(id=linha[0], usuario_id=linha[1], tipo=linha[2])
+            meta_semanal = int(linha[3]) if linha[3] is not None else 30
+            return ResumoEspacoProprietario(
+                id=linha[0],
+                usuario_id=linha[1],
+                tipo=linha[2],
+                meta_semanal=meta_semanal,
+            )
 
 
 class RepositorioDeProjetosSQLAlchemy:
@@ -482,22 +501,18 @@ class RepositorioDeProjetosSQLAlchemy:
 
             offset = (criterios.pagina - 1) * criterios.tamanho_pagina
             stmt_base = (
-                select(ProjetoORM)
-                .options(selectinload(ProjetoORM.configuracao))
-                .where(*filtros)
+                select(ProjetoORM).options(selectinload(ProjetoORM.configuracao)).where(*filtros)
             )
 
             if criterios.ordem is DirecaoOrdenacao.ASC:
                 stmt_itens = (
-                    stmt_base
-                    .order_by(coluna_ord.asc(), ProjetoORM.id.asc())
+                    stmt_base.order_by(coluna_ord.asc(), ProjetoORM.id.asc())
                     .offset(offset)
                     .limit(criterios.tamanho_pagina)
                 )
             else:
                 stmt_itens = (
-                    stmt_base
-                    .order_by(coluna_ord.desc(), ProjetoORM.id.desc())
+                    stmt_base.order_by(coluna_ord.desc(), ProjetoORM.id.desc())
                     .offset(offset)
                     .limit(criterios.tamanho_pagina)
                 )
@@ -514,3 +529,184 @@ class RepositorioDeProjetosSQLAlchemy:
                 tamanho_pagina=criterios.tamanho_pagina,
             )
 
+
+def _configuracao_espaco_para_dominio(
+    orm: EspacoProjetosConfiguracaoORM,
+) -> ConfiguracaoDeProjetosDoEspaco:
+    status_padrao = tuple(
+        StatusProjeto(s.strip()) for s in orm.visibilidade_status.split(",") if s.strip()
+    )
+    return ConfiguracaoDeProjetosDoEspaco(
+        espaco_id=orm.espaco_id,
+        criado_em=_garantir_utc(orm.criado_em),
+        atualizado_em=_garantir_utc(orm.atualizado_em),
+        padroes=PadroesNovosProjetos(
+            tipo=TipoProjeto(orm.padrao_tipo),
+            ciclo_vida=CicloVidaProjeto(orm.padrao_ciclo_vida),
+            metodologia=MetodologiaProjeto(orm.padrao_metodologia),
+            prioridade=PrioridadeProjeto(orm.padrao_prioridade),
+        ),
+        recursos_padrao=RecursosModularesPadrao(
+            tarefas=orm.recurso_tarefas,
+            epicos=orm.recurso_epicos,
+            roadmap=orm.recurso_roadmap,
+            controle_horas=orm.recurso_controle_horas,
+            documentacao=orm.recurso_documentacao,
+            controle_financeiro=orm.recurso_controle_financeiro,
+            git_deploys=orm.recurso_git_deploys,
+            agentes_skills=orm.recurso_agentes_skills,
+            workflows_automacoes=orm.recurso_workflows_automacoes,
+        ),
+        politica_carga_horaria=PoliticaCargaHoraria(orm.politica_carga_horaria),
+        alertas=PoliticaAlertasPrazo(
+            ativo=orm.alertas_ativo,
+            dias_antecedencia=orm.alertas_dias_antecedencia,
+            alerta_prazo_proximo=orm.alertas_prazo_proximo,
+            alerta_prazo_vencido=orm.alertas_prazo_vencido,
+        ),
+        visibilidade=PoliticaVisibilidadeListagem(
+            status_padrao=status_padrao,
+        ),
+        arquivamento=PoliticaArquivamento(
+            ativo=orm.arquivamento_ativo,
+            dias_apos_conclusao=orm.arquivamento_dias_conclusao,
+            dias_apos_cancelamento=orm.arquivamento_dias_cancelamento,
+            dias_inatividade=orm.arquivamento_dias_inatividade,
+        ),
+    )
+
+
+def _configuracao_espaco_para_orm(
+    cfg: ConfiguracaoDeProjetosDoEspaco,
+) -> EspacoProjetosConfiguracaoORM:
+    p = cfg.padroes
+    r = cfg.recursos_padrao
+    a = cfg.alertas
+    v = cfg.visibilidade
+    arq = cfg.arquivamento
+
+    status_str = ",".join(sorted(s.value for s in v.status_padrao))
+
+    return EspacoProjetosConfiguracaoORM(
+        espaco_id=cfg.espaco_id,
+        padrao_tipo=p.tipo.value,
+        padrao_ciclo_vida=p.ciclo_vida.value,
+        padrao_metodologia=p.metodologia.value,
+        padrao_prioridade=p.prioridade.value,
+        recurso_tarefas=r.tarefas,
+        recurso_epicos=r.epicos,
+        recurso_roadmap=r.roadmap,
+        recurso_controle_horas=r.controle_horas,
+        recurso_documentacao=r.documentacao,
+        recurso_controle_financeiro=r.controle_financeiro,
+        recurso_git_deploys=r.git_deploys,
+        recurso_agentes_skills=r.agentes_skills,
+        recurso_workflows_automacoes=r.workflows_automacoes,
+        politica_carga_horaria=cfg.politica_carga_horaria.value,
+        alertas_ativo=a.ativo,
+        alertas_dias_antecedencia=a.dias_antecedencia,
+        alertas_prazo_proximo=a.alerta_prazo_proximo,
+        alertas_prazo_vencido=a.alerta_prazo_vencido,
+        visibilidade_status=status_str,
+        arquivamento_ativo=arq.ativo,
+        arquivamento_dias_conclusao=arq.dias_apos_conclusao,
+        arquivamento_dias_cancelamento=arq.dias_apos_cancelamento,
+        arquivamento_dias_inatividade=arq.dias_inatividade,
+        criado_em=cfg.criado_em,
+        atualizado_em=cfg.atualizado_em,
+    )
+
+
+class RepositorioDeConfiguracaoProjetosEspacoSQLAlchemy:
+    """Implementacao SQLAlchemy do repositorio de configuracoes de projetos do espaco."""
+
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        self._session_factory = session_factory
+
+    async def obter_ou_criar_padrao(
+        self,
+        espaco_id: UUID,
+    ) -> ConfiguracaoDeProjetosDoEspaco:
+        """Obtem configuracao existente ou cria padrao 1:1 de forma idempotente."""
+        async with self._session_factory() as session:
+            stmt = select(EspacoProjetosConfiguracaoORM).where(
+                EspacoProjetosConfiguracaoORM.espaco_id == espaco_id
+            )
+            orm = (await session.execute(stmt)).scalar_one_or_none()
+            if orm is not None:
+                return _configuracao_espaco_para_dominio(orm)
+
+        padrao = ConfiguracaoDeProjetosDoEspaco.criar_padrao(espaco_id=espaco_id)
+        orm_novo = _configuracao_espaco_para_orm(padrao)
+
+        try:
+            async with self._session_factory() as session, session.begin():
+                session.add(orm_novo)
+            return padrao
+        except IntegrityError:
+            # Em caso de corrida concorrente, busca o registro persistido
+            async with self._session_factory() as session:
+                stmt = select(EspacoProjetosConfiguracaoORM).where(
+                    EspacoProjetosConfiguracaoORM.espaco_id == espaco_id
+                )
+                orm = (await session.execute(stmt)).scalar_one()
+                return _configuracao_espaco_para_dominio(orm)
+
+    async def salvar(
+        self,
+        configuracao: ConfiguracaoDeProjetosDoEspaco,
+    ) -> ConfiguracaoDeProjetosDoEspaco:
+        """Persiste ou atualiza a configuracao do espaco."""
+        orm = _configuracao_espaco_para_orm(configuracao)
+        async with self._session_factory() as session, session.begin():
+            stmt = select(EspacoProjetosConfiguracaoORM).where(
+                EspacoProjetosConfiguracaoORM.espaco_id == configuracao.espaco_id
+            )
+            existente = (await session.execute(stmt)).scalar_one_or_none()
+            if existente is None:
+                session.add(orm)
+            else:
+                existente.padrao_tipo = orm.padrao_tipo
+                existente.padrao_ciclo_vida = orm.padrao_ciclo_vida
+                existente.padrao_metodologia = orm.padrao_metodologia
+                existente.padrao_prioridade = orm.padrao_prioridade
+                existente.recurso_tarefas = orm.recurso_tarefas
+                existente.recurso_epicos = orm.recurso_epicos
+                existente.recurso_roadmap = orm.recurso_roadmap
+                existente.recurso_controle_horas = orm.recurso_controle_horas
+                existente.recurso_documentacao = orm.recurso_documentacao
+                existente.recurso_controle_financeiro = orm.recurso_controle_financeiro
+                existente.recurso_git_deploys = orm.recurso_git_deploys
+                existente.recurso_agentes_skills = orm.recurso_agentes_skills
+                existente.recurso_workflows_automacoes = orm.recurso_workflows_automacoes
+                existente.politica_carga_horaria = orm.politica_carga_horaria
+                existente.alertas_ativo = orm.alertas_ativo
+                existente.alertas_dias_antecedencia = orm.alertas_dias_antecedencia
+                existente.alertas_prazo_proximo = orm.alertas_prazo_proximo
+                existente.alertas_prazo_vencido = orm.alertas_prazo_vencido
+                existente.visibilidade_status = orm.visibilidade_status
+                existente.arquivamento_ativo = orm.arquivamento_ativo
+                existente.arquivamento_dias_conclusao = orm.arquivamento_dias_conclusao
+                existente.arquivamento_dias_cancelamento = orm.arquivamento_dias_cancelamento
+                existente.arquivamento_dias_inatividade = orm.arquivamento_dias_inatividade
+                existente.atualizado_em = orm.atualizado_em
+        return configuracao
+
+    async def calcular_horas_alocadas_projetos_ativos(
+        self,
+        espaco_id: UUID,
+    ) -> tuple[Decimal, int]:
+        """Calcula soma de horas semanais e total de projetos continuos ativos sem meta."""
+        async with self._session_factory() as session:
+            stmt = select(
+                func.coalesce(func.sum(ProjetoORM.meta_semanal_horas), Decimal("0.0")),
+                func.count(case((ProjetoORM.meta_semanal_horas.is_(None), 1))),
+            ).where(
+                ProjetoORM.espaco_id == espaco_id,
+                ProjetoORM.ciclo_vida == CicloVidaProjeto.EVOLUCAO_CONTINUA.value,
+                ProjetoORM.status.in_([s.value for s in STATUS_PROJETO_ATIVOS]),
+            )
+            linha = (await session.execute(stmt)).one()
+            soma_horas = Decimal(str(linha[0]))
+            qtd_sem_meta = int(linha[1])
+            return soma_horas, qtd_sem_meta

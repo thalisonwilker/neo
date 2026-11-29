@@ -19,7 +19,13 @@ from neo.domain.projetos.value_objects import (
     MetodologiaProjeto,
     NomeDoProjeto,
     ObjetivoDoProjeto,
+    PadroesNovosProjetos,
+    PoliticaAlertasPrazo,
+    PoliticaArquivamento,
+    PoliticaCargaHoraria,
+    PoliticaVisibilidadeListagem,
     PrioridadeProjeto,
+    RecursosModularesPadrao,
     StatusProjeto,
     TipoProjeto,
 )
@@ -223,3 +229,63 @@ class Projeto:
             chave_idempotencia=chave_idempotencia,
             hash_idempotencia=hash_payload,
         )
+
+
+@dataclass
+class ConfiguracaoDeProjetosDoEspaco:
+    """Configuracao agregada 1:1 do modulo Projetos por Espaco Trabalho (0046)."""
+
+    espaco_id: UUID
+    padroes: PadroesNovosProjetos
+    recursos_padrao: RecursosModularesPadrao
+    politica_carga_horaria: PoliticaCargaHoraria
+    alertas: PoliticaAlertasPrazo
+    visibilidade: PoliticaVisibilidadeListagem
+    arquivamento: PoliticaArquivamento
+    criado_em: datetime
+    atualizado_em: datetime
+
+    @classmethod
+    def criar_padrao(
+        cls,
+        espaco_id: UUID,
+        *,
+        agora: datetime | None = None,
+    ) -> ConfiguracaoDeProjetosDoEspaco:
+        momento = agora or datetime.now(UTC)
+        return cls(
+            espaco_id=espaco_id,
+            padroes=PadroesNovosProjetos(),
+            recursos_padrao=RecursosModularesPadrao(),
+            politica_carga_horaria=PoliticaCargaHoraria.ALERTA,
+            alertas=PoliticaAlertasPrazo(),
+            visibilidade=PoliticaVisibilidadeListagem(),
+            arquivamento=PoliticaArquivamento(),
+            criado_em=momento,
+            atualizado_em=momento,
+        )
+
+    def atualizar(
+        self,
+        *,
+        padroes: PadroesNovosProjetos | None = None,
+        recursos_padrao: RecursosModularesPadrao | None = None,
+        politica_carga_horaria: PoliticaCargaHoraria | None = None,
+        alertas: PoliticaAlertasPrazo | None = None,
+        visibilidade: PoliticaVisibilidadeListagem | None = None,
+        arquivamento: PoliticaArquivamento | None = None,
+        agora: datetime | None = None,
+    ) -> None:
+        if padroes is not None:
+            self.padroes = padroes
+        if recursos_padrao is not None:
+            self.recursos_padrao = recursos_padrao
+        if politica_carga_horaria is not None:
+            self.politica_carga_horaria = politica_carga_horaria
+        if alertas is not None:
+            self.alertas = alertas
+        if visibilidade is not None:
+            self.visibilidade = visibilidade
+        if arquivamento is not None:
+            self.arquivamento = arquivamento
+        self.atualizado_em = agora or datetime.now(UTC)

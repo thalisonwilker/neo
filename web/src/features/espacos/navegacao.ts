@@ -71,7 +71,13 @@ function navegacaoTrabalho(espacoId: string): readonly EntradaNavegacaoEspaco[] 
           href: `${rotaDoEspaco(espacoId)}/projetos/novo`,
           emBreve: false
         },
-        { id: 'projetos-config', titulo: 'Configurações', icone: 'settings', emBreve: true }
+        {
+          id: 'projetos-config',
+          titulo: 'Configurações',
+          icone: 'settings',
+          href: `${rotaDoEspaco(espacoId)}/projetos/configuracoes`,
+          emBreve: false
+        }
       ]
     },
     {

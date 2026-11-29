@@ -19,6 +19,7 @@ from neo.domain.projetos import (
     DadosProjetoInvalidosError,
     EspacoNaoEncontradoError,
     ProjetoNaoEncontradoError,
+    SobrecargaDeCargaHorariaRestritivaError,
     TipoEspacoNaoSuportadoError,
 )
 
@@ -96,6 +97,12 @@ def registrar_error_handlers(app: FastAPI) -> None:
         _: Request, exc: ChaveIdempotenciaConflitanteError
     ) -> JSONResponse:
         return _json_erro(409, exc.codigo, exc.mensagem)
+
+    @app.exception_handler(SobrecargaDeCargaHorariaRestritivaError)
+    async def _tratar_sobrecarga_carga_horaria(
+        _: Request, exc: SobrecargaDeCargaHorariaRestritivaError
+    ) -> JSONResponse:
+        return _json_erro(422, exc.codigo, exc.mensagem, campo=exc.campo)
 
     @app.exception_handler(RequestValidationError)
     async def _tratar_validacao_request(_: Request, exc: RequestValidationError) -> JSONResponse:

@@ -433,11 +433,10 @@ async def test_0045_AC_2_AC_3_AC_7_listar_projetos_filtros_e_contadores(
     from sqlalchemy import update
 
     from neo.infrastructure.db.models import ProjetoORM
+
     async with api_harness.app.state.repo_projetos._session_factory() as session, session.begin():
         await session.execute(
-            update(ProjetoORM)
-            .where(ProjetoORM.id == UUID(p3_id))
-            .values(status="concluido")
+            update(ProjetoORM).where(ProjetoORM.id == UUID(p3_id)).values(status="concluido")
         )
 
     # 1. Listagem completa: 3 geral, 3 filtrado, 2 ativos
@@ -494,4 +493,3 @@ async def test_0045_AC_2_AC_3_AC_7_listar_projetos_filtros_e_contadores(
     assert res_pag.status_code == 200
     assert len(res_pag.json()["itens"]) == 2
     assert res_pag.json()["total_paginas"] == 2
-

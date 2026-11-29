@@ -69,7 +69,9 @@ describe('0045 AC-4, AC-5, AC-6: ProjetoCardCompacto', () => {
     expect(screen.getByText(/Prioridade Alta/)).toBeInTheDocument();
 
     // Descrição
-    expect(screen.getByText('Plataforma unificada para clientes e colaboradores.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Plataforma unificada para clientes e colaboradores.')
+    ).toBeInTheDocument();
 
     // Indicadores operacionais reais e honestos
     expect(screen.getByText('160h')).toBeInTheDocument();
@@ -84,7 +86,9 @@ describe('0045 AC-4, AC-5, AC-6: ProjetoCardCompacto', () => {
     render(<ProjetoCardCompacto projeto={mockProjeto} espacoId='e-1' />);
 
     // 1. Visão geral navegável
-    const btnVisao = screen.getByRole('link', { name: /Visão geral do projeto Portal Corporativo/ });
+    const btnVisao = screen.getByRole('link', {
+      name: /Visão geral do projeto Portal Corporativo/
+    });
     expect(btnVisao).toHaveAttribute('href', '/dashboard/espacos/e-1/projetos/p-1');
 
     // 2. Tarefas desabilitado com foco acessível
@@ -143,23 +147,17 @@ describe('0045 AC-3, AC-4: ProjetoFiltros', () => {
     // Busca textual
     const inputBusca = screen.getByLabelText('Pesquisar projetos por nome');
     fireEvent.change(inputBusca, { target: { value: 'portal' } });
-    expect(aoMudar).toHaveBeenCalledWith(
-      expect.objectContaining({ busca: 'portal' })
-    );
+    expect(aoMudar).toHaveBeenCalledWith(expect.objectContaining({ busca: 'portal' }));
 
     // Filtro de status
     const selectStatus = screen.getByLabelText('Filtrar por status');
     fireEvent.change(selectStatus, { target: { value: 'em_andamento' } });
-    expect(aoMudar).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'em_andamento' })
-    );
+    expect(aoMudar).toHaveBeenCalledWith(expect.objectContaining({ status: 'em_andamento' }));
 
     // Alternar ordem
     const btnOrdem = screen.getByLabelText(/Ordenação descendente/);
     fireEvent.click(btnOrdem);
-    expect(aoMudar).toHaveBeenCalledWith(
-      expect.objectContaining({ ordem: 'asc' })
-    );
+    expect(aoMudar).toHaveBeenCalledWith(expect.objectContaining({ ordem: 'asc' }));
   });
 });
 
@@ -219,12 +217,7 @@ describe('0045 AC-2, AC-6, AC-7: ProjetoListaView', () => {
     });
 
     render(
-      <ProjetoListaView
-        espacoId='e-1'
-        token='tok'
-        listaInicial={mockLista}
-        fetchFn={fetchMock}
-      />
+      <ProjetoListaView espacoId='e-1' token='tok' listaInicial={mockLista} fetchFn={fetchMock} />
     );
 
     // Página 1: Anterior deve estar desabilitado e Próxima habilitado
@@ -238,11 +231,7 @@ describe('0045 AC-2, AC-6, AC-7: ProjetoListaView', () => {
     fireEvent.click(btnProxima);
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        'tok',
-        'e-1',
-        expect.objectContaining({ pagina: 2 })
-      );
+      expect(fetchMock).toHaveBeenCalledWith('tok', 'e-1', expect.objectContaining({ pagina: 2 }));
     });
   });
 });

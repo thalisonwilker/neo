@@ -14,11 +14,16 @@ from neo.domain.identidade import (
     RepositorioDeUsuarios,
     VerificadorDeToken,
 )
-from neo.domain.projetos import LeitorDeEspacoParaProjetos, RepositorioDeProjetos
+from neo.domain.projetos import (
+    LeitorDeEspacoParaProjetos,
+    RepositorioDeConfiguracaoProjetosEspaco,
+    RepositorioDeProjetos,
+)
 from neo.infrastructure.api_settings import ApiSettings, obter_api_settings
 from neo.infrastructure.clerk import LeitorDeEmailClerk, VerificadorDeTokenClerk
 from neo.infrastructure.db import (
     LeitorDeEspacoSQLAlchemy,
+    RepositorioDeConfiguracaoProjetosEspacoSQLAlchemy,
     RepositorioDeListaDePermissaoSQLAlchemy,
     RepositorioDeProjetosSQLAlchemy,
     RepositorioDeUsuariosSQLAlchemy,
@@ -39,6 +44,7 @@ def create_app(
     repo_usuarios: RepositorioDeUsuarios | None = None,
     repo_lista_permissao: RepositorioDeListaDePermissao | None = None,
     repo_projetos: RepositorioDeProjetos | None = None,
+    repo_configuracao_projetos: RepositorioDeConfiguracaoProjetosEspaco | None = None,
     leitor_espaco_projetos: LeitorDeEspacoParaProjetos | None = None,
     health_check: Callable[[], Awaitable[bool]] | None = None,
 ) -> FastAPI:
@@ -49,10 +55,15 @@ def create_app(
     async def lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
         engine = None
         precisa_projetos_db = (
-            repo_projetos is None and not hasattr(fastapi_app.state, "repo_projetos")
-        ) or (
-            leitor_espaco_projetos is None
-            and not hasattr(fastapi_app.state, "leitor_espaco_projetos")
+            (repo_projetos is None and not hasattr(fastapi_app.state, "repo_projetos"))
+            or (
+                repo_configuracao_projetos is None
+                and not hasattr(fastapi_app.state, "repo_configuracao_projetos")
+            )
+            or (
+                leitor_espaco_projetos is None
+                and not hasattr(fastapi_app.state, "leitor_espaco_projetos")
+            )
         )
         if (
             repo_usuarios is None
@@ -70,6 +81,12 @@ def create_app(
                 )
             if repo_projetos is None and not hasattr(fastapi_app.state, "repo_projetos"):
                 fastapi_app.state.repo_projetos = RepositorioDeProjetosSQLAlchemy(session_factory)
+            if repo_configuracao_projetos is None and not hasattr(
+                fastapi_app.state, "repo_configuracao_projetos"
+            ):
+                fastapi_app.state.repo_configuracao_projetos = (
+                    RepositorioDeConfiguracaoProjetosEspacoSQLAlchemy(session_factory)
+                )
             if leitor_espaco_projetos is None and not hasattr(
                 fastapi_app.state, "leitor_espaco_projetos"
             ):
@@ -112,12 +129,18 @@ def create_app(
             sf = repo_usuarios._session_factory
             if repo_projetos is None:
                 fastapi_app.state.repo_projetos = RepositorioDeProjetosSQLAlchemy(sf)
+            if repo_configuracao_projetos is None:
+                fastapi_app.state.repo_configuracao_projetos = (
+                    RepositorioDeConfiguracaoProjetosEspacoSQLAlchemy(sf)
+                )
             if leitor_espaco_projetos is None:
                 fastapi_app.state.leitor_espaco_projetos = LeitorDeEspacoSQLAlchemy(sf)
     if repo_lista_permissao is not None:
         fastapi_app.state.repo_lista_permissao = repo_lista_permissao
     if repo_projetos is not None:
         fastapi_app.state.repo_projetos = repo_projetos
+    if repo_configuracao_projetos is not None:
+        fastapi_app.state.repo_configuracao_projetos = repo_configuracao_projetos
     if leitor_espaco_projetos is not None:
         fastapi_app.state.leitor_espaco_projetos = leitor_espaco_projetos
     if health_check is not None:

@@ -41,7 +41,9 @@ import { PERFIS_DE_TIPO, rotaDoEspaco } from '@/features/espacos/perfis';
 import { useUsuarioNeo } from '@/features/onboarding/components/neo-access-guard';
 import {
   criarProjeto,
+  fetchConfiguracaoProjetosEspaco,
   type CicloVidaProjeto,
+  type ConfiguracaoModuloProjetosDTO,
   type EspacoDTO,
   type MetodologiaProjeto,
   type PrioridadeProjeto,
@@ -159,7 +161,13 @@ function StepperCadastroProjeto({
   );
 }
 
-function FormularioNovoProjeto({ espaco }: { espaco: EspacoDTO }) {
+function FormularioNovoProjeto({
+  espaco,
+  configuracao
+}: {
+  espaco: EspacoDTO;
+  configuracao?: ConfiguracaoModuloProjetosDTO | null;
+}) {
   const { getToken } = useAuth();
   const router = useRouter();
   const contextoNeo = useUsuarioNeo();
@@ -167,7 +175,12 @@ function FormularioNovoProjeto({ espaco }: { espaco: EspacoDTO }) {
 
   const [etapa, setEtapa] = useState<EtapaWizardProjeto>(1);
   const [maiorEtapa, setMaiorEtapa] = useState<EtapaWizardProjeto>(1);
-  const [estado, setEstado] = useState<EstadoWizardProjeto>(criarEstadoInicialWizard);
+  const [estado, setEstado] = useState<EstadoWizardProjeto>(() =>
+    criarEstadoInicialWizard({
+      padroes: configuracao?.padroes,
+      recursos: configuracao?.recursos_padrao
+    })
+  );
   const [erros, setErros] = useState<ErrosWizardProjeto>({});
   const [erroApi, setErroApi] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -846,9 +859,40 @@ function FormularioNovoProjeto({ espaco }: { espaco: EspacoDTO }) {
 }
 
 /** 0044 AC-1 a AC-4: view dedicada de cadastro de Projeto vinculada ao Espaco Trabalho. */
-export function CriarProjetoView({ espacoId }: { espacoId: string }) {
+export function CriarProjetoView({
+  espacoId,
+  configuracaoInicial
+}: {
+  espacoId: string;
+  configuracaoInicial?: ConfiguracaoModuloProjetosDTO;
+}) {
   const contexto = useUsuarioNeo();
+  const { getToken } = useAuth();
+  const [configuracao, setConfiguracao] = useState<ConfiguracaoModuloProjetosDTO | null>(
+    configuracaoInicial ?? null
+  );
+
   const espaco = contexto?.usuario.espacos.find((e) => e.id === espacoId) ?? null;
+
+  useEffect(() => {
+    if (configuracaoInicial) return;
+    let cancelado = false;
+    async function carregarCfg() {
+      try {
+        const token = await getToken();
+        const res = await fetchConfiguracaoProjetosEspaco(token, espacoId);
+        if (!cancelado && res.ok) {
+          setConfiguracao(res.configuracao);
+        }
+      } catch {
+        // Fallback gracioso para os padrões da constante
+      }
+    }
+    carregarCfg();
+    return () => {
+      cancelado = true;
+    };
+  }, [espacoId, configuracaoInicial, getToken]);
 
   if (!espaco) {
     return (
@@ -871,7 +915,11 @@ export function CriarProjetoView({ espacoId }: { espacoId: string }) {
   return (
     <>
       <title>Criar novo Projeto | NEO</title>
-      <FormularioNovoProjeto espaco={espaco} />
+      <FormularioNovoProjeto
+        key={configuracao ? configuracao.atualizado_em : 'padrao'}
+        espaco={espaco}
+        configuracao={configuracao}
+      />
     </>
   );
 }
