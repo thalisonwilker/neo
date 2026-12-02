@@ -65,3 +65,7 @@ alwaysApply: false
 | **Reunião** | Encontro ou alinhamento síncrono registrado no Espaço Trabalho (opcionalmente associado a um Projeto), contendo horário, pauta e link de videochamada | Evento de calendário externo com sincronização OAuth | `Reuniões` |
 | **Status da Reunião** | Estado da reunião (`agendada`, `realizada`, `cancelada`) com atalhos de transição rápida | Status de Tarefa | `Reuniões` |
 | **Central de Prazos** | Visão agregada e consolidada de tarefas com prazos de todos os projetos do Espaço, agrupadas por urgência (Atrasadas, Vencem Hoje, Esta Semana, Próximos 30 dias) | Gráfico de Gantt complexo | `Prazos` |
+| **Agendamento** | Bloco opcional de uma Tarefa (dia, hora de início e de fim) em que ela será feita; no máximo um por Tarefa | **Prazo final** · **Reunião** | `Tarefas` |
+| **Tarefa aberta** | Tarefa `pendente`, `em_andamento` ou `bloqueada` | Tarefa não concluída (inclui canceladas) | `Tarefas` |
+| **Agenda** | Leitura dos Itens de agenda de um período, em todos os Espaços do Usuário | **Central de Prazos** | `Agenda` |
+| **Item de agenda** | Entrada do calendário: um Agendamento, um Prazo final ou uma Reunião | **Tarefa** (pode gerar dois itens) | `Agenda` |

@@ -24,6 +24,7 @@ alwaysApply: false
 | **Identidade** | Supporting | Usuário do Neo, Lista de permissão, Primeiro acesso e Espaços; servido pela API FastAPI (ADR-0011) | `domain/identidade/`, `application/identidade/`, `interfaces/api/` |
 | **Projetos** | Core | Agregado Projeto, ciclo de vida, configuração modular 1:1 e isolamento por Espaço Trabalho (ADR-0012) | `domain/projetos/`, `application/projetos/`, `infrastructure/db/`, `interfaces/api/` |
 | **Tarefas** | Core | Agregado Tarefa, gestão centralizada no Espaço Trabalho vinculada a Projeto elegível, visualização híbrida Lista/Kanban (ADR-0013) | `domain/tarefas/`, `application/tarefas/`, `infrastructure/db/`, `interfaces/api/` |
+| **Agenda** | Supporting | Modelo de leitura dos Itens de agenda de todos os Espaços do Usuário; não escreve (ADR-0016, planejado na 0051) | `domain/agenda/`, `application/agenda/`, `infrastructure/db/`, `interfaces/api/` |
 
 ## Relações entre contextos
 
@@ -61,6 +62,10 @@ alwaysApply: false
 | Épicos | Painel Web (Acesso) | Open Host Service | API v1 (`/v1/espacos/{espaco_id}/epicos*`) com progresso agregado de tarefas vinculadas |
 | Reuniões | Painel Web (Acesso) | Open Host Service | API v1 (`/v1/espacos/{espaco_id}/reunioes*`) com separação Próximas/Histórico e links externos protegidos |
 | Prazos | Painel Web (Acesso) | Open Host Service | API v1 (`/v1/espacos/{espaco_id}/prazos`) com consolidação temporal multi-projeto |
+| Tarefas | Agenda | Leitura direta | A Agenda lê Agendamentos e Prazos no esquema, filtrando pelo dono (ADR-0016) |
+| Reuniões | Agenda | Leitura direta | A Agenda lê Reuniões que se sobrepõem ao período (ADR-0016) |
+| Identidade | Agenda | Leitura direta | Dono, nome e tipo dos Espaços (ADR-0016) |
+| Agenda | Painel Web (Acesso) | Open Host Service | API v1 (`/v1/agenda*`), planejada na 0051 |
 
 ## Diagramas
 Diagramas visuais detalhados em Mermaid disponíveis em [`diagrams.md`](./diagrams.md).
