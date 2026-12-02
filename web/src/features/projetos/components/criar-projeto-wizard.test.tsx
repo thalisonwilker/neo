@@ -120,7 +120,7 @@ describe('0044 AC-1 a AC-7: jornada de cadastro de Projeto em 4 etapas', () => {
 
     rerender(<CriarProjetoView espacoId='e1' />);
     expect(
-      screen.getByText('Projetos disponíveis apenas em Espaços de Trabalho')
+      screen.getByText('Projetos disponíveis apenas em Espaços de Trabalho e Pessoal')
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Voltar ao Espaço' })).toHaveAttribute(
       'href',

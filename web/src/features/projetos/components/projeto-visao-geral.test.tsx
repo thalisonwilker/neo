@@ -144,7 +144,11 @@ describe('0044 AC-6 e AC-7: visão geral do Projeto e diferenciação 404', () =
       'aria-current',
       'page'
     );
-    for (const aba of ['Tarefas', 'Épicos', 'Roadmap', 'Documentação', 'Configurações']) {
+    expect(within(navProjeto).getByRole('link', { name: 'Tarefas' })).toHaveAttribute(
+      'href',
+      '/dashboard/espacos/t1/tarefas?projeto_id=p1'
+    );
+    for (const aba of ['Épicos', 'Roadmap', 'Documentação', 'Configurações']) {
       expect(within(navProjeto).getByRole('button', { name: `${aba} (Em breve)` })).toHaveAttribute(
         'aria-disabled',
         'true'

@@ -112,7 +112,7 @@ describe('0045 AC-1, AC-8: Página /dashboard/espacos/[id]/projetos', () => {
     render(<TodosOsProjetosView espacoId='e1' />);
 
     expect(
-      screen.getByText('Projetos disponíveis apenas em Espaços de Trabalho')
+      screen.getByText('Projetos disponíveis apenas em Espaços de Trabalho e Pessoal')
     ).toBeInTheDocument();
   });
 

@@ -120,7 +120,7 @@ describe('0040 AC-13: dashboard vazio do Espaço', () => {
   it.each([
     ['estudos', 'Estudos', '#38BDF8', '0 diasSequência de estudoneste mês', 10],
     ['hobbies', 'Hobbies', '#A78BFA', '0Sessões na semananeste mês', 8],
-    ['pessoal', 'Pessoal', '#F472B6', '0Contas a pagarneste mês', 8]
+    ['pessoal', 'Pessoal', '#F472B6', '0Tarefas atrasadascom prazo vencido', 8]
   ] as const)('tipo %s usa a cor e o 4º indicador do tipo', (tipo, rotulo, cor, quarto, meta) => {
     mocks.usuario = usuarioBase([espaco({ id: 'e9', tipo, meta_semanal: meta })]);
     const { container } = render(<EspacoView id='e9' />);
@@ -130,7 +130,9 @@ describe('0040 AC-13: dashboard vazio do Espaço', () => {
       'listitem'
     );
     expect(itens[1]).toHaveTextContent(`meta de ${meta}h`);
-    expect(itens[3].textContent).toBe(quarto);
+    // Estudos e Hobbies não têm Projetos: 3 indicadores; Pessoal mantém 4.
+    expect(itens[itens.length - 1].textContent).toBe(quarto);
+    expect(itens).toHaveLength(tipo === 'pessoal' ? 4 : 3);
   });
 
   it('no modo Espaço, o cabeçalho exibe apenas o controle da sidebar sem repetir o nome do Espaço', () => {

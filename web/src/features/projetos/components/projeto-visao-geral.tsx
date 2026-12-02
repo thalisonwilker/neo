@@ -27,13 +27,7 @@ import {
   ROTULO_TIPO_PROJETO
 } from '../projeto-rules';
 
-const ABAS_FUTURAS_PROJETO = [
-  'Tarefas',
-  'Épicos',
-  'Roadmap',
-  'Documentação',
-  'Configurações'
-] as const;
+const ABAS_FUTURAS_PROJETO = ['Épicos', 'Roadmap', 'Documentação', 'Configurações'] as const;
 
 type EstadoCargaProjeto =
   | { estado: 'carregando' }
@@ -87,6 +81,12 @@ function ConteudoProjeto({ espaco, projeto }: { espaco: EspacoDTO; projeto: Proj
           className='bg-primary/15 text-primary border-primary/40 rounded-lg border px-3 py-1.5 text-sm font-medium'
         >
           Visão geral
+        </Link>
+        <Link
+          href={`${rotaDoEspaco(espaco.id)}/tarefas?projeto_id=${projeto.id}`}
+          className='border-border/60 text-muted-foreground hover:text-foreground hover:border-border inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors'
+        >
+          Tarefas
         </Link>
         {ABAS_FUTURAS_PROJETO.map((aba) => (
           <button

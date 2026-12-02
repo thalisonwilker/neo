@@ -23,6 +23,7 @@ alwaysApply: false
 | **Painel Web (Acesso)** | Generic | Entrada, cadastro, saída e proteção de rotas do painel web; identidade delegada ao Clerk | `web/` |
 | **Identidade** | Supporting | Usuário do Neo, Lista de permissão, Primeiro acesso e Espaços; servido pela API FastAPI (ADR-0011) | `domain/identidade/`, `application/identidade/`, `interfaces/api/` |
 | **Projetos** | Core | Agregado Projeto, ciclo de vida, configuração modular 1:1 e isolamento por Espaço Trabalho (ADR-0012) | `domain/projetos/`, `application/projetos/`, `infrastructure/db/`, `interfaces/api/` |
+| **Tarefas** | Core | Agregado Tarefa, gestão centralizada no Espaço Trabalho vinculada a Projeto elegível, visualização híbrida Lista/Kanban (ADR-0013) | `domain/tarefas/`, `application/tarefas/`, `infrastructure/db/`, `interfaces/api/` |
 
 ## Relações entre contextos
 
@@ -53,7 +54,13 @@ alwaysApply: false
 | Clerk (SaaS) | Identidade | Anti-Corruption Layer (ACL) | A porta `VerificadorDeToken` traduz token e dados do Clerk; o domínio não conhece o Clerk (ADR-0011) |
 | Identidade | Painel Web (Acesso) | Open Host Service | API v1 (`/v1/me`, `/v1/primeiro-acesso`) consumida pelo painel |
 | Identidade | Projetos | Anti-Corruption Layer (ACL) | `LeitorDeEspacoParaProjetos` verifica propriedade e tipo do Espaço sem acoplar agregados |
+| Projetos | Tarefas | Anti-Corruption Layer (ACL) | `LeitorDeProjetosParaTarefas` valida existência, elegibilidade e pertencimento ao Espaço (ADR-0013) |
+| Identidade | Tarefas | Anti-Corruption Layer (ACL) | Identificação do usuário criador e isolamento multi-tenant via Espaço proprietário do Projeto |
 | Projetos | Painel Web (Acesso) | Open Host Service | API v1 (`/v1/espacos/{espaco_id}/projetos*`) com transação atômica e `Idempotency-Key` |
+| Tarefas | Painel Web (Acesso) | Open Host Service | API v1 (`/v1/espacos/{espaco_id}/tarefas*`) com transação atômica, `Idempotency-Key` e views Lista/Kanban |
+| Épicos | Painel Web (Acesso) | Open Host Service | API v1 (`/v1/espacos/{espaco_id}/epicos*`) com progresso agregado de tarefas vinculadas |
+| Reuniões | Painel Web (Acesso) | Open Host Service | API v1 (`/v1/espacos/{espaco_id}/reunioes*`) com separação Próximas/Histórico e links externos protegidos |
+| Prazos | Painel Web (Acesso) | Open Host Service | API v1 (`/v1/espacos/{espaco_id}/prazos`) com consolidação temporal multi-projeto |
 
 ## Diagramas
 Diagramas visuais detalhados em Mermaid disponíveis em [`diagrams.md`](./diagrams.md).

@@ -357,17 +357,17 @@ async def test_0045_AC_2_AC_4_listar_projetos_seguranca_e_paginacao_invalida(
     assert res_409.status_code == 409
     assert res_409.json()["erro"] == "primeiro_acesso_pendente"
 
-    # 422: espaco do tipo pessoal
-    api_harness.leitor_email.mapa["u_pessoal"] = "pessoal@neo.app"
-    headers_pessoal, espaco_pessoal = await _preparar_usuario(
+    # 422: espaco do tipo estudos (sem Projetos)
+    api_harness.leitor_email.mapa["u_estudos"] = "estudos@neo.app"
+    headers_estudos, espaco_estudos = await _preparar_usuario(
         api_harness,
-        sub="u_pessoal",
-        email="pessoal@neo.app",
-        tipo_espaco="pessoal",
+        sub="u_estudos",
+        email="estudos@neo.app",
+        tipo_espaco="estudos",
     )
     res_422_espaco = await api_harness.client.get(
-        f"/v1/espacos/{espaco_pessoal}/projetos",
-        headers=headers_pessoal,
+        f"/v1/espacos/{espaco_estudos}/projetos",
+        headers=headers_estudos,
     )
     assert res_422_espaco.status_code == 422
     assert res_422_espaco.json()["erro"] == "tipo_espaco_nao_suportado"

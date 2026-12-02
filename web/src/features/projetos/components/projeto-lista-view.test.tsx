@@ -91,21 +91,18 @@ describe('0045 AC-4, AC-5, AC-6: ProjetoCardCompacto', () => {
     });
     expect(btnVisao).toHaveAttribute('href', '/dashboard/espacos/e-1/projetos/p-1');
 
-    // 2. Tarefas desabilitado com foco acessível
-    const btnTarefas = screen.getByRole('button', { name: 'Tarefas (Em breve)' });
-    expect(btnTarefas).toHaveAttribute('aria-disabled', 'true');
-    expect(btnTarefas).toHaveAttribute('tabindex', '0');
+    // 2. Tarefas navegável vinculada ao projeto (0047 AC-1)
+    const btnTarefas = screen.getByRole('link', {
+      name: /Tarefas do projeto Portal Corporativo/
+    });
+    expect(btnTarefas).toHaveAttribute('href', '/dashboard/espacos/e-1/tarefas?projeto_id=p-1');
 
     // 3. Configurações desabilitado com foco acessível
     const btnConfig = screen.getByRole('button', { name: 'Configurações do projeto (Em breve)' });
     expect(btnConfig).toHaveAttribute('aria-disabled', 'true');
     expect(btnConfig).toHaveAttribute('tabindex', '0');
 
-    // Teste de teclado (Enter e Espaço)
-    fireEvent.keyDown(btnTarefas, { key: 'Enter' });
-    fireEvent.keyDown(btnTarefas, { key: ' ' });
-    fireEvent.click(btnTarefas);
-
+    // Teste de teclado (Enter e Espaço) no botão indisponível
     fireEvent.keyDown(btnConfig, { key: 'Enter' });
     fireEvent.keyDown(btnConfig, { key: ' ' });
     fireEvent.click(btnConfig);

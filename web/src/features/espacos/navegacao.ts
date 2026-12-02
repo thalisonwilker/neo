@@ -44,10 +44,34 @@ function navegacaoTrabalho(espacoId: string): readonly EntradaNavegacaoEspaco[] 
           href: rotaDoEspaco(espacoId),
           emBreve: false
         },
-        { id: 'tarefas', titulo: 'Tarefas', icone: 'checks', emBreve: true },
-        { id: 'prazos', titulo: 'Prazos', icone: 'clock', emBreve: true },
-        { id: 'epicos', titulo: 'Épicos', icone: 'galleryVerticalEnd', emBreve: true },
-        { id: 'reunioes', titulo: 'Reuniões', icone: 'calendar', emBreve: true }
+        {
+          id: 'tarefas',
+          titulo: 'Tarefas',
+          icone: 'checks',
+          href: `${rotaDoEspaco(espacoId)}/tarefas`,
+          emBreve: false
+        },
+        {
+          id: 'prazos',
+          titulo: 'Prazos',
+          icone: 'clock',
+          href: `${rotaDoEspaco(espacoId)}/prazos`,
+          emBreve: false
+        },
+        {
+          id: 'epicos',
+          titulo: 'Épicos',
+          icone: 'galleryVerticalEnd',
+          href: `${rotaDoEspaco(espacoId)}/epicos`,
+          emBreve: false
+        },
+        {
+          id: 'reunioes',
+          titulo: 'Reuniões',
+          icone: 'calendar',
+          href: `${rotaDoEspaco(espacoId)}/reunioes`,
+          emBreve: false
+        }
       ]
     },
     {
@@ -114,10 +138,34 @@ function navegacaoTrabalho(espacoId: string): readonly EntradaNavegacaoEspaco[] 
       icone: 'wallet',
       expandidoPorPadrao: false,
       itens: [
-        { id: 'orcamentos-dashboard', titulo: 'Dashboard', icone: 'dashboard', emBreve: true },
-        { id: 'saldo', titulo: 'Saldo', icone: 'creditCard', emBreve: true },
-        { id: 'receitas', titulo: 'Receitas', icone: 'trendingUp', emBreve: true },
-        { id: 'despesas', titulo: 'Despesas', icone: 'trendingDown', emBreve: true },
+        {
+          id: 'orcamentos-dashboard',
+          titulo: 'Dashboard',
+          icone: 'dashboard',
+          href: `${rotaDoEspaco(espacoId)}/orcamentos`,
+          emBreve: false
+        },
+        {
+          id: 'saldo',
+          titulo: 'Saldo',
+          icone: 'creditCard',
+          href: `${rotaDoEspaco(espacoId)}/orcamentos/saldo`,
+          emBreve: false
+        },
+        {
+          id: 'receitas',
+          titulo: 'Receitas',
+          icone: 'trendingUp',
+          href: `${rotaDoEspaco(espacoId)}/orcamentos/receitas`,
+          emBreve: false
+        },
+        {
+          id: 'despesas',
+          titulo: 'Despesas',
+          icone: 'trendingDown',
+          href: `${rotaDoEspaco(espacoId)}/orcamentos/despesas`,
+          emBreve: false
+        },
         { id: 'orcamentos-config', titulo: 'Configurações', icone: 'settings', emBreve: true }
       ]
     },
@@ -163,17 +211,79 @@ function navegacaoTrabalho(espacoId: string): readonly EntradaNavegacaoEspaco[] 
   ];
 }
 
-function navegacaoPadrao(espacoId: string): readonly EntradaNavegacaoEspaco[] {
+function grupoHome(
+  espacoId: string,
+  itens: readonly ItemNavegacaoEspaco[]
+): EntradaNavegacaoEspaco {
+  return {
+    kind: 'grupo',
+    id: 'home',
+    titulo: 'Home',
+    icone: 'home',
+    expandidoPorPadrao: true,
+    itens
+  };
+}
+
+function itensBase(espacoId: string): ItemNavegacaoEspaco[] {
   return [
     {
-      kind: 'item',
-      id: 'visao-geral',
-      titulo: 'Visão geral',
+      id: 'dashboard',
+      titulo: 'Dashboard',
       icone: 'dashboard',
       href: rotaDoEspaco(espacoId),
       emBreve: false
+    },
+    {
+      id: 'tarefas',
+      titulo: 'Tarefas',
+      icone: 'checks',
+      href: `${rotaDoEspaco(espacoId)}/tarefas`,
+      emBreve: false
+    },
+    {
+      id: 'prazos',
+      titulo: 'Prazos',
+      icone: 'clock',
+      href: `${rotaDoEspaco(espacoId)}/prazos`,
+      emBreve: false
     }
   ];
+}
+
+/** 0049: Pessoal tem Tarefas vinculadas a Projetos. */
+function navegacaoPessoal(espacoId: string): readonly EntradaNavegacaoEspaco[] {
+  return [
+    grupoHome(espacoId, itensBase(espacoId)),
+    {
+      kind: 'grupo',
+      id: 'projetos',
+      titulo: 'Projetos',
+      icone: 'workspace',
+      expandidoPorPadrao: false,
+      itens: [
+        {
+          id: 'todos-projetos',
+          titulo: 'Todos os Projetos',
+          icone: 'workspace',
+          href: `${rotaDoEspaco(espacoId)}/projetos`,
+          emBreve: false
+        },
+        {
+          id: 'criar-projeto',
+          titulo: 'Criar novo Projeto',
+          icone: 'plusCircle',
+          href: `${rotaDoEspaco(espacoId)}/projetos/novo`,
+          emBreve: false
+        }
+      ]
+    }
+  ];
+}
+
+/** 0049: Estudos e Hobbies têm Tarefas avulsas, sem Projetos. */
+function navegacaoComTarefasAvulsas(espacoId: string): readonly EntradaNavegacaoEspaco[] {
+  return [grupoHome(espacoId, itensBase(espacoId))];
 }
 
 const CATALOGO_NAVEGACAO: Record<
@@ -181,9 +291,9 @@ const CATALOGO_NAVEGACAO: Record<
   (espacoId: string) => readonly EntradaNavegacaoEspaco[]
 > = {
   trabalho: navegacaoTrabalho,
-  estudos: navegacaoPadrao,
-  hobbies: navegacaoPadrao,
-  pessoal: navegacaoPadrao
+  estudos: navegacaoComTarefasAvulsas,
+  hobbies: navegacaoComTarefasAvulsas,
+  pessoal: navegacaoPessoal
 };
 
 /**

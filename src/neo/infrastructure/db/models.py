@@ -7,11 +7,13 @@ from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     SmallInteger,
@@ -178,6 +180,16 @@ class ProjetoORM(Base):
         back_populates="projeto",
         uselist=False,
         cascade="all, delete-orphan",
+    )
+    tarefas: Mapped[list[TarefaORM]] = relationship(
+        back_populates="projeto",
+        cascade="all, delete-orphan",
+        order_by="TarefaORM.criado_em.desc()",
+    )
+    epicos: Mapped[list[EpicoORM]] = relationship(
+        back_populates="projeto",
+        cascade="all, delete-orphan",
+        order_by="EpicoORM.criado_em.desc()",
     )
 
 
@@ -349,4 +361,286 @@ class EspacoProjetosConfiguracaoORM(Base):
         Integer, nullable=True, server_default="90", default=90
     )
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class EpicoORM(Base):
+    """Tabela `epicos` vinculada a Projetos no bounded context Epicos (0048)."""
+
+    __tablename__ = "epicos"
+    __table_args__ = (
+        Index("ix_epicos_projeto_status", "projeto_id", "status"),
+        CheckConstraint(
+            "status IN ('planejamento', 'em_andamento', 'concluido', 'cancelado')",
+            name="ck_epicos_status",
+        ),
+        CheckConstraint(
+            "data_alvo IS NULL OR data_inicio IS NULL OR data_alvo >= data_inicio",
+            name="ck_epicos_alvo_apos_inicio",
+        ),
+        CheckConstraint(
+            "descricao IS NULL OR LENGTH(descricao) <= 5000",
+            name="ck_epicos_descricao_limite",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
+    projeto_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("projetos.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    titulo: Mapped[str] = mapped_column(String(150), nullable=False)
+    descricao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        server_default="planejamento",
+        default="planejamento",
+        index=True,
+    )
+    data_inicio: Mapped[date | None] = mapped_column(Date, nullable=True)
+    data_alvo: Mapped[date | None] = mapped_column(Date, nullable=True)
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+
+    projeto: Mapped[ProjetoORM] = relationship(back_populates="epicos")
+    tarefas: Mapped[list[TarefaORM]] = relationship(back_populates="epico")
+
+
+class TarefaORM(Base):
+    """Tabela `tarefas` pertencente ao bounded context Tarefas (0047)."""
+
+    __tablename__ = "tarefas"
+    __table_args__ = (
+        UniqueConstraint(
+            "espaco_id",
+            "chave_idempotencia",
+            name="uq_tarefas_espaco_chave_idempotencia",
+        ),
+        CheckConstraint(
+            "status IN ('pendente', 'em_andamento', 'bloqueada', 'concluida', 'cancelada')",
+            name="ck_tarefas_status",
+        ),
+        CheckConstraint(
+            "prioridade IN ('baixa', 'normal', 'alta', 'urgente')",
+            name="ck_tarefas_prioridade",
+        ),
+        CheckConstraint(
+            "prazo_final IS NULL OR data_inicio IS NULL OR prazo_final >= data_inicio",
+            name="ck_tarefas_prazo_apos_inicio",
+        ),
+        CheckConstraint(
+            "estimativa_horas IS NULL OR (estimativa_horas >= 0 AND estimativa_horas <= 9999.99)",
+            name="ck_tarefas_estimativa_nao_negativa",
+        ),
+        CheckConstraint(
+            "descricao IS NULL OR LENGTH(descricao) <= 5000",
+            name="ck_tarefas_descricao_limite",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
+    espaco_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("espacos.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    projeto_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("projetos.id", ondelete="CASCADE"),
+        index=True,
+        nullable=True,
+    )
+    criado_por_usuario_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("usuarios.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    epico_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("epicos.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
+    chave_idempotencia: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    hash_idempotencia: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    titulo: Mapped[str] = mapped_column(String(150), nullable=False)
+    descricao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        server_default="pendente",
+        default="pendente",
+        index=True,
+    )
+    prioridade: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        server_default="normal",
+        default="normal",
+    )
+    data_inicio: Mapped[date | None] = mapped_column(Date, nullable=True)
+    prazo_final: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
+    estimativa_horas: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    concluido_em: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+
+    projeto: Mapped[ProjetoORM | None] = relationship(back_populates="tarefas")
+    epico: Mapped[EpicoORM | None] = relationship(back_populates="tarefas")
+    criado_por_usuario: Mapped[UsuarioORM] = relationship()
+
+
+class ReuniaoORM(Base):
+    """Tabela `reunioes` pertencente ao bounded context Reunioes (0048)."""
+
+    __tablename__ = "reunioes"
+    __table_args__ = (
+        Index("ix_reunioes_espaco_inicio", "espaco_id", "data_inicio"),
+        CheckConstraint(
+            "status IN ('agendada', 'realizada', 'cancelada')",
+            name="ck_reunioes_status",
+        ),
+        CheckConstraint(
+            "data_fim >= data_inicio",
+            name="ck_reunioes_fim_apos_inicio",
+        ),
+        CheckConstraint(
+            "pauta IS NULL OR LENGTH(pauta) <= 5000",
+            name="ck_reunioes_pauta_limite",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
+    espaco_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("espacos.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    projeto_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("projetos.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
+    criado_por_usuario_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("usuarios.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    titulo: Mapped[str] = mapped_column(String(150), nullable=False)
+    data_inicio: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+    data_fim: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+    link_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    pauta: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        server_default="agendada",
+        default="agendada",
+        index=True,
+    )
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+
+    espaco: Mapped[EspacoORM] = relationship()
+    projeto: Mapped[ProjetoORM | None] = relationship()
+    criado_por_usuario: Mapped[UsuarioORM] = relationship()
+
+
+class LancamentoORM(Base):
+    """Tabela `lancamentos` do bounded context Orcamentos (0050); valores em centavos de BRL."""
+
+    __tablename__ = "lancamentos"
+    __table_args__ = (
+        CheckConstraint("tipo IN ('receita', 'despesa')", name="ck_lancamentos_tipo"),
+        CheckConstraint(
+            "valor_centavos > 0 AND valor_centavos <= 99999999999",
+            name="ck_lancamentos_valor_faixa",
+        ),
+        CheckConstraint("LENGTH(descricao) BETWEEN 1 AND 200", name="ck_lancamentos_descricao"),
+        Index("ix_lancamentos_espaco_data", "espaco_id", "data"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
+    espaco_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("espacos.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    projeto_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("projetos.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
+    criado_por_usuario_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("usuarios.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    tipo: Mapped[str] = mapped_column(String(10), nullable=False)
+    valor_centavos: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    data: Mapped[date] = mapped_column(Date, nullable=False)
+    descricao: Mapped[str] = mapped_column(String(200), nullable=False)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    projeto: Mapped[ProjetoORM | None] = relationship()
+
+
+class OrcamentoProjetoORM(Base):
+    """Tabela `orcamentos_projeto`: teto planejado 1:1 por Projeto (0050)."""
+
+    __tablename__ = "orcamentos_projeto"
+    __table_args__ = (
+        CheckConstraint(
+            "valor_planejado_centavos > 0 AND valor_planejado_centavos <= 99999999999",
+            name="ck_orcamentos_projeto_valor",
+        ),
+    )
+
+    projeto_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("projetos.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    valor_planejado_centavos: Mapped[int] = mapped_column(BigInteger, nullable=False)
     atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

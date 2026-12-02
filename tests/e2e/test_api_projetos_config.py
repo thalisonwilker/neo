@@ -65,16 +65,16 @@ async def test_0046_AC_9_seguranca_401_403_404_409_422(api_harness: _ApiTestHarn
     )
     assert res.status_code == 404
 
-    # 422 espaco pessoal (nao trabalho)
-    api_harness.leitor_email.mapa["usr_pessoal"] = "pessoal@gmail.com"
-    h_pessoal, espaco_pessoal = await _preparar_usuario(
+    # 422 espaco hobbies (sem Projetos)
+    api_harness.leitor_email.mapa["usr_hobbies"] = "hobbies@gmail.com"
+    h_hobbies, espaco_hobbies = await _preparar_usuario(
         api_harness,
-        sub="usr_pessoal",
-        email="pessoal@gmail.com",
-        tipo_espaco="pessoal",
+        sub="usr_hobbies",
+        email="hobbies@gmail.com",
+        tipo_espaco="hobbies",
     )
     res = await api_harness.client.get(
-        f"/v1/espacos/{espaco_pessoal}/projetos/configuracoes", headers=h_pessoal
+        f"/v1/espacos/{espaco_hobbies}/projetos/configuracoes", headers=h_hobbies
     )
     assert res.status_code == 422
     assert res.json()["erro"] == "tipo_espaco_nao_suportado"

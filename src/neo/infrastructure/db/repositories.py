@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
+import sqlalchemy as sa
 from sqlalchemy import CursorResult, case, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import selectinload
 
+from neo.domain.epicos import Epico, RepositorioDeEpicos, StatusEpico
 from neo.domain.identidade import (
     Email,
     EmailAutorizado,
@@ -53,12 +55,35 @@ from neo.domain.projetos import (
     StatusProjeto,
     TipoProjeto,
 )
+from neo.domain.reunioes import (
+    RepositorioDeReunioes,
+    Reuniao,
+    StatusReuniao,
+)
+from neo.domain.tarefas import (
+    CampoOrdenacaoTarefa,
+    CriteriosListagemTarefas,
+    IndicadoresTarefas,
+    LeitorDeProjetosParaTarefas,
+    PrioridadeTarefa,
+    ProjetoResumoTarefas,
+    RepositorioDeTarefas,
+    StatusTarefa,
+    Tarefa,
+    hoje_oficial,
+)
+from neo.domain.tarefas import (
+    DirecaoOrdenacao as DirecaoOrdenacaoTarefa,
+)
 from neo.infrastructure.db.models import (
     EmailAutorizadoORM,
+    EpicoORM,
     EspacoORM,
     EspacoProjetosConfiguracaoORM,
     ProjetoConfiguracaoORM,
     ProjetoORM,
+    ReuniaoORM,
+    TarefaORM,
     UsuarioORM,
 )
 
@@ -710,3 +735,539 @@ class RepositorioDeConfiguracaoProjetosEspacoSQLAlchemy:
             soma_horas = Decimal(str(linha[0]))
             qtd_sem_meta = int(linha[1])
             return soma_horas, qtd_sem_meta
+
+
+def _tarefa_para_dominio(orm: TarefaORM) -> Tarefa:
+    """Converte TarefaORM para entidade Tarefa de dominio."""
+    return Tarefa(
+        id=orm.id,
+        espaco_id=orm.espaco_id,
+        projeto_id=orm.projeto_id,
+        criado_por_usuario_id=orm.criado_por_usuario_id,
+        titulo=orm.titulo,
+        descricao=orm.descricao,
+        status=StatusTarefa(orm.status),
+        prioridade=PrioridadeTarefa(orm.prioridade),
+        data_inicio=orm.data_inicio,
+        prazo_final=orm.prazo_final,
+        estimativa_horas=orm.estimativa_horas,
+        concluido_em=orm.concluido_em,
+        chave_idempotencia=orm.chave_idempotencia,
+        hash_idempotencia=orm.hash_idempotencia,
+        criado_em=orm.criado_em,
+        atualizado_em=orm.atualizado_em,
+        nome_projeto=orm.projeto.nome if orm.projeto is not None else None,
+        epico_id=orm.epico_id,
+        nome_epico=orm.epico.titulo if orm.epico is not None else None,
+    )
+
+
+def _tarefa_para_orm(tarefa: Tarefa) -> TarefaORM:
+    """Converte entidade Tarefa de dominio para TarefaORM."""
+    return TarefaORM(
+        id=tarefa.id,
+        espaco_id=tarefa.espaco_id,
+        projeto_id=tarefa.projeto_id,
+        criado_por_usuario_id=tarefa.criado_por_usuario_id,
+        epico_id=tarefa.epico_id,
+        chave_idempotencia=tarefa.chave_idempotencia,
+        hash_idempotencia=tarefa.hash_idempotencia,
+        titulo=tarefa.titulo,
+        descricao=tarefa.descricao,
+        status=tarefa.status.value,
+        prioridade=tarefa.prioridade.value,
+        data_inicio=tarefa.data_inicio,
+        prazo_final=tarefa.prazo_final,
+        estimativa_horas=tarefa.estimativa_horas,
+        concluido_em=tarefa.concluido_em,
+        criado_em=tarefa.criado_em,
+        atualizado_em=tarefa.atualizado_em,
+    )
+
+
+class LeitorDeProjetosSQLAlchemy(LeitorDeProjetosParaTarefas):
+    """Implementa LeitorDeProjetosParaTarefas via SQLAlchemy."""
+
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        self._session_factory = session_factory
+
+    async def obter_projeto_para_tarefas(
+        self,
+        espaco_id: UUID,
+        projeto_id: UUID,
+    ) -> ProjetoResumoTarefas | None:
+        async with self._session_factory() as session:
+            stmt = (
+                select(ProjetoORM)
+                .options(selectinload(ProjetoORM.configuracao))
+                .where(
+                    ProjetoORM.id == projeto_id,
+                    ProjetoORM.espaco_id == espaco_id,
+                )
+            )
+            p = (await session.execute(stmt)).scalar_one_or_none()
+            if p is None:
+                return None
+            recurso_tarefas = True
+            if p.configuracao is not None:
+                recurso_tarefas = p.configuracao.tarefas
+            return ProjetoResumoTarefas(
+                id=p.id,
+                espaco_id=p.espaco_id,
+                nome=p.nome,
+                status=p.status,
+                recurso_tarefas_habilitado=recurso_tarefas,
+            )
+
+    async def listar_projetos_elegiveis(
+        self,
+        espaco_id: UUID,
+    ) -> list[ProjetoResumoTarefas]:
+        async with self._session_factory() as session:
+            stmt = (
+                select(ProjetoORM)
+                .options(selectinload(ProjetoORM.configuracao))
+                .where(
+                    ProjetoORM.espaco_id == espaco_id,
+                    ProjetoORM.status.in_(("planejamento", "em_andamento", "pausado")),
+                )
+                .order_by(ProjetoORM.nome.asc())
+            )
+            projetos = (await session.execute(stmt)).scalars().all()
+            elegiveis: list[ProjetoResumoTarefas] = []
+            for p in projetos:
+                recurso_tarefas = True
+                if p.configuracao is not None:
+                    recurso_tarefas = p.configuracao.tarefas
+                if recurso_tarefas:
+                    elegiveis.append(
+                        ProjetoResumoTarefas(
+                            id=p.id,
+                            espaco_id=p.espaco_id,
+                            nome=p.nome,
+                            status=p.status,
+                            recurso_tarefas_habilitado=True,
+                        )
+                    )
+            return elegiveis
+
+
+class RepositorioDeTarefasSQLAlchemy(RepositorioDeTarefas):
+    """Implementa RepositorioDeTarefas via SQLAlchemy com prevencao N+1 e agregacao."""
+
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        self._session_factory = session_factory
+
+    async def salvar(self, tarefa: Tarefa) -> None:
+        orm = _tarefa_para_orm(tarefa)
+        async with self._session_factory() as session, session.begin():
+            stmt = select(TarefaORM).where(TarefaORM.id == tarefa.id)
+            existente = (await session.execute(stmt)).scalar_one_or_none()
+            if existente is None:
+                session.add(orm)
+            else:
+                existente.projeto_id = orm.projeto_id
+                existente.titulo = orm.titulo
+                existente.descricao = orm.descricao
+                existente.epico_id = orm.epico_id
+                existente.status = orm.status
+                existente.prioridade = orm.prioridade
+                existente.data_inicio = orm.data_inicio
+                existente.prazo_final = orm.prazo_final
+                existente.estimativa_horas = orm.estimativa_horas
+                existente.concluido_em = orm.concluido_em
+                existente.atualizado_em = orm.atualizado_em
+
+    async def obter_por_id(self, espaco_id: UUID, tarefa_id: UUID) -> Tarefa | None:
+        async with self._session_factory() as session:
+            stmt = (
+                select(TarefaORM)
+                .options(selectinload(TarefaORM.projeto), selectinload(TarefaORM.epico))
+                .where(
+                    TarefaORM.id == tarefa_id,
+                    TarefaORM.espaco_id == espaco_id,
+                )
+            )
+            orm = (await session.execute(stmt)).scalar_one_or_none()
+            if orm is None:
+                return None
+            return _tarefa_para_dominio(orm)
+
+    async def obter_por_idempotencia(
+        self,
+        espaco_id: UUID,
+        chave_idempotencia: str,
+    ) -> Tarefa | None:
+        async with self._session_factory() as session:
+            stmt = (
+                select(TarefaORM)
+                .options(selectinload(TarefaORM.projeto))
+                .where(
+                    TarefaORM.espaco_id == espaco_id,
+                    TarefaORM.chave_idempotencia == chave_idempotencia,
+                )
+            )
+            orm = (await session.execute(stmt)).scalar_one_or_none()
+            if orm is None:
+                return None
+            return _tarefa_para_dominio(orm)
+
+    async def listar(
+        self,
+        espaco_id: UUID,
+        criterios: CriteriosListagemTarefas,
+    ) -> tuple[list[Tarefa], int]:
+        async with self._session_factory() as session:
+            condicoes = [TarefaORM.espaco_id == espaco_id]
+            if criterios.projeto_id is not None:
+                condicoes.append(TarefaORM.projeto_id == criterios.projeto_id)
+            if criterios.epico_id is not None:
+                condicoes.append(TarefaORM.epico_id == criterios.epico_id)
+            if criterios.apenas_com_prazo:
+                condicoes.append(TarefaORM.prazo_final.is_not(None))
+            if criterios.status is not None:
+                condicoes.append(TarefaORM.status == criterios.status.value)
+            if criterios.prioridade is not None:
+                condicoes.append(TarefaORM.prioridade == criterios.prioridade.value)
+            if criterios.busca:
+                termo = f"%{criterios.busca.strip()}%"
+                condicoes.append(
+                    sa.or_(
+                        TarefaORM.titulo.ilike(termo),
+                        TarefaORM.descricao.ilike(termo),
+                    )
+                )
+
+            count_stmt = select(func.count(TarefaORM.id)).where(*condicoes)
+            total = int((await session.execute(count_stmt)).scalar_one())
+
+            col_map = {
+                CampoOrdenacaoTarefa.CRIADO_EM: TarefaORM.criado_em,
+                CampoOrdenacaoTarefa.PRAZO_FINAL: TarefaORM.prazo_final,
+                CampoOrdenacaoTarefa.PRIORIDADE: TarefaORM.prioridade,
+                CampoOrdenacaoTarefa.TITULO: TarefaORM.titulo,
+            }
+            col_ordem = col_map[criterios.ordenar_por]
+            order_expr = (
+                col_ordem.desc().nulls_last()
+                if criterios.ordem is DirecaoOrdenacaoTarefa.DESC
+                else col_ordem.asc().nulls_last()
+            )
+
+            stmt = (
+                select(TarefaORM)
+                .options(selectinload(TarefaORM.projeto), selectinload(TarefaORM.epico))
+                .where(*condicoes)
+                .order_by(order_expr, TarefaORM.id.asc())
+                .offset((criterios.pagina - 1) * criterios.tamanho_pagina)
+                .limit(criterios.tamanho_pagina)
+            )
+            orms = (await session.execute(stmt)).scalars().all()
+            return [_tarefa_para_dominio(orm) for orm in orms], total
+
+    async def obter_indicadores(
+        self,
+        espaco_id: UUID,
+        projeto_id: UUID | None = None,
+        data_referencia: date | None = None,
+    ) -> IndicadoresTarefas:
+        async with self._session_factory() as session:
+            condicoes = [TarefaORM.espaco_id == espaco_id]
+            if projeto_id is not None:
+                condicoes.append(TarefaORM.projeto_id == projeto_id)
+
+            data_ref = data_referencia or hoje_oficial()
+
+            stmt = select(
+                func.count(TarefaORM.id),
+                func.coalesce(func.sum(case((TarefaORM.status == "pendente", 1), else_=0)), 0),
+                func.coalesce(func.sum(case((TarefaORM.status == "em_andamento", 1), else_=0)), 0),
+                func.coalesce(func.sum(case((TarefaORM.status == "bloqueada", 1), else_=0)), 0),
+                func.coalesce(func.sum(case((TarefaORM.status == "concluida", 1), else_=0)), 0),
+                func.coalesce(func.sum(case((TarefaORM.status == "cancelada", 1), else_=0)), 0),
+                func.coalesce(
+                    func.sum(
+                        case(
+                            (
+                                sa.and_(
+                                    TarefaORM.status.in_(("pendente", "em_andamento", "bloqueada")),
+                                    TarefaORM.prazo_final.is_not(None),
+                                    TarefaORM.prazo_final < data_ref,
+                                ),
+                                1,
+                            ),
+                            else_=0,
+                        )
+                    ),
+                    0,
+                ),
+            ).where(*condicoes)
+            linha = (await session.execute(stmt)).one()
+            return IndicadoresTarefas.calcular(
+                total=int(linha[0]),
+                pendentes=int(linha[1]),
+                em_andamento=int(linha[2]),
+                bloqueadas=int(linha[3]),
+                concluidas=int(linha[4]),
+                canceladas=int(linha[5]),
+                atrasadas=int(linha[6]),
+            )
+
+    async def excluir(self, espaco_id: UUID, tarefa_id: UUID) -> None:
+        async with self._session_factory() as session, session.begin():
+            stmt = select(TarefaORM.id).where(
+                TarefaORM.id == tarefa_id,
+                TarefaORM.espaco_id == espaco_id,
+            )
+            achado = (await session.execute(stmt)).scalar_one_or_none()
+            if achado is not None:
+                del_stmt = delete(TarefaORM).where(TarefaORM.id == tarefa_id)
+                await session.execute(del_stmt)
+
+
+def _epico_para_dominio(
+    orm: EpicoORM,
+    total_tarefas: int = 0,
+    tarefas_concluidas: int = 0,
+) -> Epico:
+    return Epico(
+        id=orm.id,
+        projeto_id=orm.projeto_id,
+        titulo=orm.titulo,
+        descricao=orm.descricao,
+        status=StatusEpico(orm.status),
+        data_inicio=orm.data_inicio,
+        data_alvo=orm.data_alvo,
+        criado_em=_garantir_utc(orm.criado_em),
+        atualizado_em=_garantir_utc(orm.atualizado_em),
+        nome_projeto=orm.projeto.nome if orm.projeto is not None else None,
+        total_tarefas=total_tarefas,
+        tarefas_concluidas=tarefas_concluidas,
+    )
+
+
+def _reuniao_para_dominio(orm: ReuniaoORM) -> Reuniao:
+    return Reuniao(
+        id=orm.id,
+        espaco_id=orm.espaco_id,
+        projeto_id=orm.projeto_id,
+        criado_por_usuario_id=orm.criado_por_usuario_id,
+        titulo=orm.titulo,
+        data_inicio=_garantir_utc(orm.data_inicio),
+        data_fim=_garantir_utc(orm.data_fim),
+        link_url=orm.link_url,
+        pauta=orm.pauta,
+        status=StatusReuniao(orm.status),
+        criado_em=_garantir_utc(orm.criado_em),
+        atualizado_em=_garantir_utc(orm.atualizado_em),
+        nome_projeto=orm.projeto.nome if orm.projeto is not None else None,
+    )
+
+
+class RepositorioDeEpicosSQLAlchemy(RepositorioDeEpicos):
+    """Implementa RepositorioDeEpicos via SQLAlchemy com cálculo de progresso ponderado."""
+
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        self._session_factory = session_factory
+
+    async def salvar(self, epico: Epico) -> None:
+        async with self._session_factory() as session, session.begin():
+            existente = (
+                await session.execute(select(EpicoORM).where(EpicoORM.id == epico.id))
+            ).scalar_one_or_none()
+            if existente is None:
+                orm = EpicoORM(
+                    id=epico.id,
+                    projeto_id=epico.projeto_id,
+                    titulo=epico.titulo,
+                    descricao=epico.descricao,
+                    status=epico.status.value,
+                    data_inicio=epico.data_inicio,
+                    data_alvo=epico.data_alvo,
+                    criado_em=epico.criado_em,
+                    atualizado_em=epico.atualizado_em,
+                )
+                session.add(orm)
+            else:
+                existente.titulo = epico.titulo
+                existente.descricao = epico.descricao
+                existente.status = epico.status.value
+                existente.data_inicio = epico.data_inicio
+                existente.data_alvo = epico.data_alvo
+                existente.atualizado_em = epico.atualizado_em
+
+    async def obter_por_id(self, epico_id: UUID) -> Epico | None:
+        async with self._session_factory() as session:
+            stmt = (
+                select(
+                    EpicoORM,
+                    func.coalesce(
+                        func.sum(case((TarefaORM.status != "cancelada", 1), else_=0)),
+                        0,
+                    ).label("total_tarefas"),
+                    func.coalesce(
+                        func.sum(case((TarefaORM.status == "concluida", 1), else_=0)),
+                        0,
+                    ).label("tarefas_concluidas"),
+                )
+                .join(ProjetoORM, EpicoORM.projeto_id == ProjetoORM.id)
+                .outerjoin(TarefaORM, TarefaORM.epico_id == EpicoORM.id)
+                .options(selectinload(EpicoORM.projeto))
+                .where(EpicoORM.id == epico_id)
+                .group_by(EpicoORM.id, ProjetoORM.id)
+            )
+            linha = (await session.execute(stmt)).first()
+            if linha is None:
+                return None
+            orm, total_tarefas, concluidas = linha
+            return _epico_para_dominio(orm, int(total_tarefas), int(concluidas))
+
+    async def listar_por_espaco(
+        self,
+        espaco_id: UUID,
+        *,
+        projeto_id: UUID | None = None,
+        status: StatusEpico | None = None,
+    ) -> list[Epico]:
+        async with self._session_factory() as session:
+            condicoes = [ProjetoORM.espaco_id == espaco_id]
+            if projeto_id is not None:
+                condicoes.append(EpicoORM.projeto_id == projeto_id)
+            if status is not None:
+                condicoes.append(EpicoORM.status == status.value)
+
+            stmt = (
+                select(
+                    EpicoORM,
+                    func.coalesce(
+                        func.sum(case((TarefaORM.status != "cancelada", 1), else_=0)),
+                        0,
+                    ).label("total_tarefas"),
+                    func.coalesce(
+                        func.sum(case((TarefaORM.status == "concluida", 1), else_=0)),
+                        0,
+                    ).label("tarefas_concluidas"),
+                )
+                .join(ProjetoORM, EpicoORM.projeto_id == ProjetoORM.id)
+                .outerjoin(TarefaORM, TarefaORM.epico_id == EpicoORM.id)
+                .options(selectinload(EpicoORM.projeto))
+                .where(*condicoes)
+                .group_by(EpicoORM.id, ProjetoORM.id)
+                .order_by(EpicoORM.criado_em.desc())
+            )
+            linhas = (await session.execute(stmt)).all()
+            return [
+                _epico_para_dominio(orm, int(total), int(concluidas))
+                for orm, total, concluidas in linhas
+            ]
+
+    async def listar_por_projeto(self, projeto_id: UUID) -> list[Epico]:
+        async with self._session_factory() as session:
+            stmt = (
+                select(
+                    EpicoORM,
+                    func.coalesce(
+                        func.sum(case((TarefaORM.status != "cancelada", 1), else_=0)),
+                        0,
+                    ).label("total_tarefas"),
+                    func.coalesce(
+                        func.sum(case((TarefaORM.status == "concluida", 1), else_=0)),
+                        0,
+                    ).label("tarefas_concluidas"),
+                )
+                .join(ProjetoORM, EpicoORM.projeto_id == ProjetoORM.id)
+                .outerjoin(TarefaORM, TarefaORM.epico_id == EpicoORM.id)
+                .options(selectinload(EpicoORM.projeto))
+                .where(EpicoORM.projeto_id == projeto_id)
+                .group_by(EpicoORM.id, ProjetoORM.id)
+                .order_by(EpicoORM.criado_em.desc())
+            )
+            linhas = (await session.execute(stmt)).all()
+            return [
+                _epico_para_dominio(orm, int(total), int(concluidas))
+                for orm, total, concluidas in linhas
+            ]
+
+    async def excluir(self, epico_id: UUID) -> None:
+        async with self._session_factory() as session, session.begin():
+            await session.execute(
+                update(TarefaORM).where(TarefaORM.epico_id == epico_id).values(epico_id=None)
+            )
+            await session.execute(delete(EpicoORM).where(EpicoORM.id == epico_id))
+
+
+class RepositorioDeReunioesSQLAlchemy(RepositorioDeReunioes):
+    """Implementa RepositorioDeReunioes via SQLAlchemy."""
+
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        self._session_factory = session_factory
+
+    async def salvar(self, reuniao: Reuniao) -> None:
+        async with self._session_factory() as session, session.begin():
+            existente = (
+                await session.execute(select(ReuniaoORM).where(ReuniaoORM.id == reuniao.id))
+            ).scalar_one_or_none()
+            if existente is None:
+                orm = ReuniaoORM(
+                    id=reuniao.id,
+                    espaco_id=reuniao.espaco_id,
+                    projeto_id=reuniao.projeto_id,
+                    criado_por_usuario_id=reuniao.criado_por_usuario_id,
+                    titulo=reuniao.titulo,
+                    data_inicio=reuniao.data_inicio,
+                    data_fim=reuniao.data_fim,
+                    link_url=reuniao.link_url,
+                    pauta=reuniao.pauta,
+                    status=reuniao.status.value,
+                    criado_em=reuniao.criado_em,
+                    atualizado_em=reuniao.atualizado_em,
+                )
+                session.add(orm)
+            else:
+                existente.titulo = reuniao.titulo
+                existente.projeto_id = reuniao.projeto_id
+                existente.data_inicio = reuniao.data_inicio
+                existente.data_fim = reuniao.data_fim
+                existente.link_url = reuniao.link_url
+                existente.pauta = reuniao.pauta
+                existente.status = reuniao.status.value
+                existente.atualizado_em = reuniao.atualizado_em
+
+    async def obter_por_id(self, reuniao_id: UUID) -> Reuniao | None:
+        async with self._session_factory() as session:
+            stmt = (
+                select(ReuniaoORM)
+                .options(selectinload(ReuniaoORM.projeto))
+                .where(ReuniaoORM.id == reuniao_id)
+            )
+            orm = (await session.execute(stmt)).scalar_one_or_none()
+            if orm is None:
+                return None
+            return _reuniao_para_dominio(orm)
+
+    async def listar_por_espaco(
+        self,
+        espaco_id: UUID,
+        *,
+        status: StatusReuniao | None = None,
+        projeto_id: UUID | None = None,
+    ) -> list[Reuniao]:
+        async with self._session_factory() as session:
+            condicoes = [ReuniaoORM.espaco_id == espaco_id]
+            if status is not None:
+                condicoes.append(ReuniaoORM.status == status.value)
+            if projeto_id is not None:
+                condicoes.append(ReuniaoORM.projeto_id == projeto_id)
+
+            stmt = (
+                select(ReuniaoORM)
+                .options(selectinload(ReuniaoORM.projeto))
+                .where(*condicoes)
+                .order_by(ReuniaoORM.data_inicio.asc())
+            )
+            orms = (await session.execute(stmt)).scalars().all()
+            return [_reuniao_para_dominio(orm) for orm in orms]
+
+    async def excluir(self, reuniao_id: UUID) -> None:
+        async with self._session_factory() as session, session.begin():
+            await session.execute(delete(ReuniaoORM).where(ReuniaoORM.id == reuniao_id))

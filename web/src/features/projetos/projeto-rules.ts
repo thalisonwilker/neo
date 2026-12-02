@@ -115,7 +115,7 @@ export const RECURSOS_DE_PROJETO: readonly DefinicaoRecursoProjeto[] = [
     rotulo: 'Tarefas',
     descricao: 'Backlog operacional, execução diária e acompanhamento.',
     padrao: true,
-    futura: true
+    futura: false
   },
   {
     chave: 'epicos',

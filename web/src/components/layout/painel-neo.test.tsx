@@ -154,7 +154,7 @@ describe('0039 AC-2, 0041 AC-4 e 0043 AC-1 a AC-4: organização da sidebar cont
     expect(screen.queryByText(/organiza/i)).not.toBeInTheDocument();
   });
 
-  it('0041 AC-4 / 0042 AC-6 / 0043 AC-4: Espaço Estudos segue os 4 blocos e preserva item "Visão geral" ativo', () => {
+  it('0041 AC-4 / 0042 AC-6 / 0043 AC-4: Espaço Estudos segue os 4 blocos e preserva item "Dashboard" ativo', () => {
     mocks.pathname = '/dashboard/espacos/e2';
     renderSidebar();
     const headerSidebar = document.querySelector('[data-slot="sidebar-header"]') as HTMLElement;
@@ -165,7 +165,7 @@ describe('0039 AC-2, 0041 AC-4 e 0043 AC-1 a AC-4: organização da sidebar cont
     ).toBeInTheDocument();
 
     const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
-    const visaoGeral = within(navEspaco).getByRole('link', { name: 'Visão geral' });
+    const visaoGeral = within(navEspaco).getByRole('link', { name: 'Dashboard' });
     expect(visaoGeral).toHaveAttribute('href', '/dashboard/espacos/e2');
     expect(visaoGeral).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('list', { name: 'Espaços' })).not.toBeInTheDocument();
@@ -373,7 +373,7 @@ describe('0041 AC-1, AC-2, AC-5, AC-6: DashboardShell condicional', () => {
       </DashboardShell>
     );
     expect(document.querySelector('[data-slot="espaco-contexto"]')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Visão geral' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
       'href',
       '/dashboard/espacos/e2'
     );

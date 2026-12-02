@@ -6,6 +6,8 @@ alwaysApply: false
 
 # LESSONS — Aprendizados & gotchas
 
+- Em rotas públicas do Next, não execute o handshake do Clerk: com dev-browser ausente o middleware pode reescrever para a mesma URL `localhost` e o Next faz proxy para si mesmo; autentique apenas rotas que exigem sessão.
+- Na UI do projeto, os primitives Base UI usam `render` em triggers e links estilizados com `buttonVariants`; o antigo `asChild` de Radix não é aceito, e os ícones devem vir do registro `Icons` ou do Tabler diretamente.
 - Rich respeita `NO_COLOR` mesmo com `force_terminal=True`; testes de cores precisam definir `no_color=False` explicitamente.
 - O `.gitignore` da raiz ignora qualquer `lib/` (empacotamento Python) e engolia `web/src/lib/` do painel: ao criar pastas novas em `web/`, confira com `git check-ignore -v <caminho>` antes de commitar.
 - O Clerk gera `redirect_url` **absoluto** (ex.: `http://localhost:3100/dashboard/overview`); a validação do destino pós-login precisa aceitar URL absoluta da mesma origem e reduzi-la a caminho + consulta.
@@ -49,3 +51,5 @@ alwaysApply: false
 - Em sandbox sem escrita em `~/.cache/uv`, execute os gates com `UV_CACHE_DIR=/tmp/neo-uv-cache`.
 
 - 2026-11-05 · Bitbucket Cloud · A criação de repositórios no Bitbucket requer a propriedade `key` do projeto no payload (`{"project": {"key": "<KEY>"}}`); enviar o UUID `{...}` causa erro 400 da API · Usar e persistir sempre a `key` do projeto retornada pela API.
+- 2026-12-01: `NEXT_PUBLIC_*` do Next.js são fixadas no build; a URL da API do painel precisa ser `build arg` da imagem web. Dependências da API estão no extra `api` do `pyproject` (`uv sync --extra api`), não no grupo padrão. Migrations SQLite dos testes exigem `batch_alter_table`.
+- 2026-12-01: o painel chamava `GET /v1/espacos/{id}/tarefas/projetos-elegiveis`, que nunca existiu na API (testes com fakes não pegaram). Conferir no navegador contra a API real antes de dar uma feature de painel como validada.

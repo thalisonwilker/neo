@@ -105,22 +105,20 @@ export function ProjetoCardCompacto({ projeto, espacoId }: ProjetoCardCompactoPr
             <Tooltip>
               <TooltipTrigger
                 render={
-                  <Button
-                    variant='ghost'
-                    size='sm'
-                    className='h-8 px-2.5 gap-1.5 text-muted-foreground opacity-60 cursor-not-allowed hover:bg-transparent'
-                    aria-disabled='true'
-                    tabIndex={0}
-                    aria-label='Tarefas (Em breve)'
-                    onClick={bloquearAcaoIndisponivel}
-                    onKeyDown={onKeyDownIndisponivel}
+                  <Link
+                    href={`/dashboard/espacos/${espacoId}/tarefas?projeto_id=${projeto.id}`}
+                    className={cn(
+                      buttonVariants({ variant: 'ghost', size: 'sm' }),
+                      'h-8 px-2.5 gap-1.5 text-muted-foreground hover:text-foreground'
+                    )}
+                    aria-label={`Tarefas do projeto ${projeto.nome}`}
                   >
                     <IconChecklist className='size-3.5' />
                     <span className='text-xs hidden sm:inline'>Tarefas</span>
-                  </Button>
+                  </Link>
                 }
               />
-              <TooltipContent>Módulo de tarefas em breve</TooltipContent>
+              <TooltipContent>Ver tarefas do projeto</TooltipContent>
             </Tooltip>
 
             <Tooltip>

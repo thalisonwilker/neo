@@ -1,8 +1,24 @@
-import { resolveRootDestination } from '@/features/auth/access';
-import { auth } from '@clerk/nextjs/server';
-import { redirect } from 'next/navigation';
+'use client';
 
-export default async function Page() {
-  const { userId } = await auth();
-  redirect(resolveRootDestination(Boolean(userId)));
+import { useAuth } from '@clerk/nextjs';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+
+import { resolveRootDestination } from '@/features/auth/access';
+
+export default function Page() {
+  const { isLoaded, userId } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isLoaded) {
+      router.replace(resolveRootDestination(Boolean(userId)));
+    }
+  }, [isLoaded, router, userId]);
+
+  return (
+    <main className='flex min-h-screen items-center justify-center text-sm text-muted-foreground'>
+      Carregando NEO…
+    </main>
+  );
 }

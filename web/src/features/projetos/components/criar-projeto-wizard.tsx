@@ -37,7 +37,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { EspacoNaoEncontrado } from '@/features/espacos/components/espaco-dashboard';
 import { IconeDoTipoEspaco } from '@/features/espacos/components/icone-do-tipo';
-import { PERFIS_DE_TIPO, rotaDoEspaco } from '@/features/espacos/perfis';
+import { espacoSuportaProjetos, PERFIS_DE_TIPO, rotaDoEspaco } from '@/features/espacos/perfis';
 import { useUsuarioNeo } from '@/features/onboarding/components/neo-access-guard';
 import {
   criarProjeto,
@@ -82,10 +82,10 @@ export function TipoEspacoNaoSuportado({ espaco }: { espaco: EspacoDTO }) {
     <div className='mx-auto flex max-w-xl flex-1 flex-col justify-center p-6'>
       <Card>
         <CardHeader>
-          <CardTitle>Projetos disponíveis apenas em Espaços de Trabalho</CardTitle>
+          <CardTitle>Projetos disponíveis apenas em Espaços de Trabalho e Pessoal</CardTitle>
           <CardDescription>
             O Espaço <strong>{espaco.nome}</strong> é do tipo {PERFIS_DE_TIPO[espaco.tipo].rotulo} e
-            ainda não possui criação de Projetos habilitada.
+            usa tarefas avulsas, sem Projetos.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -903,7 +903,7 @@ export function CriarProjetoView({
     );
   }
 
-  if (espaco.tipo !== 'trabalho') {
+  if (!espacoSuportaProjetos(espaco.tipo)) {
     return (
       <>
         <title>Acesso indisponível | NEO</title>

@@ -35,11 +35,11 @@ class ProjetoNaoEncontradoError(ErroDeDominioProjeto):
 
 
 class TipoEspacoNaoSuportadoError(ErroDeDominioProjeto):
-    """Tentativa de criar Projeto em Espaco que nao seja do tipo Trabalho."""
+    """Tentativa de usar Projetos em Espaco de tipo sem suporte (so Trabalho e Pessoal)."""
 
     def __init__(
         self,
-        mensagem: str = "Projetos só podem ser criados em Espaços do tipo Trabalho.",
+        mensagem: str = "Projetos só estão disponíveis em Espaços dos tipos Trabalho e Pessoal.",
     ) -> None:
         super().__init__("tipo_espaco_nao_suportado", mensagem)
 

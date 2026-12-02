@@ -38,9 +38,9 @@ const mockUsuario = {
         criado_em: '2026-01-01T00:00:00Z'
       },
       {
-        id: 'espaco-pessoal-1',
+        id: 'espaco-estudos-1',
         nome: 'Meu Pessoal',
-        tipo: 'pessoal' as const,
+        tipo: 'estudos' as const,
         meta_semanal: 10,
         agentes_sugeridos: false,
         projetos_ativos: 0,
@@ -394,8 +394,8 @@ describe('0046 AC-1, AC-9, AC-10: ConfiguracaoProjetosView e Wrapper', () => {
     expect(screen.getByText(/Espaço não encontrado/i)).toBeInTheDocument();
   });
 
-  it('bloqueia acesso para espaço do tipo pessoal', () => {
-    render(<ConfiguracaoModuloProjetosWrapper espacoId='espaco-pessoal-1' />);
+  it('bloqueia acesso para espaço do tipo estudos', () => {
+    render(<ConfiguracaoModuloProjetosWrapper espacoId='espaco-estudos-1' />);
     expect(
       screen.getByText(/Projetos disponíveis apenas em Espaços de Trabalho/i)
     ).toBeInTheDocument();

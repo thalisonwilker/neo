@@ -23,6 +23,7 @@ import {
 } from '@/lib/api';
 import { EspacoNaoEncontrado } from '@/features/espacos/components/espaco-dashboard';
 import { useUsuarioNeo } from '@/features/onboarding/components/neo-access-guard';
+import { espacoSuportaProjetos } from '@/features/espacos/perfis';
 import { TipoEspacoNaoSuportado } from './criar-projeto-wizard';
 import { ProjetoCardCompacto } from './projeto-card-compacto';
 import { ProjetoEmptyState } from './projeto-empty-state';
@@ -282,7 +283,7 @@ export function TodosOsProjetosView({
     );
   }
 
-  if (espaco.tipo !== 'trabalho') {
+  if (!espacoSuportaProjetos(espaco.tipo)) {
     return (
       <>
         <title>Acesso indisponível | NEO</title>

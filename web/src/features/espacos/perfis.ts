@@ -22,6 +22,11 @@ export interface PerfilDoTipo {
 }
 
 /** Ordem dos cartões no modal. */
+/** 0049: Espaços que suportam Projetos (e Tarefas vinculadas); os demais usam Tarefas avulsas. */
+export function espacoSuportaProjetos(tipo: TipoEspaco): boolean {
+  return tipo === 'trabalho' || tipo === 'pessoal';
+}
+
 export const TIPOS_DE_ESPACO: readonly TipoEspaco[] = ['trabalho', 'estudos', 'hobbies', 'pessoal'];
 
 export const PERFIS_DE_TIPO: Record<TipoEspaco, PerfilDoTipo> = {
@@ -55,7 +60,7 @@ export const PERFIS_DE_TIPO: Record<TipoEspaco, PerfilDoTipo> = {
     icone: 'coracao',
     descricao: 'Coisas da vida pessoal',
     metaSugerida: 8,
-    quartoIndicador: { titulo: 'Contas a pagar', valorVazio: '0', legenda: 'neste mês' }
+    quartoIndicador: { titulo: 'Tarefas atrasadas', valorVazio: '0', legenda: 'com prazo vencido' }
   }
 };
 

@@ -53,3 +53,15 @@ alwaysApply: false
 | **Status do Projeto** | Estado operacional do Projeto (`planejamento`, `em_andamento`, `pausado`, `concluido`, `cancelado`, `arquivado`), sempre iniciado em `planejamento` | **Ciclo de vida do Projeto** | `Projetos` |
 | **Configuração de recursos do Projeto** | Conjunto 1:1 de 9 preferências booleanas de módulos (`tarefas`, `epicos`, `roadmap`, `controle_horas`, `documentacao`, `controle_financeiro`, `git_deploys`, `agentes_skills`, `workflows_automacoes`) | Entidades ou integrações provisionadas | `Projetos` |
 | **Data de encerramento** | Timestamp efetivo de encerramento do Projeto (`DateTime`), nunca previsão; sempre nula na criação | **Prazo final** (`Date`, previsão opcional) | `Projetos` |
+| **Tarefa** | Unidade de trabalho operacional de um Espaço, com status, prioridade, prazos e ciclo de conclusão; em Trabalho e Pessoal pertence a um Projeto, em Estudos e Hobbies é avulsa (ADR-0014) | **Task** da CLI Git · **Story** do Shortcut | `Tarefas` |
+| **Status da Tarefa** | Estado do ciclo de vida da tarefa (`pendente`, `em_andamento`, `bloqueada`, `concluida`, `cancelada`) | **Status do Projeto** | `Tarefas` |
+| **Prioridade da Tarefa** | Nível de criticidade/urgência da tarefa (`baixa`, `normal`, `alta`, `urgente`), por padrão `normal` | **Prioridade do Projeto** | `Tarefas` |
+| **Transferência de Tarefa** | Operação explícita que transfere a titularidade de uma Tarefa entre Projetos elegíveis distintos do mesmo Espaço | Duplicação de tarefa | `Tarefas` |
+| **Quadro Kanban** | Modo de visualização de tarefas organizado em 5 colunas por status (`pendente`, `em_andamento`, `bloqueada`, `concluida`, `cancelada`) com movimentação direta | Visão em lista compacta | `Tarefas` |
+| **Indicadores de Tarefas** | Apuração consolidada de total, distribuição por status, atraso civil (`America/Sao_Paulo`) e percentual de conclusão | Horas apontadas (timesheet) | `Tarefas` |
+| **Épico** | Iniciativa estratégica de médio/longo prazo vinculada a um Projeto que agrupa e acompanha o progresso de múltiplas tarefas | Tarefa individual | `Épicos` |
+| **Status do Épico** | Estado do ciclo de vida do épico (`planejamento`, `em_andamento`, `concluido`, `cancelado`) | Status de Tarefa | `Épicos` |
+| **Progresso do Épico** | Métrica percentual calculada com base na razão de tarefas concluídas sobre o total de tarefas vinculadas | Estimativa em horas | `Épicos` |
+| **Reunião** | Encontro ou alinhamento síncrono registrado no Espaço Trabalho (opcionalmente associado a um Projeto), contendo horário, pauta e link de videochamada | Evento de calendário externo com sincronização OAuth | `Reuniões` |
+| **Status da Reunião** | Estado da reunião (`agendada`, `realizada`, `cancelada`) com atalhos de transição rápida | Status de Tarefa | `Reuniões` |
+| **Central de Prazos** | Visão agregada e consolidada de tarefas com prazos de todos os projetos do Espaço, agrupadas por urgência (Atrasadas, Vencem Hoje, Esta Semana, Próximos 30 dias) | Gráfico de Gantt complexo | `Prazos` |

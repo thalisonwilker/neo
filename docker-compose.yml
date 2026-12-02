@@ -1,13 +1,16 @@
+# Neo como servicos independentes: postgres, api (FastAPI) e web (Next.js).
+# Subir tudo:            docker compose --env-file .env.compose up -d --build
+# So banco (dev local):  docker compose up -d postgres
 services:
   postgres:
     image: postgres:17-alpine
     container_name: neo-postgres
     restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "${NEO_POSTGRES_PORT:-5433}:5432"
     environment:
       POSTGRES_USER: neo
-      POSTGRES_PASSWORD: neo
+      POSTGRES_PASSWORD: ${NEO_POSTGRES_PASSWORD:-neo}
       POSTGRES_DB: neo
     volumes:
       - neo_pgdata:/var/lib/postgresql/data
@@ -17,6 +20,44 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    image: neo-api:latest
+    container_name: neo-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${NEO_API_PORT:-8001}:8000"
+    environment:
+      NEO_DATABASE_URL: postgresql+asyncpg://neo:${NEO_POSTGRES_PASSWORD:-neo}@postgres:5432/neo
+      NEO_API_CORS_ORIGINS: ${NEO_API_CORS_ORIGINS:-http://localhost:3100}
+      CLERK_JWKS_URL: ${CLERK_JWKS_URL:?defina CLERK_JWKS_URL}
+      CLERK_ISSUER: ${CLERK_ISSUER:?defina CLERK_ISSUER}
+      CLERK_AUTHORIZED_PARTIES: ${CLERK_AUTHORIZED_PARTIES:-http://localhost:3100}
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?defina CLERK_SECRET_KEY}
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:?defina NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
+        # URL da API vista pelo NAVEGADOR (embutida no build do Next).
+        NEXT_PUBLIC_NEO_API_URL: ${NEXT_PUBLIC_NEO_API_URL:-http://localhost:8001}
+    image: neo-web:latest
+    container_name: neo-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${NEO_WEB_PORT:-3100}:3000"
+    environment:
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?defina CLERK_SECRET_KEY}
 
 volumes:
   neo_pgdata:

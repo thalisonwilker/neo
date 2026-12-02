@@ -508,3 +508,13 @@ class BalancoCargaHorariaEspaco:
     em_sobrecarga: bool
     projetos_continuos_sem_meta: int
     politica: PoliticaCargaHoraria
+
+
+# Tipos de Espaco que suportam Projetos (0049); Estudos e Hobbies usam Tarefas avulsas.
+TIPOS_ESPACO_COM_PROJETOS: frozenset[str] = frozenset({"trabalho", "pessoal"})
+TIPOS_ESPACO_TAREFA_AVULSA: frozenset[str] = frozenset({"estudos", "hobbies"})
+
+
+def espaco_suporta_projetos(tipo: str) -> bool:
+    """Indica se o tipo de Espaco suporta Projetos (e Tarefas vinculadas a Projetos)."""
+    return tipo in TIPOS_ESPACO_COM_PROJETOS

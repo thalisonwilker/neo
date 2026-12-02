@@ -8,6 +8,7 @@ from uuid import UUID
 from neo.application.identidade.obter_ou_criar_usuario import ObterOuCriarUsuario
 from neo.domain.identidade import IdentidadeExterna, PrimeiroAcessoPendenteError
 from neo.domain.projetos import (
+    TIPOS_ESPACO_COM_PROJETOS,
     BalancoCargaHorariaEspaco,
     ConfiguracaoDeProjetosDoEspaco,
     EspacoNaoEncontradoError,
@@ -69,7 +70,7 @@ class ObterConfiguracaoProjetosEspaco:
         espaco = await self._leitor_espaco.obter_espaco_do_usuario(espaco_id, usuario.id)
         if espaco is None:
             raise EspacoNaoEncontradoError()
-        if espaco.tipo != "trabalho":
+        if espaco.tipo not in TIPOS_ESPACO_COM_PROJETOS:
             raise TipoEspacoNaoSuportadoError()
 
         configuracao = await self._repo_configuracao.obter_ou_criar_padrao(espaco_id)

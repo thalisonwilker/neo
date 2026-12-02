@@ -23,6 +23,8 @@ from neo.domain.projetos.ports import (
 )
 from neo.domain.projetos.value_objects import (
     STATUS_PROJETO_ATIVOS,
+    TIPOS_ESPACO_COM_PROJETOS,
+    TIPOS_ESPACO_TAREFA_AVULSA,
     BalancoCargaHorariaEspaco,
     CampoOrdenacaoProjeto,
     ChaveIdempotencia,
@@ -45,10 +47,13 @@ from neo.domain.projetos.value_objects import (
     ResultadoListagemProjetos,
     StatusProjeto,
     TipoProjeto,
+    espaco_suporta_projetos,
 )
 
 __all__ = [
     "STATUS_PROJETO_ATIVOS",
+    "TIPOS_ESPACO_COM_PROJETOS",
+    "TIPOS_ESPACO_TAREFA_AVULSA",
     "BalancoCargaHorariaEspaco",
     "CampoOrdenacaoProjeto",
     "ChaveIdempotencia",
@@ -86,4 +91,5 @@ __all__ = [
     "TipoEspacoNaoSuportadoError",
     "TipoProjeto",
     "calcular_hash_payload_criacao",
+    "espaco_suporta_projetos",
 ]

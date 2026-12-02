@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from neo.domain.epicos import RepositorioDeEpicos
 from neo.domain.identidade import (
     LeitorDeEmailExterno,
     RepositorioDeListaDePermissao,
@@ -19,13 +20,24 @@ from neo.domain.projetos import (
     RepositorioDeConfiguracaoProjetosEspaco,
     RepositorioDeProjetos,
 )
+from neo.domain.reunioes import RepositorioDeReunioes
+from neo.domain.tarefas import (
+    LeitorDeProjetosParaTarefas,
+    RepositorioDeTarefas,
+)
 from neo.infrastructure.api_settings import ApiSettings, obter_api_settings
 from neo.infrastructure.clerk import LeitorDeEmailClerk, VerificadorDeTokenClerk
 from neo.infrastructure.db import (
     LeitorDeEspacoSQLAlchemy,
+    LeitorDeProjetosOrcamentosSQLAlchemy,
+    LeitorDeProjetosSQLAlchemy,
     RepositorioDeConfiguracaoProjetosEspacoSQLAlchemy,
+    RepositorioDeEpicosSQLAlchemy,
     RepositorioDeListaDePermissaoSQLAlchemy,
+    RepositorioDeOrcamentosSQLAlchemy,
     RepositorioDeProjetosSQLAlchemy,
+    RepositorioDeReunioesSQLAlchemy,
+    RepositorioDeTarefasSQLAlchemy,
     RepositorioDeUsuariosSQLAlchemy,
     criar_engine,
     criar_session_factory,
@@ -46,6 +58,10 @@ def create_app(
     repo_projetos: RepositorioDeProjetos | None = None,
     repo_configuracao_projetos: RepositorioDeConfiguracaoProjetosEspaco | None = None,
     leitor_espaco_projetos: LeitorDeEspacoParaProjetos | None = None,
+    repo_tarefas: RepositorioDeTarefas | None = None,
+    leitor_projetos_tarefas: LeitorDeProjetosParaTarefas | None = None,
+    repo_epicos: RepositorioDeEpicos | None = None,
+    repo_reunioes: RepositorioDeReunioes | None = None,
     health_check: Callable[[], Awaitable[bool]] | None = None,
 ) -> FastAPI:
     """Constroi a instancia FastAPI com CORS, observabilidade, erros e rotas v1."""
@@ -91,6 +107,25 @@ def create_app(
                 fastapi_app.state, "leitor_espaco_projetos"
             ):
                 fastapi_app.state.leitor_espaco_projetos = LeitorDeEspacoSQLAlchemy(session_factory)
+            if repo_tarefas is None and not hasattr(fastapi_app.state, "repo_tarefas"):
+                fastapi_app.state.repo_tarefas = RepositorioDeTarefasSQLAlchemy(session_factory)
+            if leitor_projetos_tarefas is None and not hasattr(
+                fastapi_app.state, "leitor_projetos_tarefas"
+            ):
+                fastapi_app.state.leitor_projetos_tarefas = LeitorDeProjetosSQLAlchemy(
+                    session_factory
+                )
+            if repo_epicos is None and not hasattr(fastapi_app.state, "repo_epicos"):
+                fastapi_app.state.repo_epicos = RepositorioDeEpicosSQLAlchemy(session_factory)
+            if repo_reunioes is None and not hasattr(fastapi_app.state, "repo_reunioes"):
+                fastapi_app.state.repo_reunioes = RepositorioDeReunioesSQLAlchemy(session_factory)
+            if not hasattr(fastapi_app.state, "repo_orcamentos"):
+                fastapi_app.state.repo_orcamentos = RepositorioDeOrcamentosSQLAlchemy(
+                    session_factory
+                )
+                fastapi_app.state.leitor_projetos_orcamentos = LeitorDeProjetosOrcamentosSQLAlchemy(
+                    session_factory
+                )
             if health_check is None:
                 fastapi_app.state.health_check = lambda: verificar_conexao_banco(engine)
 
@@ -135,6 +170,16 @@ def create_app(
                 )
             if leitor_espaco_projetos is None:
                 fastapi_app.state.leitor_espaco_projetos = LeitorDeEspacoSQLAlchemy(sf)
+            if repo_tarefas is None:
+                fastapi_app.state.repo_tarefas = RepositorioDeTarefasSQLAlchemy(sf)
+            if leitor_projetos_tarefas is None:
+                fastapi_app.state.leitor_projetos_tarefas = LeitorDeProjetosSQLAlchemy(sf)
+            if repo_epicos is None:
+                fastapi_app.state.repo_epicos = RepositorioDeEpicosSQLAlchemy(sf)
+            if repo_reunioes is None:
+                fastapi_app.state.repo_reunioes = RepositorioDeReunioesSQLAlchemy(sf)
+            fastapi_app.state.repo_orcamentos = RepositorioDeOrcamentosSQLAlchemy(sf)
+            fastapi_app.state.leitor_projetos_orcamentos = LeitorDeProjetosOrcamentosSQLAlchemy(sf)
     if repo_lista_permissao is not None:
         fastapi_app.state.repo_lista_permissao = repo_lista_permissao
     if repo_projetos is not None:
@@ -143,6 +188,14 @@ def create_app(
         fastapi_app.state.repo_configuracao_projetos = repo_configuracao_projetos
     if leitor_espaco_projetos is not None:
         fastapi_app.state.leitor_espaco_projetos = leitor_espaco_projetos
+    if repo_tarefas is not None:
+        fastapi_app.state.repo_tarefas = repo_tarefas
+    if leitor_projetos_tarefas is not None:
+        fastapi_app.state.leitor_projetos_tarefas = leitor_projetos_tarefas
+    if repo_epicos is not None:
+        fastapi_app.state.repo_epicos = repo_epicos
+    if repo_reunioes is not None:
+        fastapi_app.state.repo_reunioes = repo_reunioes
     if health_check is not None:
         fastapi_app.state.health_check = health_check
 
@@ -151,7 +204,7 @@ def create_app(
         CORSMiddleware,
         allow_origins=cfg.cors_origins,
         allow_credentials=False,
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     )
     registrar_error_handlers(fastapi_app)

@@ -210,15 +210,15 @@ async def test_0045_AC_2_seguranca_espaco_nao_encontrado_ou_terceiro() -> None:
 @pytest.mark.asyncio
 async def test_0045_AC_2_seguranca_tipo_espaco_nao_suportado() -> None:
     repo_u, _, caso_de_uso = _criar_caso_de_uso()
-    identidade = IdentidadeExterna("user_pessoal_0045")
+    identidade = IdentidadeExterna("user_estudos_0049")
     usuario = Usuario.registrar(
         identidade=identidade,
-        email=Email("pessoal@neo.app"),
+        email=Email("estudos@neo.app"),
     )
     espaco = usuario.concluir_primeiro_acesso(
         nome_exibicao=NomeDeExibicao("User Pessoal"),
-        nome_espaco=NomeDoEspaco("Vida Pessoal"),
-        tipo_espaco=TipoEspaco.PESSOAL,
+        nome_espaco=NomeDoEspaco("Estudos"),
+        tipo_espaco=TipoEspaco.ESTUDOS,
     )
     repo_u.por_identidade[identidade.clerk_user_id] = usuario
     espaco_pessoal_id = espaco.id

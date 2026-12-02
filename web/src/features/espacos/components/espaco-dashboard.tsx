@@ -1,5 +1,6 @@
 'use client';
 
+import { useAuth } from '@clerk/nextjs';
 import {
   IconChartLine,
   IconCheck,
@@ -9,13 +10,14 @@ import {
   IconSparkles
 } from '@tabler/icons-react';
 import Link from 'next/link';
-import type { ComponentType, CSSProperties, ReactNode } from 'react';
+import { type ComponentType, type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 
 import { DIAS_DA_SEMANA } from '@/features/home/home-rules';
 import { useUsuarioNeo } from '@/features/onboarding/components/neo-access-guard';
+import { fetchIndicadoresTarefas } from '@/features/tarefas/api';
 import type { EspacoDTO } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { PERFIS_DE_TIPO } from '../perfis';
+import { espacoSuportaProjetos, PERFIS_DE_TIPO } from '../perfis';
 
 const fonteDisplay = 'font-[family-name:var(--font-display)]';
 
@@ -52,10 +54,44 @@ function Vazio({ children }: { children: ReactNode }) {
   return <p className='text-muted-foreground text-[13px]'>{children}</p>;
 }
 
-/** 0040 AC-13 e 0044 AC-5: dashboard do Espaço, na cor e com os indicadores reais do tipo. */
+/** 0040 AC-13, 0044 AC-5 e 0047 AC-1/AC-9: dashboard do Espaço, com indicadores reais do tipo. */
 function DashboardDoEspaco({ espaco }: { espaco: EspacoDTO }) {
+  const { getToken } = useAuth();
   const perfil = PERFIS_DE_TIPO[espaco.tipo];
   const projetosAtivos = espaco.projetos_ativos ?? 0;
+  const [indTarefas, setIndTarefas] = useState<{
+    abertas: number;
+    concluidas: number;
+    atrasadas: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let ativo = true;
+    if (typeof getToken === 'function') {
+      void Promise.resolve(getToken())
+        .then(async (token) => {
+          if (!ativo) return;
+          try {
+            const res = await fetchIndicadoresTarefas(token ?? null, espaco.id);
+            if (res.ok && ativo) {
+              const abertas = res.data.pendentes + res.data.em_andamento + res.data.bloqueadas;
+              setIndTarefas({
+                abertas,
+                concluidas: res.data.concluidas,
+                atrasadas: res.data.atrasadas
+              });
+            }
+          } catch {
+            // fallback silencioso para os valores padrão
+          }
+        })
+        .catch(() => {});
+    }
+    return () => {
+      ativo = false;
+    };
+  }, [espaco.id, espaco.tipo, getToken]);
+
   const legendaProjetos =
     projetosAtivos === 0
       ? 'nenhum ainda'
@@ -63,11 +99,20 @@ function DashboardDoEspaco({ espaco }: { espaco: EspacoDTO }) {
         ? '1 ativo'
         : `${projetosAtivos} ativos`;
   const indicadores = [
-    { valor: '0', titulo: 'Tarefas abertas', legenda: '0 concluídas' },
-    { valor: '0h', titulo: 'Horas na semana', legenda: `meta de ${espaco.meta_semanal}h` },
-    { valor: String(projetosAtivos), titulo: 'Projetos ativos', legenda: legendaProjetos },
     {
-      valor: perfil.quartoIndicador.valorVazio,
+      valor: indTarefas ? String(indTarefas.abertas) : '0',
+      titulo: 'Tarefas abertas',
+      legenda: indTarefas ? `${indTarefas.concluidas} concluídas` : '0 concluídas'
+    },
+    { valor: '0h', titulo: 'Horas na semana', legenda: `meta de ${espaco.meta_semanal}h` },
+    ...(espacoSuportaProjetos(espaco.tipo)
+      ? [{ valor: String(projetosAtivos), titulo: 'Projetos ativos', legenda: legendaProjetos }]
+      : []),
+    {
+      valor:
+        perfil.quartoIndicador.titulo === 'Tarefas atrasadas' && indTarefas
+          ? String(indTarefas.atrasadas)
+          : perfil.quartoIndicador.valorVazio,
       titulo: perfil.quartoIndicador.titulo,
       legenda: perfil.quartoIndicador.legenda
     }
@@ -102,7 +147,20 @@ function DashboardDoEspaco({ espaco }: { espaco: EspacoDTO }) {
       </ul>
 
       <div className='grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3'>
-        <Cartao titulo='Em andamento e para hoje' icone={IconListCheck}>
+        <Cartao
+          titulo='Em andamento e para hoje'
+          icone={IconListCheck}
+          extra={
+            espaco.tipo === 'trabalho' ? (
+              <Link
+                href={`/dashboard/espacos/${espaco.id}/tarefas`}
+                className='text-primary text-xs hover:underline'
+              >
+                Ver tarefas
+              </Link>
+            ) : null
+          }
+        >
           <Vazio>Nenhuma tarefa em andamento.</Vazio>
         </Cartao>
 

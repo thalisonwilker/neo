@@ -208,14 +208,14 @@ async def test_obter_configuracao_espaco_inexistente_ou_terceiro_rejeita_404() -
 
 
 @pytest.mark.asyncio
-async def test_obter_configuracao_espaco_nao_trabalho_rejeita_422() -> None:
+async def test_obter_configuracao_espaco_sem_projetos_rejeita_422() -> None:
     repo_u, obter_ou_criar, leitor, repo_cfg, _ = _setup_ambiente()
     caso = ObterConfiguracaoProjetosEspaco(repo_cfg, leitor, obter_ou_criar)
 
-    identidade = IdentidadeExterna("usr_pessoal")
-    usr = Usuario.registrar(identidade, Email("pessoal@neo.app"))
+    identidade = IdentidadeExterna("usr_estudos")
+    usr = Usuario.registrar(identidade, Email("estudos@neo.app"))
     espaco = usr.concluir_primeiro_acesso(
-        NomeDeExibicao("User"), NomeDoEspaco("Pessoal"), TipoEspaco.PESSOAL, MetaSemanal(10)
+        NomeDeExibicao("User"), NomeDoEspaco("Estudos"), TipoEspaco.ESTUDOS, MetaSemanal(10)
     )
     await repo_u.criar_ou_obter_existente(usr)
 

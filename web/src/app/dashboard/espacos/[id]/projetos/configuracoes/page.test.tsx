@@ -42,7 +42,7 @@ const espacoTrabalho: EspacoDTO = {
 const espacoPessoal: EspacoDTO = {
   id: 'p1',
   nome: 'Pessoal',
-  tipo: 'pessoal',
+  tipo: 'hobbies',
   criado_em: '2026-11-28T10:00:00Z',
   meta_semanal: 10,
   agentes_sugeridos: false,

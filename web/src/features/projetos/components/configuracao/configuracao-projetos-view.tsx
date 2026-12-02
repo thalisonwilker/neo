@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EspacoNaoEncontrado } from '@/features/espacos/components/espaco-dashboard';
 import { useUsuarioNeo } from '@/features/onboarding/components/neo-access-guard';
+import { espacoSuportaProjetos } from '@/features/espacos/perfis';
 import { TipoEspacoNaoSuportado } from '@/features/projetos/components/criar-projeto-wizard';
 import {
   atualizarConfiguracaoProjetosEspaco,
@@ -232,7 +233,7 @@ export function ConfiguracaoModuloProjetosWrapper({
     );
   }
 
-  if (espaco.tipo !== 'trabalho') {
+  if (!espacoSuportaProjetos(espaco.tipo)) {
     return (
       <>
         <title>Acesso indisponível | NEO</title>

@@ -230,18 +230,18 @@ describe('0042 AC-2, AC-3, AC-4, AC-6, AC-7: sidebar contextual do Espaço Traba
     expect(gatilho('Projetos')).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('AC-4 e 0044 AC-1: Home → Dashboard e Projetos → Criar novo Projeto ficam ativas nas respectivas rotas e itens "Em breve" exibem selo e aria-disabled sem navegar', () => {
+  it('AC-4 e 0044 AC-1 e 0047 AC-1: Home → Dashboard, Home → Tarefas e Projetos → Criar novo Projeto ficam ativas nas respectivas rotas e itens "Em breve" exibem selo e aria-disabled sem navegar', () => {
     renderSidebarTrabalho();
     const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
 
     const links = within(navEspaco).getAllByRole('link');
-    expect(links).toHaveLength(1);
+    expect(links).toHaveLength(5);
     expect(links[0]).toHaveAttribute('href', '/dashboard/espacos/t1');
     expect(links[0]).toHaveAttribute('aria-current', 'page');
-
-    const tarefas = within(navEspaco).getByRole('button', { name: 'Tarefas (Em breve)' });
-    expect(tarefas).toHaveAttribute('aria-disabled', 'true');
-    expect(within(tarefas).getByText('Em breve')).toBeInTheDocument();
+    expect(links[1]).toHaveAttribute('href', '/dashboard/espacos/t1/tarefas');
+    expect(links[2]).toHaveAttribute('href', '/dashboard/espacos/t1/prazos');
+    expect(links[3]).toHaveAttribute('href', '/dashboard/espacos/t1/epicos');
+    expect(links[4]).toHaveAttribute('href', '/dashboard/espacos/t1/reunioes');
 
     const integracoes = within(navEspaco).getByRole('button', { name: 'Integrações (Em breve)' });
     const configuracoes = within(navEspaco).getByRole('button', {
@@ -250,7 +250,6 @@ describe('0042 AC-2, AC-3, AC-4, AC-6, AC-7: sidebar contextual do Espaço Traba
     expect(integracoes).toHaveAttribute('aria-disabled', 'true');
     expect(configuracoes).toHaveAttribute('aria-disabled', 'true');
 
-    fireEvent.click(tarefas);
     fireEvent.click(integracoes);
     fireEvent.click(configuracoes);
     expect(mocks.push).not.toHaveBeenCalled();
@@ -275,31 +274,35 @@ describe('0042 AC-2, AC-3, AC-4, AC-6, AC-7: sidebar contextual do Espaço Traba
 
   it.each([
     ['estudos', '/dashboard/espacos/e1'],
-    ['hobbies', '/dashboard/espacos/h1'],
-    ['pessoal', '/dashboard/espacos/p1']
-  ])('AC-6: tipo %s exibe apenas "Visão geral" sem os grupos exclusivos de Trabalho', (_, rota) => {
-    mocks.pathname = rota;
-    renderSidebarTrabalho();
-    expect(document.querySelector('[data-slot="espaco-contexto"]')).toBeNull();
+    ['hobbies', '/dashboard/espacos/h1']
+  ])(
+    'AC-6/0049: tipo %s exibe só Dashboard, Tarefas e Prazos, sem os grupos exclusivos de Trabalho',
+    (_, rota) => {
+      mocks.pathname = rota;
+      renderSidebarTrabalho();
+      expect(document.querySelector('[data-slot="espaco-contexto"]')).toBeNull();
 
-    const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
-    const links = within(navEspaco).getAllByRole('link');
-    expect(links).toHaveLength(1);
-    expect(links[0]).toHaveTextContent('Visão geral');
-    expect(links[0]).toHaveAttribute('aria-current', 'page');
+      const navEspaco = screen.getByRole('list', { name: 'Navegação do Espaço' });
+      const links = within(navEspaco).getAllByRole('link');
+      expect(links).toHaveLength(3);
+      expect(links[0]).toHaveTextContent('Dashboard');
+      expect(links[1]).toHaveTextContent('Tarefas');
+      expect(links[2]).toHaveTextContent('Prazos');
+      expect(links[0]).toHaveAttribute('aria-current', 'page');
 
-    for (const exclusivo of [
-      'Projetos',
-      'Entregas',
-      'Clientes',
-      'Orçamentos',
-      'Agentes & Skills',
-      'Insights',
-      'Integrações'
-    ]) {
-      expect(within(navEspaco).queryByText(exclusivo)).not.toBeInTheDocument();
+      for (const exclusivo of [
+        'Projetos',
+        'Entregas',
+        'Clientes',
+        'Orçamentos',
+        'Agentes & Skills',
+        'Insights',
+        'Integrações'
+      ]) {
+        expect(within(navEspaco).queryByText(exclusivo)).not.toBeInTheDocument();
+      }
     }
-  });
+  );
 
   it('AC-7: preserva retorno ao Início (ocultando sidebar) e controles de desktop/mobile', () => {
     const { rerender } = render(

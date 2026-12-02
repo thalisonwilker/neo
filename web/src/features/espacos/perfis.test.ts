@@ -45,7 +45,7 @@ describe('0040 AC-8 e AC-13: perfil do tipo (tabela da spec)', () => {
       'coracao',
       'Coisas da vida pessoal',
       8,
-      ['Contas a pagar', '0', 'neste mês']
+      ['Tarefas atrasadas', '0', 'com prazo vencido']
     ]
   ] as const)('%s', (tipo, rotulo, cor, icone, descricao, meta, [titulo, valorVazio, legenda]) => {
     expect(PERFIS_DE_TIPO[tipo]).toEqual({

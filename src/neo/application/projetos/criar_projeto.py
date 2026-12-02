@@ -11,6 +11,7 @@ from uuid import UUID
 from neo.application.identidade.obter_ou_criar_usuario import ObterOuCriarUsuario
 from neo.domain.identidade import IdentidadeExterna, PrimeiroAcessoPendenteError
 from neo.domain.projetos import (
+    TIPOS_ESPACO_COM_PROJETOS,
     ChaveIdempotencia,
     ChaveIdempotenciaConflitanteError,
     CicloVidaProjeto,
@@ -86,7 +87,7 @@ class CriarProjeto:
         )
         if espaco is None:
             raise EspacoNaoEncontradoError()
-        if espaco.tipo != "trabalho":
+        if espaco.tipo not in TIPOS_ESPACO_COM_PROJETOS:
             raise TipoEspacoNaoSuportadoError()
 
         nome = NomeDoProjeto(entrada.nome)

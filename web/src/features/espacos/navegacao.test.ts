@@ -67,34 +67,61 @@ describe('0042 AC-2, AC-3, AC-4, AC-8: catálogo de navegação do Espaço Traba
     ]);
   });
 
-  it('AC-4: Home → Dashboard, Projetos → Todos os Projetos, Criar novo Projeto e Configurações são navegáveis; os demais itens têm emBreve=true e sem href', () => {
+  it('AC-4: Home → Dashboard, Home → Tarefas, Projetos → Todos os Projetos, Criar novo Projeto e Configurações são navegáveis; os demais itens têm emBreve=true e sem href', () => {
     const entradas = navegacaoDoEspaco('trabalho', 'e1');
     const todosItens = entradas.flatMap((e) => (e.kind === 'grupo' ? e.itens : [e]));
     const navegaveis = todosItens.filter((item) => !item.emBreve);
     const emBreve = todosItens.filter((item) => item.emBreve);
 
-    expect(navegaveis).toHaveLength(4);
+    expect(navegaveis).toHaveLength(12);
     expect(navegaveis[0]).toMatchObject({
       titulo: 'Dashboard',
       href: '/dashboard/espacos/e1',
       emBreve: false
     });
     expect(navegaveis[1]).toMatchObject({
+      titulo: 'Tarefas',
+      href: '/dashboard/espacos/e1/tarefas',
+      emBreve: false
+    });
+    expect(navegaveis[2]).toMatchObject({
+      titulo: 'Prazos',
+      href: '/dashboard/espacos/e1/prazos',
+      emBreve: false
+    });
+    expect(navegaveis[3]).toMatchObject({
+      titulo: 'Épicos',
+      href: '/dashboard/espacos/e1/epicos',
+      emBreve: false
+    });
+    expect(navegaveis[4]).toMatchObject({
+      titulo: 'Reuniões',
+      href: '/dashboard/espacos/e1/reunioes',
+      emBreve: false
+    });
+    expect(navegaveis[5]).toMatchObject({
       titulo: 'Todos os Projetos',
       href: '/dashboard/espacos/e1/projetos',
       emBreve: false
     });
-    expect(navegaveis[2]).toMatchObject({
+    expect(navegaveis[6]).toMatchObject({
       titulo: 'Criar novo Projeto',
       href: '/dashboard/espacos/e1/projetos/novo',
       emBreve: false
     });
-    expect(navegaveis[3]).toMatchObject({
+    expect(navegaveis[7]).toMatchObject({
       titulo: 'Configurações',
       href: '/dashboard/espacos/e1/projetos/configuracoes',
       emBreve: false
     });
-    expect(emBreve).toHaveLength(todosItens.length - 4);
+    // 0050: Orçamentos → Dashboard, Saldo, Receitas e Despesas são navegáveis.
+    expect(navegaveis.slice(8).map((i) => [i.titulo, i.href])).toEqual([
+      ['Dashboard', '/dashboard/espacos/e1/orcamentos'],
+      ['Saldo', '/dashboard/espacos/e1/orcamentos/saldo'],
+      ['Receitas', '/dashboard/espacos/e1/orcamentos/receitas'],
+      ['Despesas', '/dashboard/espacos/e1/orcamentos/despesas']
+    ]);
+    expect(emBreve).toHaveLength(todosItens.length - 12);
     for (const item of emBreve) {
       expect(item.href).toBeUndefined();
       expect(item.emBreve).toBe(true);
@@ -109,18 +136,25 @@ describe('0042 AC-2, AC-3, AC-4, AC-8: catálogo de navegação do Espaço Traba
       expect(home.itens[0].href).toBe('/dashboard/espacos/t2');
     }
 
-    for (const tipo of ['estudos', 'hobbies', 'pessoal'] as const) {
-      const padrao = navegacaoDoEspaco(tipo, 'esp-9');
-      expect(padrao).toEqual([
-        {
-          kind: 'item',
-          id: 'visao-geral',
-          titulo: 'Visão geral',
-          icone: 'dashboard',
-          href: '/dashboard/espacos/esp-9',
-          emBreve: false
-        }
-      ]);
+    // 0049: Estudos e Hobbies têm só Home (Dashboard e Tarefas avulsas).
+    for (const tipo of ['estudos', 'hobbies'] as const) {
+      const nav = navegacaoDoEspaco(tipo, 'esp-9');
+      expect(nav).toHaveLength(1);
+      const home = nav[0];
+      expect(home.kind).toBe('grupo');
+      if (home.kind === 'grupo') {
+        expect(home.itens.map((i) => [i.titulo, i.href])).toEqual([
+          ['Dashboard', '/dashboard/espacos/esp-9'],
+          ['Tarefas', '/dashboard/espacos/esp-9/tarefas'],
+          ['Prazos', '/dashboard/espacos/esp-9/prazos']
+        ]);
+      }
     }
+  });
+
+  it('0049: Pessoal tem Home e Projetos; Orçamentos (de projetos) fica no Trabalho', () => {
+    const nav = navegacaoDoEspaco('pessoal', 'p1');
+    expect(nav.map((e) => e.titulo)).toEqual(['Home', 'Projetos']);
+    expect(navegacaoDoEspaco('trabalho', 'x').map((e) => e.titulo)).toContain('Orçamentos');
   });
 });

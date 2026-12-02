@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Annotated, Any
 from uuid import UUID
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, StrictBool, StrictInt
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StrictBool, StrictInt
 from pydantic_core import PydanticCustomError
 
 from neo.domain.identidade import Espaco, Usuario
@@ -382,3 +382,295 @@ def configuracao_modulo_para_response(
         criado_em=config.criado_em,
         atualizado_em=config.atualizado_em,
     )
+
+
+class CriarTarefaRequest(BaseModel):
+    """Payload de requisicao para criacao de Tarefa (0047)."""
+
+    projeto_id: UUID | None = None
+    titulo: str = Field(min_length=1, max_length=150)
+    descricao: str | None = Field(default=None, max_length=5000)
+    prioridade: str = "normal"
+    status: str = "pendente"
+    data_inicio: date | None = None
+    prazo_final: date | None = None
+    estimativa_horas: float | None = Field(default=None, ge=0.0, le=9999.99)
+    epico_id: UUID | None = None
+
+
+class EditarTarefaRequest(BaseModel):
+    """Payload de requisicao para edicao cadastral de Tarefa (0047)."""
+
+    titulo: str = Field(min_length=1, max_length=150)
+    descricao: str | None = Field(default=None, max_length=5000)
+    prioridade: str = "normal"
+    status: str = "pendente"
+    data_inicio: date | None = None
+    prazo_final: date | None = None
+    estimativa_horas: float | None = Field(default=None, ge=0.0, le=9999.99)
+    epico_id: UUID | None = None
+
+
+class AlterarStatusTarefaRequest(BaseModel):
+    """Payload para transicao rapida/inline de status da Tarefa (0047)."""
+
+    status: str
+
+
+class TransferirTarefaRequest(BaseModel):
+    """Payload para transferencia de projeto da Tarefa (0047)."""
+
+    novo_projeto_id: UUID
+
+
+class ProjetoElegivelResponse(BaseModel):
+    """Projeto que aceita novas tarefas (0049)."""
+
+    id: UUID
+    nome: str
+    status: str
+    recurso_tarefas_habilitado: bool
+
+
+class IndicadoresTarefasResponse(BaseModel):
+    """Indicadores consolidados de tarefas e percentual de conclusao (0047)."""
+
+    total: int
+    pendentes: int
+    em_andamento: int
+    bloqueadas: int
+    concluidas: int
+    canceladas: int
+    atrasadas: int
+    percentual_conclusao: float
+
+
+class TarefaResponse(BaseModel):
+    """Contrato serializado da Tarefa para a API REST (0047)."""
+
+    id: UUID
+    projeto_id: UUID | None = None
+    criado_por_usuario_id: UUID
+    titulo: str
+    descricao: str | None
+    status: str
+    prioridade: str
+    data_inicio: date | None
+    prazo_final: date | None
+    estimativa_horas: float | None
+    concluido_em: datetime | None
+    criado_em: datetime
+    atualizado_em: datetime
+    atrasada: bool
+    nome_projeto: str | None = None
+    epico_id: UUID | None = None
+    nome_epico: str | None = None
+
+
+class ListaTarefasResponse(BaseModel):
+    """Envelope paginado de Tarefas com contadores essenciais (0047)."""
+
+    itens: list[TarefaResponse]
+    total: int
+    pagina: int
+    tamanho_pagina: int
+    paginas: int
+    indicadores: IndicadoresTarefasResponse
+
+
+class CriarEpicoRequest(BaseModel):
+    """Payload para criacao de Epico (0048)."""
+
+    projeto_id: UUID
+    titulo: str = Field(min_length=1, max_length=150)
+    descricao: str | None = Field(default=None, max_length=5000)
+    status: str = "planejamento"
+    data_inicio: date | None = None
+    data_alvo: date | None = None
+
+
+class EditarEpicoRequest(BaseModel):
+    """Payload para edicao de Epico (0048)."""
+
+    titulo: str | None = Field(default=None, min_length=1, max_length=150)
+    descricao: str | None = Field(default=None, max_length=5000)
+    status: str | None = None
+    data_inicio: date | None = None
+    data_alvo: date | None = None
+
+
+class AlterarStatusEpicoRequest(BaseModel):
+    """Payload para alteracao de status de Epico (0048)."""
+
+    status: str
+
+
+class EpicoResponse(BaseModel):
+    """Contrato serializado de Epico para a API REST (0048)."""
+
+    id: UUID
+    projeto_id: UUID
+    titulo: str
+    descricao: str | None
+    status: str
+    data_inicio: date | None
+    data_alvo: date | None
+    percentual_conclusao: float
+    total_tarefas: int
+    tarefas_concluidas: int
+    criado_em: datetime
+    atualizado_em: datetime
+    nome_projeto: str | None = None
+
+
+class CriarReuniaoRequest(BaseModel):
+    """Payload para agendamento de Reuniao (0048)."""
+
+    titulo: str = Field(min_length=1, max_length=150)
+    data_inicio: datetime
+    data_fim: datetime | None = None
+    projeto_id: UUID | None = None
+    link_url: str | None = Field(default=None, max_length=2048)
+    pauta: str | None = Field(default=None, max_length=5000)
+    status: str = "agendada"
+
+
+class EditarReuniaoRequest(BaseModel):
+    """Payload para edicao de Reuniao (0048)."""
+
+    titulo: str | None = Field(default=None, min_length=1, max_length=150)
+    data_inicio: datetime | None = None
+    data_fim: datetime | None = None
+    projeto_id: UUID | None = None
+    link_url: str | None = Field(default=None, max_length=2048)
+    pauta: str | None = Field(default=None, max_length=5000)
+    status: str | None = None
+
+
+class AlterarStatusReuniaoRequest(BaseModel):
+    """Payload para alteracao de status de Reuniao (0048)."""
+
+    status: str
+
+
+class ReuniaoResponse(BaseModel):
+    """Contrato serializado de Reuniao para a API REST (0048)."""
+
+    id: UUID
+    espaco_id: UUID
+    projeto_id: UUID | None
+    criado_por_usuario_id: UUID
+    titulo: str
+    data_inicio: datetime
+    data_fim: datetime
+    link_url: str | None
+    pauta: str | None
+    status: str
+    criado_em: datetime
+    atualizado_em: datetime
+    nome_projeto: str | None = None
+
+
+class PrazosConsolidadosResponse(BaseModel):
+    """Consolidacao temporal de prazos do Espaco Trabalho (0048)."""
+
+    atrasadas: list[TarefaResponse]
+    vencem_hoje: list[TarefaResponse]
+    esta_semana: list[TarefaResponse]
+    proximos_30_dias: list[TarefaResponse]
+    total_com_prazo: int
+    total_atrasadas: int
+    total_hoje: int
+    total_semana: int
+
+
+# --- Orcamentos (0050): valores em centavos de BRL ---------------------------------------------
+
+
+class LancamentoRequest(BaseModel):
+    """Payload de criacao ou substituicao de Lancamento (0050)."""
+
+    tipo: str
+    valor_centavos: StrictInt
+    data: date
+    descricao: str
+    projeto_id: UUID | None = None
+
+
+class LancamentoResponse(BaseModel):
+    """Contrato serializado do Lancamento (0050)."""
+
+    id: UUID
+    espaco_id: UUID
+    projeto_id: UUID | None
+    nome_projeto: str | None
+    tipo: str
+    valor_centavos: int
+    data: date
+    descricao: str
+    criado_em: datetime
+    atualizado_em: datetime
+
+
+class ListaLancamentosResponse(BaseModel):
+    """Envelope paginado de Lancamentos com totais do filtro (0050)."""
+
+    itens: list[LancamentoResponse]
+    total: int
+    pagina: int
+    tamanho_pagina: int
+    paginas: int
+    total_receitas_centavos: int
+    total_despesas_centavos: int
+
+
+class TotaisOrcamentoResponse(BaseModel):
+    """Receitas, despesas e saldo em centavos (0050)."""
+
+    receitas_centavos: int
+    despesas_centavos: int
+    saldo_centavos: int
+
+
+class LinhaProjetoOrcamentoResponse(BaseModel):
+    """Situacao orcamentaria de um Projeto (0050)."""
+
+    projeto_id: UUID | None
+    nome: str
+    status: str | None
+    mes: TotaisOrcamentoResponse
+    acumulado: TotaisOrcamentoResponse
+    planejado_centavos: int | None
+    percentual_consumido: float | None
+
+
+class PontoEvolucaoResponse(BaseModel):
+    """Totais de um mes (0050)."""
+
+    mes: str
+    receitas_centavos: int
+    despesas_centavos: int
+    saldo_centavos: int
+
+
+class ResumoOrcamentoResponse(BaseModel):
+    """Resumo consolidado do orcamento do Espaco (0050)."""
+
+    mes: str
+    no_mes: TotaisOrcamentoResponse
+    acumulado: TotaisOrcamentoResponse
+    por_projeto: list[LinhaProjetoOrcamentoResponse]
+    evolucao: list[PontoEvolucaoResponse]
+
+
+class DefinirTetoRequest(BaseModel):
+    """Define (valor) ou remove (null) o teto planejado do Projeto (0050)."""
+
+    valor_planejado_centavos: StrictInt | None
+
+
+class TetoProjetoResponse(BaseModel):
+    """Teto planejado vigente do Projeto (0050)."""
+
+    projeto_id: UUID
+    valor_planejado_centavos: int | None
