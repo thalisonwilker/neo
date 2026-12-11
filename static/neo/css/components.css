@@ -411,7 +411,7 @@ button.neo-twisty[aria-expanded="false"] i, .collapsed.neo-twisty i { transform:
 .neo-meet-col { background: var(--neo-card); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-lg); display: flex; flex-direction: column; min-width: 0; }
 .neo-meet-head { display: flex; justify-content: space-between; align-items: center; padding: var(--neo-space-4) var(--neo-space-5); border-bottom: 1px solid var(--neo-border); }
 .neo-meet-head h2 { font-size: var(--neo-fs-md); margin: 0; display: flex; align-items: center; gap: var(--neo-space-2); }
-.neo-meet-scroll { height: 36rem; overflow-y: auto; overscroll-behavior: contain; } /* ~10 reuniões; excedente rola, as duas colunas têm a mesma altura */
+.neo-meet-scroll { height: 28.8rem; overflow-y: auto; overscroll-behavior: contain; } /* ~10 reuniões; excedente rola, as duas colunas têm a mesma altura */
 .neo-meet { border-bottom: 1px solid var(--neo-border); }
 .neo-meet:last-child { border-bottom: 0; }
 .neo-meet > summary { display: flex; align-items: center; gap: var(--neo-space-3); padding: var(--neo-space-3) var(--neo-space-5); cursor: pointer; list-style: none; min-height: 3.4rem; }

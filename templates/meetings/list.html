@@ -1,6 +1,5 @@
 {% extends "base.html" %}{% block title %}Reuniões · {{ ws.name }}{% endblock %}
 {% block content %}<div class="neo-stack">
-  {% include "components/navigation/breadcrumbs.html" with crumbs=breadcrumbs %}
   {% url 'meetings:create' ws.pk as create %}
   {% include "components/headers/page_header.html" with title="Reuniões" description="Pautas, atas e decisões deste workspace." icon="users" primary_url=create primary_label="Nova reunião" %}
   {% include "meetings/_filters.html" %}
