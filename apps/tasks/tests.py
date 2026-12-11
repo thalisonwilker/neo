@@ -74,6 +74,66 @@ class TaskViewTests(Base):
                                                     "recurrence": "none", "recurrence_interval": 1})
         self.assertEqual(Task.objects.get(title="Sub").project, self.proj)
 
+    def _post(self, url, **kw):
+        data = {"title": "X", "status": "todo", "priority": 2, "recurrence": "none", "recurrence_interval": 1, **kw}
+        return self.client.post(url, data)
+
+    def test_two_subtask_levels_allowed(self):
+        root = self.task(title="Raiz")
+        self._post(reverse("tasks:create"), title="N1", parent=root.pk)
+        n1 = Task.objects.get(title="N1")
+        self._post(reverse("tasks:create"), title="N2", parent=n1.pk)
+        n2 = Task.objects.get(title="N2")
+        self.assertEqual((root.depth, n1.depth, n2.depth), (0, 1, 2))
+        self.assertTrue(n1.can_have_subtasks)
+        self.assertFalse(n2.can_have_subtasks)
+        self.assertEqual([(t.title, l) for t, l in root.descendants()], [("N1", 1), ("N2", 2)])
+
+    def test_third_subtask_level_rejected(self):
+        root = self.task()
+        n1 = self.task(title="N1", parent=root)
+        n2 = self.task(title="N2", parent=n1)
+        r = self._post(reverse("tasks:create"), title="N3", parent=n2.pk)
+        self.assertFalse(Task.objects.filter(title="N3").exists())
+        self.assertEqual(r.status_code, 200)
+
+    def test_cannot_move_branch_beyond_limit_or_into_itself(self):
+        a = self.task(title="A")
+        a1 = self.task(title="A1", parent=a)
+        b = self.task(title="B")
+        b1 = self.task(title="B1", parent=b)
+        # A (com 1 nível abaixo) sob B1 (nível 1) → A1 ficaria no nível 3
+        self._post(reverse("tasks:update", args=[a.pk]), title="A", parent=b1.pk)
+        a.refresh_from_db()
+        self.assertIsNone(a.parent)
+        # A sob A1 (própria subárvore)
+        self._post(reverse("tasks:update", args=[a.pk]), title="A", parent=a1.pk)
+        a.refresh_from_db()
+        self.assertIsNone(a.parent)
+        # A sob B (nível 0) → A1 no nível 2: permitido
+        self._post(reverse("tasks:update", args=[a.pk]), title="A", parent=b.pk)
+        a.refresh_from_db()
+        self.assertEqual(a.parent, b)
+
+    def test_project_change_propagates_to_subtasks(self):
+        root = self.task(title="Raiz", project=self.proj)
+        n1 = self.task(title="N1", parent=root, project=self.proj)
+        n2 = self.task(title="N2", parent=n1, project=self.proj)
+        self._post(reverse("tasks:update", args=[root.pk]), title="Raiz")  # sem projeto → caixa de entrada
+        for t in (n1, n2):
+            t.refresh_from_db()
+            self.assertIsNone(t.project)
+
+    def test_detail_shows_nested_subtasks(self):
+        root = self.task(title="Raiz")
+        n1 = self.task(title="Filha", parent=root)
+        self.task(title="Neta", parent=n1)
+        r = self.client.get(root.get_absolute_url())
+        self.assertContains(r, "Filha")
+        self.assertContains(r, "Neta")
+        r = self.client.get(Task.objects.get(title="Neta").get_absolute_url())
+        self.assertNotContains(r, "Nova subtarefa")
+
     def test_kanban_status_change(self):
         t = self.task()
         r = self.client.post(reverse("tasks:set_status", args=[t.pk]), {"status": "doing"}, HTTP_HX_REQUEST="true")

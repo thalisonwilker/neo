@@ -1,5 +1,6 @@
 from django import forms
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 
 from apps.core.forms import OwnedModelForm
 
@@ -21,14 +22,21 @@ class TaskForm(OwnedModelForm):
         self.fields["project"].required = False
         self.fields["project"].empty_label = "Caixa de entrada (sem projeto)"
         self.fields["parent"].required = False
-        self.fields["parent"].queryset = self.fields["parent"].queryset.filter(parent__isnull=True).exclude(pk=self.instance.pk)
+        # só tarefas que ainda podem ter subtarefas (nível 0 ou 1) e nunca a própria tarefa
+        self.fields["parent"].queryset = self.fields["parent"].queryset.filter(
+            Q(parent__isnull=True) | Q(parent__parent__isnull=True)).exclude(pk=self.instance.pk)
 
     def clean(self):
         data = super().clean()
         parent = data.get("parent")
         if parent:
-            if self.instance.pk and self.instance.subtasks.exists():
-                self.add_error("parent", "Uma tarefa com subtarefas não pode virar subtarefa.")
+            if self.instance.pk:
+                if parent.pk == self.instance.pk or self.instance.pk in [a.pk for a in parent.ancestors()]:
+                    self.add_error("parent", "Uma tarefa não pode ser subtarefa de si mesma ou de suas subtarefas.")
+                elif parent.depth + 1 + self.instance.height() > Task.MAX_DEPTH:
+                    self.add_error("parent", "Limite excedido: são permitidos até 2 níveis de subtarefas.")
+            elif not parent.can_have_subtasks:
+                self.add_error("parent", "Limite excedido: são permitidos até 2 níveis de subtarefas.")
             data["project"] = parent.project  # subtarefa herda o projeto
         if data.get("recurrence") != Task.Recurrence.NONE and not data.get("due_date"):
             self.add_error("due_date", "Informe um prazo para tarefas recorrentes.")
