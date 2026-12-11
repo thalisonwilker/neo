@@ -1,0 +1,20 @@
+{% with n=request.resolver_match.namespace %}
+<aside class="navbar navbar-vertical navbar-expand-lg" id="sidebar">
+  <div class="container-fluid">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
+    <h1 class="navbar-brand navbar-brand-autodark"><a href="{% url 'dashboard:home' %}"><i class="ti ti-hexagon-letter-n fs-1 text-primary"></i><span class="nav-label ms-2">Neo</span></a></h1>
+    <div class="collapse navbar-collapse" id="sidebar-menu">
+      <ul class="navbar-nav pt-lg-3">
+        <li class="nav-item {% if n == 'dashboard' %}active{% endif %}"><a class="nav-link" href="{% url 'dashboard:home' %}"><span class="nav-link-icon"><i class="ti ti-home"></i></span><span class="nav-link-title nav-label">Início</span></a></li>
+        <li class="nav-item {% if n == 'projects' and 'tipos' not in request.path %}active{% endif %}"><a class="nav-link" href="{% url 'projects:list' %}"><span class="nav-link-icon"><i class="ti ti-folder"></i></span><span class="nav-link-title nav-label">Projetos</span></a></li>
+        <li class="nav-item {% if n == 'tasks' %}active{% endif %}"><a class="nav-link" href="{% url 'tasks:list' %}"><span class="nav-link-icon"><i class="ti ti-checkbox"></i></span><span class="nav-link-title nav-label">Tarefas</span></a></li>
+        <li class="nav-item {% if n == 'calendar' %}active{% endif %}"><a class="nav-link" href="{% url 'calendar:index' %}"><span class="nav-link-icon"><i class="ti ti-calendar"></i></span><span class="nav-link-title nav-label">Calendário</span></a></li>
+        <li class="nav-item {% if n == 'notes' %}active{% endif %}"><a class="nav-link" href="{% url 'notes:list' %}"><span class="nav-link-icon"><i class="ti ti-notes"></i></span><span class="nav-link-title nav-label">Anotações</span></a></li>
+        <li class="nav-item {% if n == 'goals' %}active{% endif %}"><a class="nav-link" href="{% url 'goals:list' %}"><span class="nav-link-icon"><i class="ti ti-target"></i></span><span class="nav-link-title nav-label">Metas</span></a></li>
+        <li class="nav-item {% if n == 'analytics' %}active{% endif %}"><a class="nav-link" href="{% url 'analytics:index' %}"><span class="nav-link-icon"><i class="ti ti-chart-bar"></i></span><span class="nav-link-title nav-label">Métricas</span></a></li>
+        <li class="nav-item {% if 'tipos' in request.path %}active{% endif %}"><a class="nav-link" href="{% url 'projects:type_list' %}"><span class="nav-link-icon"><i class="ti ti-tags"></i></span><span class="nav-link-title nav-label">Tipos de projeto</span></a></li>
+      </ul>
+    </div>
+  </div>
+</aside>
+{% endwith %}

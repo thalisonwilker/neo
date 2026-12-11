@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% load neo %}{% block title %}Início{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>{% endblock %}
+{% block content %}
+<div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div><h2 class="page-title">Olá, {{ user.first_name|default:user.username }}!</h2><div class="text-secondary">{% now "l, d \d\e F" %}</div></div>
+  {% include "components/period_filter.html" %}
+</div>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn" href="{% url 'tasks:create' %}"><i class="ti ti-checkbox me-1"></i>Nova tarefa</a>
+  <a class="btn" href="{% url 'projects:create' %}"><i class="ti ti-folder me-1"></i>Novo projeto</a>
+  <a class="btn" href="{% url 'calendar:create' %}"><i class="ti ti-calendar-event me-1"></i>Novo evento</a>
+  <a class="btn" href="{% url 'notes:create' %}"><i class="ti ti-note me-1"></i>Nova anotação</a>
+</div>
+<div class="row row-cards mb-3">
+  <div class="col-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">Projetos ativos</div><div class="h1 mb-0">{{ m.projects_active }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">Projetos concluídos</div><div class="h1 mb-0">{{ m.projects_done }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">Caixa de entrada</div><div class="h1 mb-0"><a href="{% url 'tasks:list' %}?projeto=inbox">{{ inbox_count }}</a></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">Atrasadas</div><div class="h1 mb-0 {% if m.overdue %}text-danger{% endif %}">{{ m.overdue }}</div></div></div></div>
+</div>
+{% include "components/kpis.html" %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header"><h3 class="card-title">Calendário</h3></div><div class="card-body"><div id="calendar"></div></div></div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-6"><div class="card h-100"><div class="card-header"><h3 class="card-title">Hoje</h3></div><div class="list-group list-group-flush">{% for t in today_tasks %}{% include "tasks/_row.html" with t=t next=request.get_full_path %}{% empty %}<div class="list-group-item text-secondary">Nada para hoje 🎉</div>{% endfor %}</div></div></div>
+      <div class="col-md-6"><div class="card h-100"><div class="card-header"><h3 class="card-title text-danger">Atrasadas</h3></div><div class="list-group list-group-flush">{% for t in overdue_tasks %}{% include "tasks/_row.html" with t=t next=request.get_full_path %}{% empty %}<div class="list-group-item text-secondary">Nenhuma atrasada.</div>{% endfor %}</div></div></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6"><div class="card"><div class="card-header"><h3 class="card-title">Produtividade semanal</h3></div><div class="card-body" style="height:220px"><canvas id="chart-weekly"></canvas></div></div></div>
+      <div class="col-md-6"><div class="card"><div class="card-header"><h3 class="card-title">Tarefas abertas por categoria</h3></div><div class="card-body" style="height:220px"><canvas id="chart-area"></canvas></div></div></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header"><h3 class="card-title">Anotação rápida</h3></div><div class="card-body">
+      <form method="post" action="{% url 'notes:quick' %}">{% csrf_token %}<textarea class="form-control mb-2" name="body" rows="3" placeholder="Escreva algo…" required></textarea><button class="btn btn-primary btn-sm">Salvar</button></form></div></div>
+    <div class="card mb-3"><div class="card-header"><h3 class="card-title">Próximos compromissos</h3></div><div class="list-group list-group-flush">{% for e in events %}<a class="list-group-item" href="{{ e.get_absolute_url }}">{{ e.title }}<div class="text-secondary small">{{ e.start|date:"d/m H:i" }}</div></a>{% empty %}<div class="list-group-item text-secondary">Sem compromissos.</div>{% endfor %}</div></div>
+    <div class="card mb-3"><div class="card-header"><h3 class="card-title">Progresso dos projetos</h3></div><div class="card-body" style="height:{{ m.project_progress|length|add:2 }}0px;min-height:160px"><canvas id="chart-projects"></canvas></div></div>
+    <div class="card mb-3"><div class="card-header"><h3 class="card-title">Metas em andamento</h3></div><div class="list-group list-group-flush">{% for g in goals %}<a class="list-group-item" href="{{ g.get_absolute_url }}">{{ g.title }}{% progress_bar g.progress "green" %}</a>{% empty %}<div class="list-group-item text-secondary">Nenhuma meta.</div>{% endfor %}</div></div>
+    <div class="card"><div class="card-header"><h3 class="card-title">Atividades recentes</h3></div><div class="list-group list-group-flush">{% for a in activities %}<div class="list-group-item small">{{ a.description }}<div class="text-secondary">{{ a.created_at|date:"d/m H:i" }}</div></div>{% empty %}<div class="list-group-item text-secondary">Sem atividades.</div>{% endfor %}</div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% include "components/charts.js.html" %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  new FullCalendar.Calendar(document.getElementById('calendar'), {
+    locale: 'pt-br', initialView: 'dayGridMonth', height: 'auto',
+    headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek' },
+    buttonText: { today: 'Hoje', month: 'Mês', week: 'Semana' },
+    events: "{% url 'calendar:feed' %}"
+  }).render();
+});
+</script>
+{% endblock %}

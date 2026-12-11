@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}Tarefas{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center"><h2 class="page-title">Tarefas</h2>
+  <div class="d-flex gap-2">
+    <div class="btn-group"><a class="btn active" href="{% url 'tasks:list' %}">Lista</a><a class="btn" href="{% url 'tasks:kanban' %}">Kanban</a><a class="btn" href="{% url 'calendar:index' %}">Calendário</a></div>
+    <a class="btn btn-primary" href="{% url 'tasks:create' %}"><i class="ti ti-plus me-1"></i>Nova tarefa</a></div></div>
+{% include "tasks/_filters.html" %}
+<div class="d-flex gap-2 mb-2">
+  <a class="badge bg-blue-lt" href="?projeto=inbox"><i class="ti ti-inbox"></i> Caixa de entrada ({{ inbox_count }})</a>
+  <a class="badge bg-secondary-lt" href="?concluidas=1">Mostrar concluídas</a>
+</div>
+<div class="card"><div class="list-group list-group-flush">
+  {% for t in tasks %}{% include "tasks/_row.html" with t=t next=request.get_full_path %}{% empty %}<div class="list-group-item text-secondary text-center py-4">Nenhuma tarefa encontrada.</div>{% endfor %}
+</div></div>
+{% if is_paginated %}<div class="mt-3 d-flex gap-2">{% if page_obj.has_previous %}<a class="btn" href="?page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}{% if page_obj.has_next %}<a class="btn" href="?page={{ page_obj.next_page_number }}">Próxima</a>{% endif %}</div>{% endif %}
+{% endblock %}

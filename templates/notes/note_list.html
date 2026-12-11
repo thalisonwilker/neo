@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load neo %}{% block title %}Anotações{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center"><h2 class="page-title">Anotações</h2><a class="btn btn-primary" href="{% url 'notes:create' %}"><i class="ti ti-plus me-1"></i>Nova anotação</a></div>
+<form class="card card-body mb-3" method="get"><div class="row g-2">
+  <div class="col-md-6"><input class="form-control" name="q" placeholder="Pesquisar título, texto ou tag…" value="{{ request.GET.q }}"></div>
+  <div class="col-md-3"><label class="form-check mt-2"><input class="form-check-input" type="checkbox" name="favoritas" value="1" {% if request.GET.favoritas %}checked{% endif %}><span class="form-check-label">Somente favoritas</span></label></div>
+  <div class="col-md-3"><button class="btn w-100">Pesquisar</button></div></div></form>
+<div class="row g-3">
+{% for n in notes %}<div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body">
+  <div class="d-flex justify-content-between"><a class="h3" href="{{ n.get_absolute_url }}">{{ n.title }}</a>
+    <form method="post" action="{% url 'notes:favorite' n.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-icon btn-ghost-warning" aria-label="Favoritar"><i class="ti ti-star{% if n.favorite %}-filled text-warning{% endif %}"></i></button></form></div>
+  <div class="text-secondary small mb-2">{{ n.body|truncatechars:140 }}</div>
+  {% for t in n.tags.all %}<a class="badge bg-secondary-lt me-1" href="?tag={{ t.name|urlencode }}">{{ t.name }}</a>{% endfor %}
+</div></div></div>
+{% empty %}<div class="col-12"><div class="empty"><p class="empty-title">Nenhuma anotação</p></div></div>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block title %}Perfil{% endblock %}
+{% block content %}<div style="max-width:640px">{% url 'dashboard:home' as home %}{% include "components/form_card.html" with form=form title="Meu perfil" cancel=home %}</div>{% endblock %}

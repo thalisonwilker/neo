@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load neo %}{% block title %}{{ object.title }}{% endblock %}
+{% block content %}
+{% with task=object %}
+<div class="page-header d-flex justify-content-between align-items-start">
+  <div><h2 class="page-title">{{ task.title }}</h2>
+    <div class="text-secondary">
+      <span class="badge bg-{{ task.status|status_color }}-lt">{{ task.get_status_display }}</span>
+      <span class="badge bg-{{ task.priority|prio_color }}-lt">{{ task.get_priority_display }}</span>
+      {% if task.project %}<a href="{{ task.project.get_absolute_url }}"><i class="ti ti-folder"></i> {{ task.project.name }}</a>{% else %}<i class="ti ti-inbox"></i> Caixa de entrada{% endif %}
+      {% if task.parent %} · subtarefa de <a href="{{ task.parent.get_absolute_url }}">{{ task.parent.title }}</a>{% endif %}
+    </div></div>
+  <div class="d-flex gap-2">
+    <form method="post" action="{% url 'tasks:toggle_done' task.pk %}">{% csrf_token %}<button class="btn btn-success">{% if task.status == 'done' %}Reabrir{% else %}Concluir{% endif %}</button></form>
+    <a class="btn" href="{% url 'tasks:update' task.pk %}">Editar</a><a class="btn btn-outline-danger" href="{% url 'tasks:delete' task.pk %}">Excluir</a></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-body">{{ task.description|default:"Sem descrição."|linebreaks }}
+      <div class="text-secondary small">Prazo: {{ task.due_date|date:"d/m/Y"|default:"—" }}{% if task.recurrence != 'none' %} · Repete: {{ task.get_recurrence_display }} (a cada {{ task.recurrence_interval }}){% endif %}</div></div></div>
+    <div class="card mb-3"><div class="card-header"><h3 class="card-title">Subtarefas</h3>{% if not task.parent %}<div class="card-actions"><a href="{% url 'tasks:create' %}?pai={{ task.pk }}&next={{ request.path }}">Nova subtarefa</a></div>{% endif %}</div>
+      <div class="list-group list-group-flush">{% for t in subtasks %}{% include "tasks/_row.html" with t=t next=request.path %}{% empty %}<div class="list-group-item text-secondary">Nenhuma.</div>{% endfor %}</div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header"><h3 class="card-title">Checklist</h3></div><div class="card-body">{% include "tasks/_checklist.html" %}</div></div>
+    <div class="card"><div class="card-header"><h3 class="card-title">Anotações</h3><div class="card-actions"><a href="{% url 'notes:create' %}?tarefa={{ task.pk }}">Nova</a></div></div>
+      <div class="list-group list-group-flush">{% for n in notes %}<a class="list-group-item" href="{{ n.get_absolute_url }}">{{ n.title }}</a>{% empty %}<div class="list-group-item text-secondary">Nenhuma.</div>{% endfor %}</div></div>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

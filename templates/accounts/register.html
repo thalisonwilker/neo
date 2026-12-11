@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Cadastro{% endblock %}
+{% block auth %}<div class="container container-tight py-4">
+  <div class="card card-md"><div class="card-body">
+    <h2 class="h2 text-center mb-4">Criar conta</h2>
+    <form method="post" novalidate>{% csrf_token %}
+      {% for f in form %}<div class="mb-3"><label class="form-label">{{ f.label }}</label>{{ f }}
+        {% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        {% if f.help_text %}<div class="form-hint">{{ f.help_text|safe }}</div>{% endif %}</div>{% endfor %}
+      <button class="btn btn-primary w-100" type="submit">Criar conta</button>
+    </form>
+  </div></div>
+  <div class="text-center text-secondary mt-3">Já tem conta? <a href="{% url 'accounts:login' %}">Entrar</a></div>
+</div>{% endblock %}

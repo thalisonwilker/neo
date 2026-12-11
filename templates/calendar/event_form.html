@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block title %}Evento{% endblock %}
+{% block content %}<div style="max-width:720px">{% url 'calendar:index' as back %}{% include "components/form_card.html" with form=form title="Evento" cancel=back %}
+{% if object.pk %}<a class="btn btn-outline-danger mt-3" href="{% url 'calendar:delete' object.pk %}">Excluir evento</a>{% endif %}</div>{% endblock %}
