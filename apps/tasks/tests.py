@@ -280,3 +280,71 @@ class TaskFormWorkspaceContextTests(TestCase):
         r = self.client.get(reverse("tasks:create"))
         self.assertTemplateUsed(r, "layouts/global_workspace.html")
         self.assertContains(r, 'id="id_project"')
+
+
+class TaskBoardAndListTests(TestCase):
+    def setUp(self):
+        self.u = User.objects.create_user("u", "u@x.com", "Senha-forte-123")
+        self.o = User.objects.create_user("o", "o@x.com", "Senha-forte-123")
+        self.client.force_login(self.u)
+        t = ProjectType.objects.get(owner=self.u, name="Hobby")
+        self.ws = Project.objects.create(owner=self.u, name="WS", type=t)
+        self.today = timezone.localdate()
+
+    def mk(self, **kw):
+        return Task.objects.create(owner=self.u, **{"title": "T", **kw})
+
+    def test_list_columns_and_links(self):
+        t = self.mk(title="Listada", description="Detalhe longo", project=self.ws, start_date=self.today, due_date=self.today)
+        r = self.client.get(reverse("tasks:list"))
+        for h in ("ID", "Título", "Workspace", "Projeto", "Status", "Prioridade", "Início", "Prazo"):
+            self.assertContains(r, f">{h}</th>")
+        self.assertContains(r, t.code)
+        self.assertContains(r, "Detalhe longo")
+        self.assertContains(r, f'data-href="{t.get_absolute_url()}"')
+
+    def test_board_columns_follow_status_and_deadline(self):
+        todo = self.mk(title="Fazer")
+        doing = self.mk(title="Andando", status="doing")
+        late = self.mk(title="Velha", status="doing", due_date=self.today - timedelta(days=3))
+        done = self.mk(title="Pronta")
+        done.set_status("done")
+        old = self.mk(title="Antiga")
+        old.set_status("done")
+        Task.objects.filter(pk=old.pk).update(completed_at=timezone.now() - timedelta(days=30))
+        r = self.client.get(reverse("tasks:kanban"))
+        cols = {c["key"]: [t.title for t in c["tasks"]] for c in r.context["columns"]}
+        self.assertEqual([c["label"] for c in r.context["columns"]], ["A fazer", "Fazendo", "Em atraso", "Finalizadas"])
+        self.assertEqual(cols, {"todo": ["Fazer"], "doing": ["Andando"], "late": ["Velha"], "done": ["Pronta"]})
+        self.assertContains(r, f'data-href="{todo.get_absolute_url()}"')
+
+    def test_filters_apply_to_both_views(self):
+        self.mk(title="Zeta urgente", priority=4, project=self.ws)
+        self.mk(title="Beta calma", priority=1)
+        for name in ("tasks:list", "tasks:kanban"):
+            r = self.client.get(reverse(name), {"prioridade": "4", "projeto": self.ws.pk})
+            self.assertContains(r, "Zeta urgente")
+            self.assertNotContains(r, "Beta calma")
+        r = self.client.get(reverse("tasks:list"), {"q": "calma"})
+        self.assertContains(r, "Beta calma")
+        self.assertNotContains(r, "Zeta urgente")
+
+    def test_toggle_links_keep_filters_and_workspace_routes(self):
+        r = self.client.get(reverse("tasks:list"), {"prioridade": "3"})
+        self.assertEqual(r.context["urls"]["board"], reverse("tasks:kanban") + "?prioridade=3")
+        r = self.client.get(reverse("dashboard:project_kanban", args=[self.ws.pk]), {"prioridade": "3"})
+        self.assertEqual(r.context["urls"]["list"], reverse("dashboard:project_tasks", args=[self.ws.pk]) + "?prioridade=3")
+        self.assertEqual(r.context["view_mode"], "kanban")
+
+    def test_set_status_json_returns_destination_column(self):
+        t = self.mk(title="X")
+        h = {"HTTP_ACCEPT": "application/json"}
+        r = self.client.post(reverse("tasks:set_status", args=[t.pk]), {"status": "doing"}, **h)
+        self.assertEqual((r.json()["ok"], r.json()["column"]), (True, "doing"))
+        r = self.client.post(reverse("tasks:set_status", args=[t.pk]), {"status": "done"}, **h)
+        self.assertEqual(r.json()["column"], "done")
+        late = self.mk(title="Atrasada", due_date=self.today - timedelta(days=1))
+        r = self.client.post(reverse("tasks:set_status", args=[late.pk]), {"status": "doing"}, **h)
+        self.assertEqual((r.json()["column"], r.json()["late"]), ("late", True))
+        other = Task.objects.create(owner=self.o, title="Alheia")
+        self.assertEqual(self.client.post(reverse("tasks:set_status", args=[other.pk]), {"status": "done"}, **h).status_code, 404)

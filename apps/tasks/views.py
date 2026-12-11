@@ -3,9 +3,9 @@ from datetime import timedelta
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Prefetch, Q
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views import View
 from django.views.decorators.http import require_POST
@@ -20,6 +20,15 @@ from .forms import ChecklistForm, TaskForm
 from .models import ChecklistItem, Task, TaskComment, TaskDependency
 
 
+BOARD_COLUMNS = [
+    {"key": "todo", "label": "A fazer", "icon": "circle-dashed", "drop": "todo"},
+    {"key": "doing", "label": "Fazendo", "icon": "player-play", "drop": "doing"},
+    {"key": "late", "label": "Em atraso", "icon": "clock-exclamation", "drop": None},  # derivada do prazo
+    {"key": "done", "label": "Finalizadas", "icon": "circle-check", "drop": "done"},
+]
+DONE_WINDOW_DAYS = 14
+
+
 def filter_tasks(request, qs):
     g = request.GET
     today = timezone.localdate()
@@ -27,6 +36,8 @@ def filter_tasks(request, qs):
         qs = qs.filter(project__isnull=True, parent__isnull=True)
     elif g.get("projeto", "").isdigit():
         qs = qs.filter(project_id=g["projeto"])
+    if g.get("wp", "").isdigit():
+        qs = qs.filter(work_project_id=g["wp"])
     if g.get("tipo", "").isdigit():
         qs = qs.filter(project__type_id=g["tipo"])
     if g.get("prioridade", "").isdigit():
@@ -48,49 +59,90 @@ def filter_tasks(request, qs):
 
 
 def filter_context(request):
+    from apps.workprojects.models import WorkProject
+    wps = WorkProject.objects.filter(owner=request.user, archived=False).select_related("workspace")
+    if request.GET.get("projeto", "").isdigit():
+        wps = wps.filter(workspace_id=request.GET["projeto"])
     return {
         "projects": Project.objects.for_user(request.user).exclude(status="archived"),
         "types": ProjectType.objects.for_user(request.user),
+        "work_projects": wps,
         "statuses": Task.Status.choices,
         "priorities": Task.PRIORITIES,
     }
 
 
 class TaskList(OwnedQuerysetMixin, ListView):
+    """Tarefas em lista (tabela) ou quadro Kanban, com os mesmos filtros."""
     model = Task
     template_name = "tasks/task_list.html"
     context_object_name = "tasks"
     paginate_by = 50
+    default_view = "lista"
+
+    @property
+    def view_mode(self):
+        v = self.request.GET.get("vista") or self.default_view
+        return v if v in ("lista", "kanban") else "lista"
+
+    def get_paginate_by(self, queryset):
+        return None if self.view_mode == "kanban" else self.paginate_by
 
     def get_queryset(self):
-        qs = super().get_queryset().select_related("project", "project__type")
+        qs = super().get_queryset().select_related("project", "project__type", "work_project")
         qs = qs.filter(parent__isnull=True).annotate(
             sub_total=Count("subtasks", distinct=True),
             sub_done=Count("subtasks", filter=Q(subtasks__status="done"), distinct=True),
         ).prefetch_related(Prefetch("subtasks", queryset=Task.objects.order_by("status", "due_date", "id")))
-        if "status" not in self.request.GET and self.request.GET.get("concluidas") != "1":
+        g = self.request.GET
+        if self.view_mode == "kanban":
+            if not g.get("status"):
+                cutoff = timezone.now() - timedelta(days=DONE_WINDOW_DAYS)
+                qs = qs.exclude(status="canceled").exclude(Q(status="done") & Q(completed_at__lt=cutoff))
+        elif not g.get("status") and g.get("concluidas") != "1":
             qs = qs.exclude(status__in=("done", "canceled"))
+        elif g.get("status") == "all":
+            pass
         return filter_tasks(self.request, qs)
+
+    def _urls(self):
+        """Links Lista/Kanban preservando os filtros (no workspace usam as rotas do workspace)."""
+        rm = self.request.resolver_match
+        params = self.request.GET.copy()
+        for k in ("page", "vista"):
+            params.pop(k, None)
+        if rm and rm.url_name in ("project_tasks", "project_kanban"):
+            pk = rm.kwargs["pk"]
+            params.pop("projeto", None)
+            base_list, base_board = reverse("dashboard:project_tasks", args=[pk]), reverse("dashboard:project_kanban", args=[pk])
+        else:
+            base_list, base_board = reverse("tasks:list"), reverse("tasks:kanban")
+        qs = params.urlencode()
+        sep = "?" if qs else ""
+        return {"list": base_list + sep + qs, "board": base_board + sep + qs, "clear": base_board if self.view_mode == "kanban" else base_list,
+                "query": qs, "filtered": bool(params)}
 
     def get_context_data(self, **kw):
         ctx = super().get_context_data(**kw)
         ctx.update(filter_context(self.request))
         ctx["inbox_count"] = Task.objects.for_user(self.request.user).filter(
             project__isnull=True, parent__isnull=True).exclude(status__in=("done", "canceled")).count()
+        ctx["view_mode"] = self.view_mode
+        ctx["urls"] = self._urls()
+        if self.view_mode == "kanban":
+            cols = [{**c, "tasks": []} for c in BOARD_COLUMNS]
+            by_key = {c["key"]: c for c in cols}
+            for t in ctx["object_list"]:
+                key = t.board_column
+                if key:
+                    by_key[key]["tasks"].append(t)
+            ctx["columns"] = cols
         return ctx
 
 
 def kanban(request):
-    qs = filter_tasks(request, Task.objects.for_user(request.user).filter(parent__isnull=True)
-                      .select_related("project", "project__type"))
-    done_cutoff = timezone.now() - timedelta(days=14)
-    columns = []
-    for value, label in Task.Status.choices:
-        items = qs.filter(status=value)
-        if value == "done":
-            items = items.filter(completed_at__gte=done_cutoff)
-        columns.append({"value": value, "label": label, "tasks": items})
-    return render(request, "tasks/kanban.html", {"columns": columns, **filter_context(request)})
+    """Mesma tela de tarefas, aberta no quadro."""
+    return TaskList.as_view(default_view="kanban")(request)
 
 
 def _task_crumbs(ws, last):
@@ -233,8 +285,15 @@ def set_status(request, pk):
     status = request.POST.get("status")
     if status not in Task.Status.values:
         return HttpResponse(status=400)
-    if not _dependency_guard(request, task, status):
+    blocked = _dependency_guard(request, task, status)
+    if not blocked:
         _record_status(request, task, status)
+    if "application/json" in request.headers.get("Accept", ""):  # quadro Kanban: move o card sem recarregar
+        task.refresh_from_db()
+        list(messages.get_messages(request))  # a mensagem do guard é devolvida no JSON, não na próxima página
+        return JsonResponse({"ok": not blocked, "column": task.board_column, "status": task.status,
+                             "status_label": task.get_status_display(), "late": task.board_column == "late",
+                             "message": "Conclua as dependências pendentes antes de finalizar esta tarefa." if blocked else ""})
     if request.headers.get("HX-Request"):
         resp = HttpResponse(status=204)
         resp["HX-Refresh"] = "true"

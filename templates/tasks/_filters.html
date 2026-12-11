@@ -1,11 +1,16 @@
-<form class="card card-body mb-3" method="get"><div class="row g-2">
-  <div class="col-md-2"><input class="form-control" name="q" placeholder="Buscar…" value="{{ request.GET.q }}"></div>
-  <div class="col-md-2"><select class="form-select" name="projeto"><option value="">Todos os workspaces</option><option value="inbox" {% if request.GET.projeto == 'inbox' %}selected{% endif %}>Caixa de entrada</option>{% for p in projects %}<option value="{{ p.pk }}" {% if request.GET.projeto == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
-  <div class="col-md-2"><select class="form-select" name="tipo"><option value="">Todos os tipos</option>{% for t in types %}<option value="{{ t.pk }}" {% if request.GET.tipo == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></div>
-  <div class="col-md-2"><select class="form-select" name="prioridade"><option value="">Prioridade</option>{% for v,l in priorities %}<option value="{{ v }}" {% if request.GET.prioridade == v|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
-  <div class="col-md-1"><select class="form-select" name="status"><option value="">Status</option>{% for v,l in statuses %}<option value="{{ v }}" {% if request.GET.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
-  <div class="col-md-2"><select class="form-select" name="prazo"><option value="">Qualquer prazo</option>
+{% comment %}Filtros compartilhados por Lista e Kanban. Envia o formulário ao mudar qualquer campo.{% endcomment %}
+<form class="neo-filters" method="get" role="search" aria-label="Filtrar tarefas" data-autosubmit>
+  <label class="neo-filter neo-filter-search"><i class="ti ti-search" aria-hidden="true"></i>
+    <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Buscar por título ou descrição" aria-label="Buscar tarefas"></label>
+  {% if not ws_project %}
+  <select name="projeto" class="neo-filter" aria-label="Workspace"><option value="">Todos os workspaces</option><option value="inbox" {% if request.GET.projeto == 'inbox' %}selected{% endif %}>Caixa de entrada</option>{% for p in projects %}<option value="{{ p.pk }}" {% if request.GET.projeto == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
+  {% endif %}
+  {% if work_projects %}<select name="wp" class="neo-filter" aria-label="Projeto"><option value="">Todos os projetos</option>{% for w in work_projects %}<option value="{{ w.pk }}" {% if request.GET.wp == w.pk|stringformat:"s" %}selected{% endif %}>{{ w.name }}{% if not ws_project %} · {{ w.workspace.name }}{% endif %}</option>{% endfor %}</select>{% endif %}
+  <select name="status" class="neo-filter" aria-label="Status"><option value="">{% if view_mode == 'kanban' %}Todos os status{% else %}Em aberto{% endif %}</option>{% if view_mode != 'kanban' %}<option value="all" {% if request.GET.status == 'all' %}selected{% endif %}>Todas (inclui concluídas)</option>{% endif %}{% for v,l in statuses %}<option value="{{ v }}" {% if request.GET.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="prioridade" class="neo-filter" aria-label="Prioridade"><option value="">Qualquer prioridade</option>{% for v,l in priorities %}<option value="{{ v }}" {% if request.GET.prioridade == v|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="prazo" class="neo-filter" aria-label="Prazo"><option value="">Qualquer prazo</option>
     <option value="hoje" {% if request.GET.prazo == 'hoje' %}selected{% endif %}>Hoje</option><option value="semana" {% if request.GET.prazo == 'semana' %}selected{% endif %}>Próximos 7 dias</option>
-    <option value="atrasadas" {% if request.GET.prazo == 'atrasadas' %}selected{% endif %}>Atrasadas</option><option value="sem" {% if request.GET.prazo == 'sem' %}selected{% endif %}>Sem prazo</option></select></div>
-  <div class="col-md-1"><button class="btn w-100">Filtrar</button></div>
-</div></form>
+    <option value="atrasadas" {% if request.GET.prazo == 'atrasadas' %}selected{% endif %}>Em atraso</option><option value="sem" {% if request.GET.prazo == 'sem' %}selected{% endif %}>Sem prazo</option></select>
+  <button class="btn visually-hidden" type="submit">Filtrar</button>
+  {% if urls.filtered %}<a class="neo-filter-clear" href="{{ urls.clear }}"><i class="ti ti-x" aria-hidden="true"></i>Limpar</a>{% endif %}
+</form>

@@ -135,6 +135,21 @@ class Task(OwnedModel):
         return self.project_id is None and self.parent_id is None
 
     @property
+    def code(self):
+        return f"T-{self.pk}"
+
+    @property
+    def board_column(self):
+        """Coluna do quadro: 'todo' (A fazer), 'doing' (Fazendo), 'late' (Em atraso, derivada do prazo) ou 'done'."""
+        if self.status == self.Status.DONE:
+            return "done"
+        if self.status == self.Status.CANCELED:
+            return None
+        if self.due_date and self.due_date < timezone.localdate():
+            return "late"
+        return "doing" if self.status == self.Status.DOING else "todo"
+
+    @property
     def is_overdue(self):
         return bool(self.due_date and self.status != self.Status.DONE and self.due_date < timezone.localdate())
 

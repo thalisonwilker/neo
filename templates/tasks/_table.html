@@ -1,0 +1,30 @@
+{% load neo %}
+<div class="neo-card neo-table-wrap">
+<table class="neo-table neo-task-table">
+  <thead><tr><th scope="col">ID</th><th scope="col">Título</th>{% if not ws_project %}<th scope="col">Workspace</th>{% endif %}<th scope="col">Projeto</th><th scope="col">Status</th><th scope="col">Prioridade</th><th scope="col">Início</th><th scope="col">Prazo</th></tr></thead>
+  <tbody>
+  {% for t in tasks %}
+    <tr class="neo-row-link {% if t.status == 'done' %}is-done{% endif %}" data-href="{{ t.get_absolute_url }}">
+      <td class="neo-mono">{{ t.code }}</td>
+      <td class="neo-task-cell"><a class="neo-task-title" href="{{ t.get_absolute_url }}">{{ t.title }}</a>
+        {% if t.description %}<span class="neo-task-desc">{{ t.description|striptags|truncatechars:90 }}</span>{% endif %}
+        {% if t.sub_total %}<span class="neo-sub-count" title="Subtarefas concluídas"><i class="ti ti-subtask" aria-hidden="true"></i> {{ t.sub_done }}/{{ t.sub_total }} subtarefas</span>{% endif %}
+        {% if t.recurrence != 'none' %}<span class="neo-sub-count"><i class="ti ti-repeat" aria-hidden="true"></i> {{ t.get_recurrence_display }}</span>{% endif %}
+        {% if t.sub_total %}<ul class="neo-subtasks">{% for st in t.subtasks.all|slice:":3" %}<li class="{% if st.status == 'done' %}is-done{% endif %}"><i class="ti ti-{% if st.status == 'done' %}circle-check{% else %}circle{% endif %}" aria-hidden="true"></i><a href="{{ st.get_absolute_url }}">{{ st.title }}</a></li>{% endfor %}{% if t.sub_total > 3 %}<li class="neo-text-muted">+{{ t.sub_total|add:"-3" }} mais</li>{% endif %}</ul>{% endif %}</td>
+      {% if not ws_project %}<td>{% if t.project %}{{ t.project.name }}{% else %}<span class="neo-text-muted"><i class="ti ti-inbox" aria-hidden="true"></i> Caixa de entrada</span>{% endif %}</td>{% endif %}
+      <td>{% if t.work_project %}{{ t.work_project.name }}{% else %}<span class="neo-text-muted">—</span>{% endif %}</td>
+      <td><span class="badge bg-{{ t.status|status_color }}-lt">{{ t.get_status_display }}</span></td>
+      <td><span class="neo-pdot neo-pdot-{{ t.priority }}"><i aria-hidden="true"></i>{{ t.get_priority_display }}</span></td>
+      <td class="neo-nowrap">{% if t.start_date %}{{ t.start_date|date:"d/m/Y" }}{% else %}<span class="neo-text-muted">—</span>{% endif %}</td>
+      <td class="neo-nowrap">{% if t.due_date %}<span class="{% if t.is_overdue %}neo-text-danger{% endif %}">{{ t.due_date|date:"d/m/Y" }}</span>{% else %}<span class="neo-text-muted">—</span>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8" class="neo-empty-cell">Nenhuma tarefa encontrada para estes filtros.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% if is_paginated %}<nav class="neo-pager" aria-label="Paginação">
+  {% if page_obj.has_previous %}<a class="btn" href="?{% if urls.query %}{{ urls.query }}&{% endif %}page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
+  <span class="neo-text-muted">Página {{ page_obj.number }} de {{ paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="btn" href="?{% if urls.query %}{{ urls.query }}&{% endif %}page={{ page_obj.next_page_number }}">Próxima</a>{% endif %}
+</nav>{% endif %}

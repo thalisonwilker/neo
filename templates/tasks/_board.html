@@ -1,0 +1,27 @@
+{% load neo %}
+<div class="neo-board" id="task-board" data-csrf="{{ csrf_token }}" aria-label="Quadro Kanban de tarefas">
+{% for col in columns %}
+  <section class="neo-board-col neo-board-{{ col.key }}" aria-labelledby="col-{{ col.key }}">
+    <header class="neo-board-head"><h2 id="col-{{ col.key }}"><i class="ti ti-{{ col.icon }}" aria-hidden="true"></i>{{ col.label }}</h2><span class="neo-board-count" data-count>{{ col.tasks|length }}</span></header>
+    <div class="neo-board-body" data-column="{{ col.key }}" {% if col.drop %}data-drop="{{ col.drop }}"{% else %}data-readonly="1"{% endif %}>
+      {% for t in col.tasks %}
+      <article class="neo-board-card" draggable="true" data-id="{{ t.pk }}" data-url="{% url 'tasks:set_status' t.pk %}" data-href="{{ t.get_absolute_url }}">
+        <div class="neo-board-card-top"><span class="neo-mono neo-text-muted">{{ t.code }}</span><span class="neo-pdot neo-pdot-{{ t.priority }}"><i aria-hidden="true"></i>{{ t.get_priority_display }}</span></div>
+        <a class="neo-task-title" href="{{ t.get_absolute_url }}">{{ t.title }}</a>
+        {% if t.description %}<p class="neo-task-desc">{{ t.description|striptags|truncatechars:80 }}</p>{% endif %}
+        <div class="neo-board-card-meta">
+          <span class="neo-text-muted">{% if t.work_project %}<i class="ti ti-folders" aria-hidden="true"></i> {{ t.work_project.name }}{% elif t.project %}<i class="ti ti-briefcase" aria-hidden="true"></i> {{ t.project.name }}{% else %}<i class="ti ti-inbox" aria-hidden="true"></i> Caixa de entrada{% endif %}</span>
+          {% if t.due_date %}<span class="{% if t.is_overdue %}neo-text-danger{% else %}neo-text-muted{% endif %}"><i class="ti ti-calendar" aria-hidden="true"></i> {{ t.due_date|date:"d/m" }}</span>{% endif %}
+          {% if t.sub_total %}<span class="neo-text-muted"><i class="ti ti-subtask" aria-hidden="true"></i> {{ t.sub_done }}/{{ t.sub_total }}</span>{% endif %}
+          {% if t.status == 'blocked' %}<span class="badge bg-red-lt">Bloqueada</span>{% endif %}
+        </div>
+        <label class="neo-board-move"><span class="visually-hidden">Mover tarefa</span>
+          <select aria-label="Mover “{{ t.title }}”"><option value="todo" {% if t.board_column == 'todo' %}selected{% endif %}>A fazer</option><option value="doing" {% if t.board_column == 'doing' %}selected{% endif %}>Fazendo</option><option value="done" {% if t.board_column == 'done' %}selected{% endif %}>Finalizadas</option>{% if t.board_column == 'late' %}<option value="" selected disabled>Em atraso</option>{% endif %}</select></label>
+      </article>
+      {% endfor %}
+      <p class="neo-board-empty" {% if col.tasks %}hidden{% endif %}>{% if col.key == 'late' %}Nada em atraso 🎉{% else %}Nenhuma tarefa{% endif %}</p>
+    </div>
+    {% if col.key == 'late' %}<p class="neo-board-hint">Calculado pelo prazo. Ajuste o prazo ou finalize a tarefa para sair daqui.</p>{% elif col.key == 'done' %}<p class="neo-board-hint">Últimos 14 dias.</p>{% endif %}
+  </section>
+{% endfor %}
+</div>

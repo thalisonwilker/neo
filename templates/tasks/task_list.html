@@ -1,16 +1,19 @@
-{% extends "base.html" %}{% block title %}Tarefas{% endblock %}
+{% extends "base.html" %}{% block title %}{% if view_mode == 'kanban' %}Kanban{% else %}Tarefas{% endif %}{% endblock %}
 {% block content %}
-<div class="neo-page-header"><h1 class="neo-page-title">Tarefas</h1>
-  <div class="d-flex gap-2">
-    {% if not ws_project %}<div class="btn-group"><a class="btn active" href="{% url 'tasks:list' %}">Lista</a><a class="btn" href="{% url 'tasks:kanban' %}">Kanban</a><a class="btn" href="{% url 'calendar:index' %}">Calendário</a></div>{% endif %}
-    <a class="btn btn-primary" href="{% url 'tasks:create' %}{% if ws_project %}?projeto={{ ws_project.pk }}{% endif %}"><i class="ti ti-plus me-1"></i>Nova tarefa</a></div></div>
-{% include "tasks/_filters.html" %}
-<div class="d-flex gap-2 mb-2">
-  <a class="badge bg-blue-lt" href="?projeto=inbox"><i class="ti ti-inbox"></i> Caixa de entrada ({{ inbox_count }})</a>
-  <a class="badge bg-secondary-lt" href="?concluidas=1">Mostrar concluídas</a>
+<div class="neo-stack">
+  <header class="neo-page-header">
+    <div class="neo-page-header-main"><span class="neo-page-icon" aria-hidden="true"><i class="ti ti-{% if view_mode == 'kanban' %}layout-kanban{% else %}list-check{% endif %}"></i></span>
+      <div><h1 class="neo-page-title">Tarefas</h1><p class="neo-page-desc">{% if ws_project %}{{ ws_project.name }}{% else %}Todas as suas tarefas{% endif %}{% if view_mode == 'lista' and is_paginated %} · {{ paginator.count }} no total{% endif %}</p></div></div>
+    <div class="neo-page-actions">
+      <div class="neo-seg" role="group" aria-label="Visualização">
+        <a href="{{ urls.list }}" class="{% if view_mode == 'lista' %}active{% endif %}" {% if view_mode == 'lista' %}aria-current="page"{% endif %}><i class="ti ti-list" aria-hidden="true"></i> Lista</a>
+        <a href="{{ urls.board }}" class="{% if view_mode == 'kanban' %}active{% endif %}" {% if view_mode == 'kanban' %}aria-current="page"{% endif %}><i class="ti ti-layout-kanban" aria-hidden="true"></i> Kanban</a>
+      </div>
+      <a class="btn btn-primary" href="{% url 'tasks:create' %}{% if ws_project %}?projeto={{ ws_project.pk }}{% endif %}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Nova tarefa</a>
+    </div>
+  </header>
+  {% include "tasks/_filters.html" %}
+  {% if view_mode == 'kanban' %}{% include "tasks/_board.html" %}{% else %}{% include "tasks/_table.html" %}{% endif %}
 </div>
-<div class="card"><div class="list-group list-group-flush">
-  {% for t in tasks %}{% include "tasks/_row.html" with t=t next=request.get_full_path %}{% empty %}<div class="list-group-item text-secondary text-center py-4">Nenhuma tarefa encontrada.</div>{% endfor %}
-</div></div>
-{% if is_paginated %}<div class="mt-3 d-flex gap-2">{% if page_obj.has_previous %}<a class="btn" href="?page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}{% if page_obj.has_next %}<a class="btn" href="?page={{ page_obj.next_page_number }}">Próxima</a>{% endif %}</div>{% endif %}
 {% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'neo/js/components/task-board.js' %}"></script>{% endblock %}

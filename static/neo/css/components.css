@@ -354,3 +354,51 @@ button.neo-twisty[aria-expanded="false"] i, .collapsed.neo-twisty i { transform:
 .neo-modal-body { padding: var(--neo-space-2) 0 var(--neo-space-4); }
 .neo-modal-foot { display: flex; gap: var(--neo-space-2); justify-content: flex-end; padding-top: var(--neo-space-4); border-top: 1px solid var(--neo-border); }
 .neo-ev-finance.is-in { --ev: var(--neo-success); --ev-rgb: var(--neo-success-rgb); } .neo-ev-finance.is-out { --ev: var(--neo-danger); --ev-rgb: var(--neo-danger-rgb); }
+
+/* ---------- Tarefas: filtros, tabela e quadro ---------- */
+.neo-seg a { display: inline-flex; align-items: center; gap: var(--neo-space-2); padding: var(--neo-space-2) var(--neo-space-4); border-radius: var(--neo-radius-sm); color: var(--neo-muted); font-weight: var(--neo-fw-medium); text-decoration: none; }
+.neo-seg a:hover { color: var(--neo-text); } .neo-seg a.active { background: var(--neo-primary); color: var(--neo-on-primary); }
+.neo-filters { display: flex; flex-wrap: wrap; gap: var(--neo-space-2); align-items: center; }
+.neo-filter { background: var(--neo-card); color: var(--neo-text); border: 1px solid var(--neo-border); border-radius: var(--neo-radius); padding: var(--neo-space-2) var(--neo-space-3); min-height: 38px; font-size: var(--neo-fs-sm); max-width: 100%; }
+.neo-filter:focus-within, .neo-filter:focus { border-color: var(--neo-primary); outline: none; box-shadow: 0 0 0 3px rgba(var(--neo-primary-rgb), .25); }
+.neo-filter-search { display: flex; align-items: center; gap: var(--neo-space-2); flex: 1 1 240px; min-width: 200px; color: var(--neo-muted); }
+.neo-filter-search input { border: 0; background: transparent; color: var(--neo-text); width: 100%; outline: none; }
+.neo-filter-clear { display: inline-flex; align-items: center; gap: var(--neo-space-1); color: var(--neo-muted); font-size: var(--neo-fs-sm); padding: var(--neo-space-2); }
+.neo-table-wrap { overflow-x: auto; padding: 0; }
+.neo-task-table { width: 100%; border-collapse: collapse; }
+.neo-task-table th { text-align: left; font-size: var(--neo-fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--neo-muted); font-weight: var(--neo-fw-semibold); padding: var(--neo-space-3) var(--neo-space-4); border-bottom: 1px solid var(--neo-border); white-space: nowrap; }
+.neo-task-table td { padding: var(--neo-space-3) var(--neo-space-4); border-bottom: 1px solid var(--neo-border); vertical-align: middle; }
+.neo-task-table tbody tr:last-child td { border-bottom: 0; }
+.neo-row-link { cursor: pointer; } .neo-row-link:hover { background: var(--neo-hover); }
+.neo-row-link.is-done .neo-task-title { text-decoration: line-through; color: var(--neo-muted); }
+.neo-task-cell { max-width: 460px; }
+.neo-task-title { color: var(--neo-text); font-weight: var(--neo-fw-medium); text-decoration: none; display: block; }
+.neo-task-title:hover { color: var(--neo-primary); }
+.neo-task-desc { display: block; color: var(--neo-muted); font-size: var(--neo-fs-sm); margin: var(--neo-space-1) 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.neo-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--neo-fs-sm); white-space: nowrap; }
+.neo-nowrap { white-space: nowrap; }
+.neo-empty-cell { text-align: center; color: var(--neo-muted); padding: var(--neo-space-8) var(--neo-space-4) !important; }
+.neo-pager { display: flex; gap: var(--neo-space-3); align-items: center; justify-content: center; }
+.neo-pdot { display: inline-flex; align-items: center; gap: var(--neo-space-2); white-space: nowrap; }
+.neo-pdot i { width: 9px; height: 9px; border-radius: 50%; background: var(--neo-muted); display: inline-block; }
+.neo-pdot-2 i { background: var(--neo-info); } .neo-pdot-3 i { background: var(--neo-warning); } .neo-pdot-4 i { background: var(--neo-danger); }
+.neo-board { display: grid; grid-template-columns: repeat(4, minmax(240px, 1fr)); gap: var(--neo-space-4); overflow-x: auto; align-items: start; padding-bottom: var(--neo-space-2); }
+.neo-board-col { background: var(--neo-card-2); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-lg); padding: var(--neo-space-3); display: flex; flex-direction: column; gap: var(--neo-space-3); min-width: 0; }
+.neo-board-head { display: flex; justify-content: space-between; align-items: center; padding: var(--neo-space-1) var(--neo-space-2); }
+.neo-board-head h2 { font-size: var(--neo-fs-md, 1rem); margin: 0; display: flex; align-items: center; gap: var(--neo-space-2); }
+.neo-board-late .neo-board-head h2 { color: var(--neo-danger); }
+.neo-board-done .neo-board-head h2 { color: var(--neo-success); }
+.neo-board-count { background: var(--neo-card); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-pill); padding: 0 var(--neo-space-3); font-size: var(--neo-fs-sm); color: var(--neo-muted); }
+.neo-board-body { display: flex; flex-direction: column; gap: var(--neo-space-2); min-height: 120px; border-radius: var(--neo-radius); transition: background .15s; }
+.neo-board-body.drag-over { background: rgba(var(--neo-primary-rgb), .1); outline: 2px dashed var(--neo-primary); outline-offset: -2px; }
+.neo-board-card { background: var(--neo-card); border: 1px solid var(--neo-border); border-radius: var(--neo-radius); padding: var(--neo-space-3); display: flex; flex-direction: column; gap: var(--neo-space-2); cursor: pointer; }
+.neo-board-card[draggable=true] { cursor: grab; } .neo-board-card:hover { border-color: var(--neo-primary); }
+.neo-board-card.is-dragging { opacity: .45; } .neo-board-card.is-saving { opacity: .6; pointer-events: none; }
+.neo-board-card-top, .neo-board-card-meta { display: flex; justify-content: space-between; align-items: center; gap: var(--neo-space-2); flex-wrap: wrap; font-size: var(--neo-fs-sm); }
+.neo-board-card-meta { justify-content: flex-start; gap: var(--neo-space-3); }
+.neo-board-card .neo-task-desc { white-space: normal; margin: 0; }
+.neo-board-move select { background: var(--neo-card-2); color: var(--neo-text); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-sm); padding: var(--neo-space-1) var(--neo-space-2); font-size: var(--neo-fs-sm); width: 100%; }
+@media (hover: hover) and (pointer: fine) { .neo-board-move { display: none; } .neo-board-card:focus-within .neo-board-move { display: block; } }
+.neo-board-empty, .neo-board-hint { text-align: center; color: var(--neo-muted); font-size: var(--neo-fs-sm); margin: 0; padding: var(--neo-space-3); }
+.neo-board-hint { padding: 0 var(--neo-space-2) var(--neo-space-1); }
+@media (max-width: 991.98px) { .neo-board { grid-template-columns: repeat(4, 280px); } }
