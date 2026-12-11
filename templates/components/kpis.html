@@ -1,0 +1,6 @@
+<div class="row row-cards mb-3">
+  <div class="col-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">Concluídas no período</div><div class="h1 mb-0">{{ m.completed }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">Taxa de conclusão</div><div class="h1 mb-0">{{ m.completion_rate }}%</div><div class="text-secondary small">{{ m.due_done }} de {{ m.due_total }} com prazo no período</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">Atrasadas</div><div class="h1 mb-0 {% if m.overdue %}text-danger{% endif %}">{{ m.overdue }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">Cumprimento de prazos</div><div class="h1 mb-0">{{ m.on_time_rate }}%</div></div></div></div>
+</div>

@@ -1,0 +1,13 @@
+html.sidebar-collapsed .navbar-vertical { width: 4.5rem; }
+html.sidebar-collapsed .navbar-vertical .nav-label { display: none; }
+html.sidebar-collapsed .page-wrapper { margin-left: 4.5rem; }
+html.sidebar-collapsed .navbar-vertical .navbar-brand { justify-content: center; }
+@media (max-width: 991.98px) {
+  html.sidebar-collapsed .navbar-vertical { width: auto; }
+  html.sidebar-collapsed .navbar-vertical .nav-label { display: inline; }
+  html.sidebar-collapsed .page-wrapper { margin-left: 0; }
+}
+.kanban-col { min-height: 200px; }
+.kanban-card { cursor: grab; }
+.kanban-col.drag-over { background: var(--tblr-bg-surface-secondary); }
+.task-done .task-title { text-decoration: line-through; opacity: .6; }

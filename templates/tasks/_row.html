@@ -1,0 +1,17 @@
+{% load neo %}
+<div class="list-group-item d-flex align-items-center gap-3 {% if t.status == 'done' %}task-done{% endif %}">
+  <form method="post" action="{% url 'tasks:toggle_done' t.pk %}" hx-post="{% url 'tasks:toggle_done' t.pk %}" hx-swap="none">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <input type="checkbox" class="form-check-input m-0" {% if t.status == 'done' %}checked{% endif %} onchange="this.form.requestSubmit()" aria-label="Concluir tarefa">
+  </form>
+  <div class="flex-fill">
+    <a class="task-title" href="{{ t.get_absolute_url }}">{{ t.title }}</a>
+    <div class="text-secondary small">
+      {% if t.project %}<i class="ti ti-folder"></i> {{ t.project.name }}{% else %}<i class="ti ti-inbox"></i> Caixa de entrada{% endif %}
+      {% if t.recurrence != 'none' %} · <i class="ti ti-repeat"></i> {{ t.get_recurrence_display }}{% endif %}
+    </div>
+  </div>
+  <span class="badge bg-{{ t.status|status_color }}-lt">{{ t.get_status_display }}</span>
+  <span class="badge bg-{{ t.priority|prio_color }}-lt">{{ t.get_priority_display }}</span>
+  {% if t.due_date %}<span class="small {% if t.is_overdue %}text-danger fw-bold{% else %}text-secondary{% endif %}">{{ t.due_date|date:"d/m" }}</span>{% endif %}
+</div>

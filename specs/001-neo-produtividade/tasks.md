@@ -1,0 +1,14 @@
+# Tarefas
+- [x] T01 Fundação: projeto Django, settings por env, Dockerfile, docker-compose, .env.example
+- [x] T02 core: OwnedModel, Tag, Activity, mixins, template base Tabler, tema, sidebar, componentes
+- [x] T03 accounts: cadastro/login/logout/perfil + tipos padrão + testes
+- [x] T04 projects: ProjectType CRUD/arquivar + testes
+- [x] T05 projects: Project CRUD/detalhe/progresso/histórico + testes
+- [x] T06 tasks: Task CRUD, subtarefas, checklist, recorrência, inbox, lista/Kanban, filtros + testes
+- [x] T07 dashboard: Home com filtros e gráficos + testes
+- [x] T08 calendar_app: Event + FullCalendar + testes
+- [x] T09 notes: Markdown, tags, favoritos, busca + testes
+- [x] T10 goals + testes
+- [x] T11 analytics + testes
+- [x] T12 busca global
+- [x] T13 README e verificação final (analyze)

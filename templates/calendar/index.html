@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}Calendário{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center"><h2 class="page-title">Calendário</h2>
+  <a class="btn btn-primary" href="{% url 'calendar:create' %}"><i class="ti ti-plus me-1"></i>Novo evento</a></div>
+<div class="card"><div class="card-body"><div id="calendar"></div></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var cal = new FullCalendar.Calendar(document.getElementById('calendar'), {
+    locale: 'pt-br', initialView: 'dayGridMonth', height: 'auto', navLinks: true, nowIndicator: true,
+    headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth' },
+    buttonText: { today: 'Hoje', month: 'Mês', week: 'Semana', day: 'Dia', list: 'Agenda' },
+    events: "{% url 'calendar:feed' %}",
+    dateClick: function (i) { location.href = "{% url 'calendar:create' %}?data=" + i.dateStr.substring(0, 10); }
+  });
+  cal.render();
+});
+</script>
+{% endblock %}

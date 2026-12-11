@@ -1,0 +1,80 @@
+from datetime import datetime, timedelta
+
+from django.contrib import messages
+from django.http import JsonResponse
+from django.shortcuts import render
+from django.urls import reverse, reverse_lazy
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+from django.views.generic import CreateView, DeleteView, UpdateView
+
+from apps.core.mixins import OwnedFormMixin, OwnedQuerysetMixin
+from apps.projects.models import Project
+from apps.tasks.models import Task
+
+from .forms import EventForm
+from .models import Event
+
+
+def index(request):
+    return render(request, "calendar/index.html")
+
+
+def _parse(value, default):
+    dt = parse_datetime(value or "")
+    return dt or default
+
+
+def feed(request):
+    """Eventos para o FullCalendar: eventos próprios, tarefas com prazo e prazos de projetos."""
+    now = timezone.now()
+    start = _parse(request.GET.get("start"), now - timedelta(days=45))
+    end = _parse(request.GET.get("end"), now + timedelta(days=45))
+    u = request.user
+    out = []
+    for e in Event.objects.for_user(u).filter(start__lt=end).filter(start__gte=start - timedelta(days=60)):
+        if (e.end or e.start) < start:
+            continue
+        out.append({"id": f"e{e.pk}", "title": e.title, "start": e.start.isoformat(),
+                    "end": e.end.isoformat() if e.end else None, "allDay": e.all_day,
+                    "url": reverse("calendar:update", args=[e.pk]), "color": "#4263eb"})
+    sd, ed = timezone.localtime(start).date(), timezone.localtime(end).date()
+    for t in Task.objects.for_user(u).filter(due_date__range=(sd, ed)):
+        done = t.status == "done"
+        out.append({"id": f"t{t.pk}", "title": ("✓ " if done else "") + t.title, "start": t.due_date.isoformat(),
+                    "allDay": True, "url": t.get_absolute_url(),
+                    "color": "#adb5bd" if done else ("#d63939" if t.is_overdue else "#2fb344")})
+    for p in Project.objects.for_user(u).filter(due_date__range=(sd, ed)).exclude(status="archived").select_related("type"):
+        out.append({"id": f"p{p.pk}", "title": f"Prazo: {p.name}", "start": p.due_date.isoformat(), "allDay": True,
+                    "url": p.get_absolute_url(), "color": p.type.color})
+    return JsonResponse(out, safe=False)
+
+
+class EventCreate(OwnedFormMixin, CreateView):
+    model = Event
+    form_class = EventForm
+    template_name = "calendar/event_form.html"
+    success_url = reverse_lazy("calendar:index")
+    success_message = "Evento criado."
+
+    def get_initial(self):
+        d = self.request.GET.get("data")
+        return {"start": f"{d}T09:00", "end": f"{d}T10:00"} if d else {}
+
+
+class EventUpdate(OwnedQuerysetMixin, OwnedFormMixin, UpdateView):
+    model = Event
+    form_class = EventForm
+    template_name = "calendar/event_form.html"
+    success_url = reverse_lazy("calendar:index")
+    success_message = "Evento atualizado."
+
+
+class EventDelete(OwnedQuerysetMixin, DeleteView):
+    model = Event
+    template_name = "components/confirm_delete.html"
+    success_url = reverse_lazy("calendar:index")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Evento excluído.")
+        return super().form_valid(form)
