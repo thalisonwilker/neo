@@ -13,7 +13,7 @@ alwaysApply: false
 | # | Task | Cobre AC | Depende de | Gate (comando) | Status |
 |---|---|---|---|---|---|
 | 1 | Regras puras da home em `web/src/features/home/`: formatação da data de hoje, grade do mês (semana a partir do domingo, dias vizinhos, hoje), navegação de mês sem pular meses, perfil visual por Tipo de espaço e ordenação dos Espaços | AC-1, AC-3, AC-4, AC-5 | — | `cd web && npx vitest run src/features/home/home-rules.test.ts` | done |
-| 2 | Componentes da home (`HomeView`, contadores, calendário do mês, cartão de Espaços, próximas tarefas) lendo o Usuário de `useUsuarioNeo()`, no visual do tema NEO, responsivos | AC-1 a AC-7 | 1 | `cd web && npx vitest run -t "0038"` | done |
+| 2 | Componentes da home (`HomeView`, contadores, calendário do mês, cartão de Espaços, próximas tarefas) lendo o Usuário de `useUsuarioNeo()`, no visual do tema NEO, responsivos | AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7 | 1 | `cd web && npx vitest run -t "0038"` | done |
 | 3 | Trocar o conteúdo de exemplo de `/dashboard/overview` pela `HomeView` (remover as rotas paralelas de gráficos de exemplo) e verificar no navegador em tela larga e estreita | AC-7 | 2 | `cd web && npm run typecheck && npx oxlint && npx oxfmt --check src && npm run test && npx next build` | done |
 
 > Uma task só vira `done` quando o **gate passa**.

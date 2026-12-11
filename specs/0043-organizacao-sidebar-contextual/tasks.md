@@ -20,6 +20,11 @@ alwaysApply: false
 
 > Uma task só vira `done` quando o **gate passa** (comandos em `docs/engineering/TESTING.md`) — não por inspeção visual. Um commit por task.
 
+## Contratos de outras specs citados na spec
+> Não são critérios desta feature; são contratos preservados ou evoluídos, cobertos pelo gate de regressão.
+
+- [0040](../0040-criar-espaco/spec.md): AC-6, AC-7, AC-8, AC-9, AC-10, AC-11, AC-14, AC-15 — tasks 2 e 3.
+
 ## Plano de teste
 - **Estrutura e ordem da sidebar (`painel-neo.test.tsx` e `navegacao-trabalho.test.tsx`):** verificar perfil (`UserMenu`, avatar/nome/e-mail, `"Minha conta"` e `"Sair"`) exclusivamente dentro de `[data-slot="sidebar-header"]`, ausência da marca `"NEO — Início"` na sidebar, ausência do grupo `"Espaços"` e do botão `"Novo Espaço"` na sidebar, presença de `[data-slot="espaco-contexto"]` e `Navegação do Espaço` dentro de `[data-slot="sidebar-content"]` para todos os 4 tipos (`trabalho`, `estudos`, `hobbies`, `pessoal`), e `"Voltar ao Início"` exclusivamente dentro de `[data-slot="sidebar-footer"]` com separador visual.
 - **Estados desktop/mobile e retorno ao Início:** recolher/expandir sidebar, drawer mobile fechando ao clicar em `"Voltar ao Início"`, e sidebar tornando-se indisponível ao voltar para `/dashboard/overview`.

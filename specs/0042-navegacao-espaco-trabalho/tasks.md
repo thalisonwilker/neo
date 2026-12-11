@@ -21,6 +21,11 @@ alwaysApply: false
 
 > Uma task só vira `done` quando o **gate passa** (comandos em `docs/engineering/TESTING.md`) — não por inspeção visual. Um commit por task.
 
+## Contratos de outras specs citados na spec
+> Não são critérios desta feature; são contratos preservados ou evoluídos, cobertos pelo gate de regressão.
+
+- [0040](../0040-criar-espaco/spec.md): AC-15 — task 4.
+
 ## Plano de teste
 - **Unidade (`web/src/features/espacos/navegacao.test.ts`):** ordem exata dos 9 grupos e todos os subitens de `trabalho`, apenas **Home** com `expandidoPorPadrao: true`, apenas **Home → Dashboard** navegável com href `/dashboard/espacos/<id>`, todos os demais com `emBreve: true` e sem href, e retorno da navegação padrão (`Visão geral`) para `estudos`, `hobbies` e `pessoal`.
 - **Componentes e integração (`web/src/components/layout/navegacao-trabalho.test.tsx` e `painel-neo.test.tsx`):** renderização do contexto do Espaço (ícone, cor, nome e tipo), 9 grupos na ordem exata, expansão/recolhimento independente por clique e teclado (`aria-expanded`), **Home → Dashboard** com `aria-current="page"`, itens `"Em breve"` com selo e `aria-disabled="true"` sem navegar, isolamento ao alternar entre Espaços Trabalho A/B e Trabalho/Estudos, recarga consistente, preservação dos demais tipos, controles desktop/mobile e retorno ao Início ocultando a sidebar.

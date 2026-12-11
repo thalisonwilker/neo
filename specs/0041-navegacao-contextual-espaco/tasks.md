@@ -22,6 +22,11 @@ alwaysApply: false
 
 > Uma task só vira `done` quando o **gate passa** (comandos em `docs/engineering/TESTING.md`) — não por inspeção visual. Um commit por task.
 
+## Contratos de outras specs citados na spec
+> Não são critérios desta feature; são contratos preservados ou evoluídos, cobertos pelo gate de regressão.
+
+- [0040](../0040-criar-espaco/spec.md): AC-11, AC-12, AC-14, AC-15 — task 5.
+
 ## Plano de teste
 - **Unidade (`web/src/components/layout/shell-mode.test.ts`):** todas as linhas da matriz de decisão — validação pendente (`usuario` indefinido), `/dashboard/overview`, `/dashboard/profile` (e subrotas), `/dashboard/espacos/<id-válido>`, `/dashboard/espacos/<id-inexistente>` e `/dashboard/espacos/<id-de-terceiro>` (verificando retorno idêntico e ausência de exposição de dados).
 - **Componentes e integração do shell (`web/src/components/layout/painel-neo.test.tsx` e `web/src/app/dashboard/layout.test.tsx`):** sidebar indisponível durante validação pendente e nas rotas globais (mesmo com `defaultOpen=true`), tratamento idêntico para Espaço inexistente/de terceiro (trilha `"Espaço"`, sem sidebar, sem dados de terceiros), disponibilidade da sidebar apenas em Espaço válido respeitando estado expandido/recolhido em desktop e fechado/drawer em mobile, retorno ao Início tornando a sidebar indisponível e redirecionamento para `/dashboard/espacos/<novo-id>` após criação tanto pela home quanto pela sidebar.
