@@ -18,7 +18,7 @@
 </div>
 <div class="row g-3">
   <div class="col-lg-8">
-    <div class="card mb-3"><div class="card-body">{{ task.description|default:"Sem descrição."|linebreaks }}
+    <div class="card mb-3"><div class="card-body"><div class="markdown">{% if task.description %}{{ task.description|markdown_safe }}{% else %}<span class="text-secondary">Sem descrição.</span>{% endif %}</div>
       {% if task.acceptance_criteria %}<div class="mt-2"><b>Critérios de aceitação</b><div class="text-secondary">{{ task.acceptance_criteria|linebreaksbr }}</div></div>{% endif %}
       <div class="text-secondary small">{% if task.start_date %}Início: {{ task.start_date|date:"d/m/Y" }} · {% endif %}{% if task.estimate %}Estimativa: {{ task.estimate|floatformat:"-1" }} · {% endif %}{% if task.spent %}Realizado: {{ task.spent|floatformat:"-1" }}h · {% endif %}Prazo: {{ task.due_date|date:"d/m/Y"|default:"—" }}{% if task.recurrence != 'none' %} · Repete: {{ task.get_recurrence_display }} (a cada {{ task.recurrence_interval }}){% endif %}</div></div></div>
     <div class="card mb-3"><div class="card-header"><h3 class="card-title">Subtarefas</h3>{% if task.can_have_subtasks %}<div class="card-actions"><a href="{% url 'tasks:create' %}?pai={{ task.pk }}&next={{ request.path }}">Nova subtarefa</a></div>{% endif %}</div>

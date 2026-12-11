@@ -302,3 +302,10 @@ button.neo-twisty[aria-expanded="false"] i, .collapsed.neo-twisty i { transform:
 .neo-subtasks { list-style: none; margin: var(--neo-space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--neo-space-1); font-size: var(--neo-fs-sm); }
 .neo-subtasks li { display: flex; align-items: center; gap: var(--neo-space-2); color: var(--neo-muted); }
 .neo-subtasks li.is-done a { text-decoration: line-through; color: var(--neo-muted); } .neo-subtasks a { color: var(--neo-text); } .neo-subtasks small { margin-left: auto; }
+
+/* ---------- Editor Markdown ---------- */
+.neo-md-tabs { display: flex; align-items: center; gap: var(--neo-space-1); margin-bottom: var(--neo-space-2); }
+.neo-md-tabs button { background: transparent; border: 1px solid transparent; color: var(--neo-muted); padding: var(--neo-space-1) var(--neo-space-3); border-radius: var(--neo-radius-sm); cursor: pointer; }
+.neo-md-tabs button.active { background: var(--neo-active-bg); color: var(--neo-text); border-color: rgba(var(--neo-primary-rgb), .4); }
+.neo-md-help { margin-left: auto; font-size: var(--neo-fs-xs); color: var(--neo-muted); }
+.neo-md-preview { min-height: 140px; padding: var(--neo-space-3) var(--neo-space-4); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-sm); background: var(--neo-card-2); }

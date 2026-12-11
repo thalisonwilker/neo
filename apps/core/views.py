@@ -44,3 +44,16 @@ def error_404(request, exception=None):
 
 def error_500(request):
     return render(request, "errors/500.html", status=500)
+
+
+def markdown_preview(request):
+    """Pré-visualização de Markdown (sanitizado) para o editor."""
+    from django.http import HttpResponse
+    from django.views.decorators.http import require_POST
+    from apps.core.templatetags.neo import markdown_safe
+
+    @require_POST
+    def inner(req):
+        html = markdown_safe(req.POST.get("text", ""))
+        return HttpResponse(html or '<span class="neo-text-muted">Nada para visualizar.</span>')
+    return inner(request)

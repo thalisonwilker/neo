@@ -13,7 +13,7 @@ class TaskForm(OwnedModelForm):
         fields = ("title", "description", "project", "work_project", "parent", "epic", "milestone", "status", "priority", "start_date",
                   "due_date", "estimate", "spent", "acceptance_criteria", "recurrence", "recurrence_interval")
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 3}),
+            "description": forms.Textarea(attrs={"rows": 6, "data-markdown": "1", "placeholder": "Markdown: **negrito**, listas, `código`, [links](https://…)"}),
             "due_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "start_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "acceptance_criteria": forms.Textarea(attrs={"rows": 2}),
@@ -31,6 +31,14 @@ class TaskForm(OwnedModelForm):
         # só tarefas que ainda podem ter subtarefas (nível 0 ou 1) e nunca a própria tarefa
         self.fields["parent"].queryset = self.fields["parent"].queryset.filter(
             Q(parent__isnull=True) | Q(parent__parent__isnull=True)).exclude(pk=self.instance.pk)
+
+    @property
+    def scope_map(self):
+        """Para cada campo dependente do workspace: {id da opção: id do workspace} (JS filtra as opções)."""
+        out = {}
+        for name, attr in (("work_project", "workspace_id"), ("epic", "project_id"), ("milestone", "project_id"), ("parent", "project_id")):
+            out[name] = {str(o.pk): getattr(o, attr) for o in self.fields[name].queryset}
+        return out
 
     def clean_spent(self):
         return self.cleaned_data.get("spent") or 0

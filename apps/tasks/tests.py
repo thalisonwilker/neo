@@ -219,3 +219,25 @@ class SubtaskOverviewTests(TestCase):
         r = self.client.get(reverse("tasks:list"))
         self.assertContains(r, "1/2 subtarefas")
         self.assertContains(r, "Filha B")
+
+
+class TaskFormScopeTests(TestCase):
+    def test_scope_map_markdown_and_preview(self):
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+        from apps.projects.models import Project, ProjectType
+        from apps.workprojects.models import WorkProject
+        u = get_user_model().objects.create_user("sc", password="x12345678")
+        t, _ = ProjectType.objects.get_or_create(owner=u, name="Trabalho")
+        ws = Project.objects.create(owner=u, name="W", type=t)
+        wp = WorkProject.objects.create(owner=u, workspace=ws, name="P")
+        self.client.force_login(u)
+        r = self.client.get(reverse("tasks:create"))
+        self.assertContains(r, 'id="task-scope-map"')
+        self.assertContains(r, 'data-markdown="1"')
+        self.assertEqual(r.context["form"].scope_map["work_project"], {str(wp.pk): ws.pk})
+        p = self.client.post(reverse("core:markdown_preview"), {"text": "**ok** <script>x</script>"})
+        self.assertContains(p, "<strong>ok</strong>")
+        self.assertNotContains(p, "<script>")
+        t1 = Task.objects.create(owner=u, title="Md", description="# Titulo\n- a", project=ws)
+        self.assertContains(self.client.get(t1.get_absolute_url()), "<h1>Titulo</h1>")

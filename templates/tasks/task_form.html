@@ -1,2 +1,4 @@
-{% extends "base.html" %}{% block title %}Tarefa{% endblock %}
-{% block content %}<div class="neo-maxw-lg">{% url 'tasks:list' as back %}{% include "components/forms/form_card.html" with form=form title="Tarefa" cancel=back %}</div>{% endblock %}
+{% extends "base.html" %}{% load static %}{% block title %}Tarefa{% endblock %}
+{% block content %}<div class="neo-maxw-lg">{% url 'tasks:list' as back %}{% include "components/forms/form_card.html" with form=form title="Tarefa" cancel=back %}</div>
+{{ form.scope_map|json_script:"task-scope-map" }}
+<script src="{% static 'neo/js/components/task-form.js' %}"></script>{% endblock %}
