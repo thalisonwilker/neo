@@ -54,6 +54,7 @@ def workspace(request):
             .filter(Q(total_count__gt=0) | ~Q(name__in=defaults)))
     open_tasks = Task.objects.for_user(user).exclude(status__in=("done", "canceled"))
     ctx["nav_inbox_count"] = open_tasks.filter(project__isnull=True, parent__isnull=True).count()
+    ctx["nav_open_count"] = open_tasks.filter(parent__isnull=True).count()
     overdue = open_tasks.filter(due_date__lt=timezone.localdate())
     ctx["nav_overdue_count"] = overdue.count()
     ctx["nav_overdue"] = list(overdue.order_by("due_date")[:5])

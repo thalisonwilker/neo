@@ -75,3 +75,8 @@ html.sidebar-collapsed .neo-project-head { padding: 8px; margin: 0 8px 4px; disp
 .neo-auth-brand { display: flex; align-items: center; justify-content: center; gap: var(--neo-space-2); font-size: var(--neo-fs-2xl); font-weight: var(--neo-fw-bold); margin-bottom: var(--neo-space-6); }
 .neo-auth-brand i { font-size: 2.5rem; color: var(--neo-primary); }
 .neo-form-narrow { max-width: 720px; }
+
+/* Itens de menu sem página (em breve) */
+.neo-nav-link.is-soon { opacity: .55; cursor: not-allowed; }
+.neo-nav-link.is-soon:hover { background: transparent; }
+.neo-soon-tag { margin-left: auto; font-size: var(--neo-fs-xs); color: var(--neo-muted); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-pill); padding: 0 var(--neo-space-2); }

@@ -64,7 +64,7 @@ class RedesignTests(TestCase):
     def test_home_layout_and_greeting(self):
         r = self.client.get(reverse("dashboard:home"))
         self.assertContains(r, "Olá, Ana!")
-        self.assertContains(r, "Workspace global")
+        self.assertContains(r, "Entrega")
         self.assertContains(r, "Minhas áreas")
         self.assertContains(r, "Criar novo")
         self.assertTemplateUsed(r, "layouts/global_workspace.html")
