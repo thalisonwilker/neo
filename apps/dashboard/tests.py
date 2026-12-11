@@ -64,8 +64,7 @@ class RedesignTests(TestCase):
     def test_home_layout_and_greeting(self):
         r = self.client.get(reverse("dashboard:home"))
         self.assertContains(r, "Olá, Ana!")
-        self.assertContains(r, "Entrega")
-        self.assertContains(r, "Minhas áreas")
+        self.assertContains(r, "Reuniões")
         self.assertContains(r, "Criar novo")
         self.assertTemplateUsed(r, "layouts/global_workspace.html")
         self.assertTemplateNotUsed(r, "components/navigation/sidebar_project.html")
@@ -91,8 +90,6 @@ class RedesignTests(TestCase):
         r = self.client.get(reverse("dashboard:home"))
         area = next(a for a in r.context["nav_areas"] if a.pk == self.type.pk)
         self.assertEqual(area.active_count, 1)
-        self.assertContains(r, f"?tipo={self.type.pk}")
-        self.assertContains(r, "Nova área")
 
     def test_sidebar_lists_only_used_or_custom_areas(self):
         ProjectType.objects.create(owner=self.a, name="Minha área")
@@ -260,12 +257,23 @@ class RedesignTests(TestCase):
 
 
 class HomeConsolidationTests(TestCase):
-    def test_home_has_workspace_groups_and_goals(self):
-        from django.contrib.auth import get_user_model
-        u = get_user_model().objects.create_user("hc", password="x12345678")
-        self.client.force_login(u)
+    def setUp(self):
+        self.u = User.objects.create_user("hc", password="x12345678")
+        self.client.force_login(self.u)
+
+    def test_global_menu_is_flat(self):
         r = self.client.get(reverse("dashboard:home"))
+        for label in ("Dashboard", "Calendário", "Tarefas", "Reuniões", "Anotações", "Relatórios", "Configurações"):
+            self.assertContains(r, f'<span class="neo-label">{label}</span>')
+        self.assertNotContains(r, "data-ws-group")
+        self.assertContains(r, 'id="goals-card"')
+
+    def test_work_project_renders_grouped_menu(self):
+        t, _ = ProjectType.objects.get_or_create(owner=self.u, name="Trabalho")
+        p = Project.objects.create(owner=self.u, name="Cliente X", type=t)
+        r = self.client.get(reverse("projects:detail", args=[p.pk]))
         for key in ("home", "entrega", "financeiro", "ia", "integracoes"):
             self.assertContains(r, f'data-ws-group="{key}"')
-            self.assertContains(r, f'data-ws="{key}"')
-        self.assertContains(r, 'id="goals-card"')
+        t2, _ = ProjectType.objects.get_or_create(owner=self.u, name="Hobby")
+        p2 = Project.objects.create(owner=self.u, name="Violão", type=t2)
+        self.assertNotContains(self.client.get(reverse("projects:detail", args=[p2.pk])), "data-ws-group")

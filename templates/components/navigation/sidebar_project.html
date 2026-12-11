@@ -16,12 +16,25 @@
     </div>
   </div>
 </div>
+{% if ws_menu %}
+<div class="neo-ws-switch" role="tablist" aria-label="Workspaces">{% for g in ws_menu %}
+  <button type="button" role="tab" data-ws="{{ g.key }}" title="{{ g.label }}"><i class="ti ti-{{ g.icon }}" aria-hidden="true"></i><span class="neo-sr-only">{{ g.label }}</span></button>{% endfor %}
+</div>
+<nav class="neo-nav">
+  {% for g in ws_menu %}<div class="neo-nav-group" data-ws-group="{{ g.key }}">
+    <div class="neo-nav-section">{{ g.label }}</div>
+    {% for i in g.items %}{% if i.url %}<a class="neo-nav-link {% if i.active %}active{% endif %}" href="{{ i.url }}" title="{{ i.label }}"><i class="ti ti-{{ i.icon }}"></i><span class="neo-label">{{ i.label }}</span>{% if i.count %}<span class="neo-count">{{ i.count }}</span>{% endif %}</a>
+    {% else %}{% include "components/navigation/nav_soon.html" with icon=i.icon label=i.label %}{% endif %}{% endfor %}
+  </div>{% endfor %}
+</nav>
+{% else %}
 <nav class="neo-nav">
   <div class="neo-nav-section">Projeto</div>
   {% for m in ws_modules %}
   <a class="neo-nav-link {% if m.active %}active{% endif %}" href="{{ m.url }}" title="{{ m.label }}"><i class="ti ti-{{ m.icon }}"></i><span class="neo-label">{{ m.label }}</span></a>
   {% endfor %}
 </nav>
+{% endif %}
 <div class="neo-sidebar-foot">
   <a class="neo-nav-link {% if ns == 'projects' and name == 'update' %}active{% endif %}" href="{% url 'projects:update' ws_project.pk %}" title="Configurações do projeto"><i class="ti ti-settings"></i><span class="neo-label">Configurações do projeto</span></a>
   <a class="neo-nav-link" href="{% url 'dashboard:home' %}" title="Voltar ao Workspace Global"><i class="ti ti-arrow-left"></i><span class="neo-label">Voltar ao Workspace Global</span></a>

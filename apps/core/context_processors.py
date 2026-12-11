@@ -1,6 +1,8 @@
 from django.db.models import Count, Q
 from django.utils import timezone
 
+from apps.projects.modules import normalize
+
 GLOBAL_LAYOUT = "layouts/global_workspace.html"
 PROJECT_LAYOUT = "layouts/project_workspace.html"
 
@@ -25,6 +27,41 @@ def _module_item(m, project, path):
     return {"key": m.key, "label": m.label_for(project), "icon": m.icon, "url": url, "active": active}
 
 
+def _grouped_menu(project, path, open_count):
+    """Menu agrupado (Home/Entrega/Financeiro/IA/Integrações) do projeto do tipo Trabalho.
+    Itens sem página existente ficam desabilitados ("em breve")."""
+    from django.urls import reverse
+
+    def item(label, icon, url=None, count=None, match=None):
+        active = bool(url) and (path == url or (match and path.startswith(match)))
+        return {"label": label, "icon": icon, "url": url, "active": active, "count": count}
+
+    pk = project.pk
+    epics = project.epics_enabled
+    fin = project.finance_enabled
+    base_fin = reverse("finance:dashboard", args=[pk]) if fin else None
+    return [
+        {"key": "home", "label": "Home", "icon": "home", "items": [
+            item("Dashboard", "layout-dashboard", reverse("projects:detail", args=[pk])),
+            item("Calendário", "calendar", reverse("dashboard:project_calendar", args=[pk])),
+            item("Tarefas", "list-check", reverse("dashboard:project_tasks", args=[pk]), open_count),
+            item("Reuniões", "users")]},
+        {"key": "entrega", "label": "Entrega", "icon": "rocket", "items": [
+            item("Projetos", "folders", reverse("projects:list")),
+            item("Roadmap", "route", reverse("epics:roadmap", args=[pk]) if epics else None),
+            item("Objetivo", "target", reverse("dashboard:project_goals", args=[pk])),
+            item("Épicos", "stack-2", reverse("epics:list", args=[pk]) if epics else None,
+                 match=reverse("epics:list", args=[pk]) if epics else None)]},
+        {"key": "financeiro", "label": "Financeiro", "icon": "coin", "items": [
+            item("Dashboard", "chart-pie", base_fin),
+            item("Receitas", "arrow-down-circle", reverse("finance:incomes", args=[pk]) if fin else None),
+            item("Despesas", "arrow-up-circle", reverse("finance:expenses", args=[pk]) if fin else None)]},
+        {"key": "ia", "label": "IA", "icon": "robot", "items": [
+            item("Agentes", "robot"), item("Skills", "sparkles"), item("Workflows", "git-merge"), item("Automações", "bolt")]},
+        {"key": "integracoes", "label": "Integrações", "icon": "plug-connected", "items": [item("Integrações", "plug-connected")]},
+    ]
+
+
 def workspace(request):
     """Escolhe o layout (global ou do projeto) e fornece os dados de navegação."""
     ctx = {"layout_template": GLOBAL_LAYOUT}
@@ -41,6 +78,8 @@ def workspace(request):
         ctx.update(
             layout_template=PROJECT_LAYOUT, ws_project=project,
             ws_modules=[_module_item(m, project, request.path) for m in modules_for(project)],
+            ws_menu=_grouped_menu(project, request.path, project.tasks.exclude(status__in=("done", "canceled")).filter(parent__isnull=True).count())
+            if "trabalho" in normalize(project.type.name) else None,
             ws_projects=list(Project.objects.for_user(user).filter(status__in=["active", "planned", "paused"])
                              .select_related("type").order_by("name")[:30]),
         )
