@@ -1,0 +1,9 @@
+<form class="neo-filters" method="get" role="search" aria-label="Filtrar reuniões" data-autosubmit>
+  <label class="neo-filter neo-filter-search"><i class="ti ti-search" aria-hidden="true"></i>
+    <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Buscar por título, pauta ou ata" aria-label="Buscar reuniões"></label>
+  <label class="neo-filter neo-filter-date"><span>Início</span><input type="date" name="de" value="{{ request.GET.de }}" aria-label="Data de início"></label>
+  <label class="neo-filter neo-filter-date"><span>Fim</span><input type="date" name="ate" value="{{ request.GET.ate }}" aria-label="Data de fim"></label>
+  <label class="neo-filter neo-filter-check"><input type="checkbox" name="arquivadas" value="1" {% if show_archived %}checked{% endif %}> Arquivadas</label>
+  <button class="btn visually-hidden" type="submit">Filtrar</button>
+  {% if filtered %}<a class="neo-filter-clear" href="{{ request.path }}"><i class="ti ti-x" aria-hidden="true"></i>Limpar</a>{% endif %}
+</form>

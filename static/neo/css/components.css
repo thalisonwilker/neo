@@ -402,3 +402,36 @@ button.neo-twisty[aria-expanded="false"] i, .collapsed.neo-twisty i { transform:
 .neo-board-empty, .neo-board-hint { text-align: center; color: var(--neo-muted); font-size: var(--neo-fs-sm); margin: 0; padding: var(--neo-space-3); }
 .neo-board-hint { padding: 0 var(--neo-space-2) var(--neo-space-1); }
 @media (max-width: 991.98px) { .neo-board { grid-template-columns: repeat(4, 280px); } }
+
+/* ---------- Reuniões: próximas / anteriores ---------- */
+.neo-filter-date { display: flex; align-items: center; gap: var(--neo-space-2); color: var(--neo-muted); }
+.neo-filter-date input { border: 0; background: transparent; color: var(--neo-text); outline: none; font: inherit; color-scheme: light dark; }
+.neo-filter-check { display: flex; align-items: center; gap: var(--neo-space-2); cursor: pointer; }
+.neo-meet-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--neo-space-4); align-items: stretch; }
+.neo-meet-col { background: var(--neo-card); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-lg); display: flex; flex-direction: column; min-width: 0; }
+.neo-meet-head { display: flex; justify-content: space-between; align-items: center; padding: var(--neo-space-4) var(--neo-space-5); border-bottom: 1px solid var(--neo-border); }
+.neo-meet-head h2 { font-size: var(--neo-fs-md); margin: 0; display: flex; align-items: center; gap: var(--neo-space-2); }
+.neo-meet-scroll { height: 36rem; overflow-y: auto; overscroll-behavior: contain; } /* ~10 reuniões; excedente rola, as duas colunas têm a mesma altura */
+.neo-meet { border-bottom: 1px solid var(--neo-border); }
+.neo-meet:last-child { border-bottom: 0; }
+.neo-meet > summary { display: flex; align-items: center; gap: var(--neo-space-3); padding: var(--neo-space-3) var(--neo-space-5); cursor: pointer; list-style: none; min-height: 3.4rem; }
+.neo-meet > summary::-webkit-details-marker { display: none; }
+.neo-meet > summary:hover { background: var(--neo-hover); }
+.neo-meet-date { display: flex; flex-direction: column; align-items: center; min-width: 2.6rem; line-height: 1.1; }
+.neo-meet-date b { font-size: var(--neo-fs-lg); } .neo-meet-date small { color: var(--neo-muted); text-transform: uppercase; font-size: var(--neo-fs-xs); }
+.neo-meet-main { display: flex; flex-direction: column; min-width: 0; flex: 1; font-size: var(--neo-fs-sm); }
+.neo-meet-main > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.neo-meet-title { color: var(--neo-text); font-weight: var(--neo-fw-medium); font-size: var(--neo-fs-base, 1rem); }
+.neo-meet.is-canceled .neo-meet-title { text-decoration: line-through; color: var(--neo-muted); }
+.neo-meet-chevron { transition: transform .15s; color: var(--neo-muted); } .neo-meet[open] > summary .neo-meet-chevron { transform: rotate(180deg); }
+.neo-meet-body { padding: var(--neo-space-2) var(--neo-space-5) var(--neo-space-4) calc(var(--neo-space-5) + 2.6rem + var(--neo-space-3)); display: flex; flex-direction: column; gap: var(--neo-space-3); }
+.neo-meet-info { display: flex; flex-direction: column; gap: var(--neo-space-2); margin: 0; font-size: var(--neo-fs-sm); }
+.neo-meet-info dt { color: var(--neo-muted); font-weight: var(--neo-fw-medium); font-size: var(--neo-fs-xs); text-transform: uppercase; letter-spacing: .05em; }
+.neo-meet-info dd { margin: 0; overflow-wrap: anywhere; }
+.neo-meet-actions { display: flex; gap: var(--neo-space-2); flex-wrap: wrap; align-items: flex-start; }
+.neo-resched summary { list-style: none; cursor: pointer; } .neo-resched summary::-webkit-details-marker { display: none; }
+.neo-resched-form { display: flex; flex-direction: column; gap: var(--neo-space-2); margin-top: var(--neo-space-2); padding: var(--neo-space-3); background: var(--neo-card-2); border: 1px solid var(--neo-border); border-radius: var(--neo-radius); font-size: var(--neo-fs-sm); }
+.neo-resched-form label { display: flex; flex-direction: column; gap: var(--neo-space-1); color: var(--neo-muted); }
+.neo-resched-form input { background: var(--neo-card); color: var(--neo-text); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-sm); padding: var(--neo-space-1) var(--neo-space-2); color-scheme: light dark; }
+.neo-meet-empty { text-align: center; color: var(--neo-muted); padding: var(--neo-space-8) var(--neo-space-4); margin: 0; }
+@media (max-width: 991.98px) { .neo-meet-board { grid-template-columns: 1fr; } .neo-meet-body { padding-left: var(--neo-space-5); } }

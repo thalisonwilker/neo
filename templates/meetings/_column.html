@@ -1,0 +1,36 @@
+<section class="neo-meet-col neo-meet-{{ kind }}" aria-labelledby="meet-{{ kind }}">
+  <header class="neo-meet-head"><h2 id="meet-{{ kind }}"><i class="ti ti-{{ icon }}" aria-hidden="true"></i>{{ title }}</h2><span class="neo-board-count">{{ total }}</span></header>
+  <div class="neo-meet-scroll" tabindex="0" role="region" aria-label="{{ title }}">
+  {% for m in items %}
+    <details class="neo-meet{% if m.status == 'canceled' %} is-canceled{% endif %}">
+      <summary>
+        <span class="neo-meet-date"><b>{{ m.starts_at|date:"d" }}</b><small>{{ m.starts_at|date:"M"|lower }}</small></span>
+        <span class="neo-meet-main"><span class="neo-meet-title">{{ m.title }}</span>
+          <span class="neo-text-muted">{{ m.starts_at|date:"H:i" }}{% if m.ends_at %} – {{ m.ends_at|date:"H:i" }}{% endif %}{% if show_ws %} · {{ m.workspace.name }}{% endif %}{% if m.work_project %} · {{ m.work_project.name }}{% endif %}{% if m.location %} · {{ m.location }}{% endif %}</span></span>
+        <span class="badge bg-{% if m.status == 'done' %}green{% elif m.status == 'canceled' %}secondary{% else %}blue{% endif %}-lt">{{ m.get_status_display }}</span>
+        <i class="ti ti-chevron-down neo-meet-chevron" aria-hidden="true"></i>
+      </summary>
+      <div class="neo-meet-body">
+        <dl class="neo-meet-info">
+          <div><dt>Data</dt><dd>{{ m.starts_at|date:"l, d/m/Y" }} · {{ m.starts_at|date:"H:i" }}{% if m.ends_at %} às {{ m.ends_at|date:"H:i" }}{% endif %}</dd></div>
+          {% if m.participant_list %}<div><dt>Participantes</dt><dd>{{ m.participant_list|join:", " }}</dd></div>{% endif %}
+          <div><dt>Pauta</dt><dd>{% if m.agenda %}{{ m.agenda|truncatechars:400|linebreaksbr }}{% else %}<span class="neo-text-muted">Sem pauta.</span>{% endif %}</dd></div>
+          {% if m.decisions %}<div><dt>Decisões</dt><dd>{{ m.decisions|truncatechars:300|linebreaksbr }}</dd></div>{% endif %}
+          {% if m.minutes %}<div><dt>Anotações (ata)</dt><dd>{{ m.minutes|truncatechars:400|linebreaksbr }}</dd></div>{% endif %}
+        </dl>
+        <div class="neo-meet-actions">
+          <a class="btn btn-sm btn-primary" href="{{ m.get_absolute_url }}"><i class="ti ti-eye me-1" aria-hidden="true"></i>Abrir</a>
+          <a class="btn btn-sm" href="{% url 'meetings:update' m.workspace_id m.pk %}"><i class="ti ti-edit me-1" aria-hidden="true"></i>Editar</a>
+          <details class="neo-resched"><summary class="btn btn-sm"><i class="ti ti-calendar-time me-1" aria-hidden="true"></i>Reagendar</summary>
+            <form method="post" action="{% url 'meetings:reschedule' m.workspace_id m.pk %}" class="neo-resched-form">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <label>Novo início<input type="datetime-local" name="starts_at" value="{{ m.starts_at|date:'Y-m-d\TH:i' }}" required></label>
+              <label>Novo fim<input type="datetime-local" name="ends_at" value="{{ m.ends_at|date:'Y-m-d\TH:i' }}"></label>
+              <button class="btn btn-sm btn-primary" type="submit">Salvar</button></form></details>
+          <form method="post" action="{% url 'meetings:archive' m.workspace_id m.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button class="btn btn-sm" type="submit"><i class="ti ti-{% if m.archived %}archive-off{% else %}archive{% endif %} me-1" aria-hidden="true"></i>{% if m.archived %}Restaurar{% else %}Arquivar{% endif %}</button></form>
+        </div>
+      </div>
+    </details>
+  {% empty %}<p class="neo-meet-empty">{% if filtered %}Nada encontrado para estes filtros.{% else %}{{ empty }}{% endif %}</p>{% endfor %}
+  </div>
+</section>

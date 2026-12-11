@@ -1,0 +1,5 @@
+{% comment %}Duas colunas: próximas e anteriores. Params: show_ws (mostra o workspace).{% endcomment %}
+<div class="neo-meet-board">
+  {% include "meetings/_column.html" with title="Próximas reuniões" icon="calendar-event" items=upcoming total=upcoming_total empty="Nenhuma reunião agendada." kind="up" %}
+  {% include "meetings/_column.html" with title="Reuniões anteriores" icon="history" items=past total=past_total empty="Nenhuma reunião anterior." kind="past" %}
+</div>

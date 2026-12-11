@@ -23,6 +23,7 @@ class Meeting(OwnedModel):
     minutes = models.TextField("ata", blank=True)
     decisions = models.TextField("decisões", blank=True)
     status = models.CharField("status", max_length=10, choices=Status.choices, default=Status.SCHEDULED)
+    archived = models.BooleanField("arquivada", default=False)
 
     class Meta:
         ordering = ["-starts_at"]
