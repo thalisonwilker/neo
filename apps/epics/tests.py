@@ -583,14 +583,9 @@ class IntegrationTests(Base):
     def test_project_dashboard_section(self):
         e = self.epic("Em curso", status=svc.status_for(self.proj, C.DOING))
         self.task("t", e)
-        r = self.client.get(reverse("projects:detail", args=[self.proj.pk]))
-        self.assertContains(r, self.url("widget"))
         r = self.client.get(self.url("widget"), HTTP_HX_REQUEST="true")
         self.assertContains(r, "Em curso")
         self.assertContains(r, "Macroentregas em andamento")
-        self.proj.epics_enabled = False
-        self.proj.save()
-        self.assertNotContains(self.client.get(reverse("projects:detail", args=[self.proj.pk])), self.url("widget"))
 
     def test_task_detail_shows_epic_and_convert_button(self):
         e = self.epic()

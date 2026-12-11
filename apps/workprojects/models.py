@@ -21,6 +21,7 @@ class WorkProject(OwnedModel):
     priority = models.PositiveSmallIntegerField("prioridade", choices=[(1, "Baixa"), (2, "Média"), (3, "Alta"), (4, "Urgente")], default=2)
     start_date = models.DateField("início", null=True, blank=True)
     due_date = models.DateField("prazo", null=True, blank=True)
+    archived = models.BooleanField("arquivado", default=False)
 
     class Meta:
         ordering = ["-created_at"]

@@ -75,7 +75,25 @@ class WorkspaceModulesTests(TestCase):
         self.client.post(reverse("meetings:delete", args=[self.ws.pk, m.pk]))
         self.assertFalse(Meeting.objects.filter(pk=m.pk).exists())
 
-    def test_workspace_dashboard_shows_projects_and_meetings(self):
+    def test_workspace_dashboard_counts_projects_and_finance(self):
+        WorkProject.objects.create(owner=self.u, workspace=self.ws, name="A1", status="active")
+        WorkProject.objects.create(owner=self.u, workspace=self.ws, name="P1", status="paused")
+        WorkProject.objects.create(owner=self.u, workspace=self.ws, name="D1", status="done")
+        WorkProject.objects.create(owner=self.u, workspace=self.ws, name="X1", status="active", archived=True)
         r = self.client.get(reverse("projects:detail", args=[self.ws.pk]))
-        self.assertContains(r, "Próximas reuniões")
-        self.assertContains(r, "Nenhum projeto neste workspace.")
+        self.assertEqual({c["label"]: c["value"] for c in r.context["project_cards"]},
+                         {"Ativos": 1, "Inativos": 1, "Encerrados": 1, "Arquivados": 1})
+        self.assertContains(r, "A gestão financeira está desligada")
+        self.ws.finance_enabled = True
+        self.ws.save()
+        r = self.client.get(reverse("projects:detail", args=[self.ws.pk]))
+        self.assertContains(r, "Balanço (saldo)")
+        self.assertIsNotNone(r.context["fin"])
+
+    def test_archive_workproject(self):
+        wp = WorkProject.objects.create(owner=self.u, workspace=self.ws, name="Arq")
+        self.client.post(reverse("workprojects:archive", args=[self.ws.pk, wp.pk]))
+        wp.refresh_from_db()
+        self.assertTrue(wp.archived)
+        self.assertNotContains(self.client.get(reverse("workprojects:list", args=[self.ws.pk])), "Arq")
+        self.assertContains(self.client.get(reverse("workprojects:list", args=[self.ws.pk]), {"arquivados": "1"}), "Arq")

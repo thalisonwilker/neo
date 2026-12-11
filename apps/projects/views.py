@@ -105,6 +105,9 @@ class ProjectUpdate(OwnedQuerysetMixin, OwnedFormMixin, UpdateView):
         return resp
 
 
+from apps.dashboard import services as dashboard_services  # noqa: E402
+
+
 class ProjectDetail(OwnedQuerysetMixin, DetailView):
     """Dashboard individual do projeto (workspace contextual)."""
 
@@ -123,25 +126,32 @@ class ProjectDetail(OwnedQuerysetMixin, DetailView):
             total=Count("id"), done=Count("id", filter=Q(status="done")),
             overdue=Count("id", filter=Q(due_date__lt=today) & ~Q(status__in=("done", "canceled"))),
             today=Count("id", filter=Q(due_date=today) & ~Q(status__in=("done", "canceled"))))
-        open_tasks = tasks.exclude(status__in=("done", "canceled"))
+        base = reverse("dashboard:project_tasks", args=[p.pk])
+        wp = p.work_projects
+        wp_url = reverse("workprojects:list", args=[p.pk])
+        fin = None
+        if p.finance_enabled:
+            from apps.finance import services as fin_svc
+            start, end = fin_svc.period_bounds("tudo")
+            ind = fin_svc.indicators(self.request.user, [p], start, end, p.finance_currency)
+            fin = {"currency": p.finance_currency, "balance": ind["balance"], "received": ind["received"], "paid": ind["paid"],
+                   "url": reverse("finance:dashboard", args=[p.pk])}
         ctx.update(
             stats=agg, pct=round(agg["done"] * 100 / agg["total"]) if agg["total"] else (100 if p.status == "done" else 0),
-            priority_tasks=list(open_tasks.select_related("project", "project__type").order_by("-priority", "due_date", "id")[:6]),
-            upcoming=list(open_tasks.filter(due_date__isnull=False).order_by("due_date")[:5]),
-            ws_projects_list=list(p.work_projects.exclude(status__in=("done", "canceled")).order_by("due_date", "-created_at")[:4]),
-            ws_meetings=list(p.meetings.filter(starts_at__gte=timezone.now()).exclude(status="canceled").order_by("starts_at")[:4]),
-            notes=list(p.notes.order_by("-updated_at")[:4]), activities=list(p.activities.all()[:6]),
-            metrics=[
-                {"key": "open", "label": "Tarefas abertas", "value": agg["total"] - agg["done"], "icon": "list-check", "tone": "blue",
-                 "url": reverse("dashboard:project_tasks", args=[p.pk])},
-                {"key": "today", "label": "Para hoje", "value": agg["today"], "icon": "calendar-event", "tone": "purple",
-                 "url": reverse("dashboard:project_tasks", args=[p.pk]) + "?prazo=hoje"},
-                {"key": "overdue", "label": "Atrasadas", "value": agg["overdue"], "icon": "clock-exclamation", "tone": "red",
-                 "url": reverse("dashboard:project_tasks", args=[p.pk]) + "?prazo=atrasadas"},
-                {"key": "done", "label": "Concluídas", "value": agg["done"], "icon": "circle-check", "tone": "green",
-                 "url": reverse("dashboard:project_tasks", args=[p.pk]) + "?status=done",
-                 "compare": {"text": f"de {agg['total']} no total", "direction": "flat"} if agg["total"] else None},
+            task_cards=[
+                {"label": "Todas as tarefas", "value": agg["total"], "icon": "list-check", "tone": "blue", "url": base + "?concluidas=1"},
+                {"label": "Para hoje", "value": agg["today"], "icon": "calendar-event", "tone": "purple", "url": base + "?prazo=hoje"},
+                {"label": "Em atraso", "value": agg["overdue"], "icon": "clock-exclamation", "tone": "red", "url": base + "?prazo=atrasadas"},
+                {"label": "Concluídas", "value": agg["done"], "icon": "circle-check", "tone": "green", "url": base + "?status=done"},
             ],
+            project_cards=[
+                {"label": "Ativos", "value": wp.filter(archived=False, status="active").count(), "icon": "player-play", "tone": "green", "url": wp_url + "?status=active"},
+                {"label": "Inativos", "value": wp.filter(archived=False, status__in=("planned", "paused")).count(), "icon": "player-pause", "tone": "yellow", "url": wp_url + "?grupo=inativos"},
+                {"label": "Encerrados", "value": wp.filter(archived=False, status__in=("done", "canceled")).count(), "icon": "circle-check", "tone": "blue", "url": wp_url + "?grupo=encerrados"},
+                {"label": "Arquivados", "value": wp.filter(archived=True).count(), "icon": "archive", "tone": "purple", "url": wp_url + "?arquivados=1"},
+            ],
+            delivery_items=[("Commits", "git-commit"), ("Deploys", "rocket"), ("PRs abertos", "git-pull-request"), ("PRs mesclados", "git-merge"), ("PRs recusados", "git-pull-request-closed")],
+            productivity=dashboard_services.productivity(self.request.user, 7, p), fin=fin,
         )
         return ctx
 

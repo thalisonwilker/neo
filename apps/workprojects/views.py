@@ -23,10 +23,18 @@ def project_list(request, workspace_pk):
     ws = get_workspace(request, workspace_pk)
     qs = WorkProject.objects.for_user(request.user).filter(workspace=ws)
     status = request.GET.get("status", "")
-    if status in WorkProject.Status.values:
-        qs = qs.filter(status=status)
-    elif request.GET.get("arquivados") != "1":
-        qs = qs.exclude(status__in=("done", "canceled"))
+    if request.GET.get("arquivados") == "1":
+        qs = qs.filter(archived=True)
+    else:
+        qs = qs.filter(archived=False)
+        if status in WorkProject.Status.values:
+            qs = qs.filter(status=status)
+        elif request.GET.get("grupo") == "inativos":
+            qs = qs.filter(status__in=("planned", "paused"))
+        elif request.GET.get("grupo") == "encerrados":
+            qs = qs.filter(status__in=("done", "canceled"))
+        else:
+            qs = qs.exclude(status__in=("done", "canceled"))
     if request.GET.get("q"):
         qs = qs.filter(name__icontains=request.GET["q"])
     return render(request, "workprojects/list.html", {
@@ -61,4 +69,14 @@ def project_delete(request, workspace_pk, pk):
     Task.objects.filter(work_project=obj).update(work_project=None)
     obj.delete()
     messages.success(request, "Projeto excluído (as tarefas foram mantidas no workspace).")
+    return redirect("workprojects:list", ws.pk)
+
+
+@require_POST
+def project_archive(request, workspace_pk, pk):
+    ws = get_workspace(request, workspace_pk)
+    obj = _obj(request, ws, pk)
+    obj.archived = not obj.archived
+    obj.save(update_fields=["archived", "updated_at"])
+    messages.success(request, "Projeto arquivado." if obj.archived else "Projeto restaurado.")
     return redirect("workprojects:list", ws.pk)

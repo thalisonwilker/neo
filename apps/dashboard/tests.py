@@ -226,10 +226,13 @@ class RedesignTests(TestCase):
         done.set_status("done")
         r = self.client.get(reverse("projects:detail", args=[self.proj.pk]))
         self.assertEqual(r.context["pct"], 50)
-        self.assertEqual(len(r.context["metrics"]), 4)
-        self.assertContains(r, "Aberta")
-        self.assertContains(r, "Tarefas prioritárias")
-        self.assertContains(r, "Próximas entregas")
+        cards = {c["label"]: c["value"] for c in r.context["task_cards"]}
+        self.assertEqual(cards, {"Todas as tarefas": 2, "Para hoje": 0, "Em atraso": 0, "Concluídas": 1})
+        self.assertEqual([c["label"] for c in r.context["project_cards"]], ["Ativos", "Inativos", "Encerrados", "Arquivados"])
+        for section in ("Tarefas", "Projetos", "Entregas", "Produtividade", "Financeiro"):
+            self.assertContains(r, f">{section}</h2>")
+        self.assertContains(r, "Commits")
+        self.assertContains(r, "Início:")
 
     def test_inbox_counter_and_notifications(self):
         self.task(title="Solta")

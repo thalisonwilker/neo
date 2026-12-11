@@ -11,7 +11,7 @@ from apps.tasks.models import Task
 
 WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
 MONTHS = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."]
-PRODUCTIVITY_RANGES = {"7": 7, "14": 14, "30": 30}
+PRODUCTIVITY_RANGES = {"7": 7, "14": 14, "15": 15, "30": 30}
 
 
 def _tasks(user, project=None):

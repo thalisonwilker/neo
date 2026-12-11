@@ -10,8 +10,8 @@
     if (chart) chart.destroy();
     var muted = css('--neo-muted'), grid = css('--neo-border');
     chart = new Chart(canvas, {
-      type: 'bar',
-      data: { labels: data.labels, datasets: [{ label: 'Concluídas', data: data.values, backgroundColor: neoToken('--neo-primary'), hoverBackgroundColor: neoToken('--neo-primary-hover'), borderRadius: 4, maxBarThickness: 44 }] },
+      type: canvas.dataset.chart || 'bar',
+      data: { labels: data.labels, datasets: [{ label: 'Concluídas', data: data.values, borderColor: neoToken('--neo-primary'), fill: canvas.dataset.chart === 'line', tension: .3, pointRadius: 3, pointBackgroundColor: neoToken('--neo-primary'), backgroundColor: canvas.dataset.chart === 'line' ? 'rgba(' + neoToken('--neo-primary-rgb') + ',.15)' : neoToken('--neo-primary'), hoverBackgroundColor: neoToken('--neo-primary-hover'), borderRadius: 4, maxBarThickness: 44 }] },
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: { legend: { display: false }, tooltip: { callbacks: {

@@ -4,6 +4,7 @@
   <header class="neo-page-header"><div><h1 class="neo-page-title">{{ obj.name }}</h1>
     <p class="neo-page-desc"><span class="badge bg-{{ obj.status|status_color }}-lt">{{ obj.get_status_display }}</span> {% if obj.due_date %}· Prazo {{ obj.due_date|date:"d/m/Y" }}{% endif %}</p></div>
     <div class="neo-page-actions"><a class="btn" href="{% url 'workprojects:update' ws.pk obj.pk %}">Editar</a>
+      <form method="post" action="{% url 'workprojects:archive' ws.pk obj.pk %}">{% csrf_token %}<button class="btn">{% if obj.archived %}Restaurar{% else %}Arquivar{% endif %}</button></form>
       <form method="post" action="{% url 'workprojects:delete' ws.pk obj.pk %}" onsubmit="return confirm('Excluir este projeto? As tarefas serão mantidas.')">{% csrf_token %}<button class="btn btn-outline-danger">Excluir</button></form>
       <a class="btn btn-primary" href="{% url 'tasks:create' %}?projeto={{ ws.pk }}&work_project={{ obj.pk }}"><i class="ti ti-plus me-1"></i>Nova tarefa</a></div></header>
   <div class="card"><div class="card-body">{% progress_bar obj.progress "blue" %}<p class="mt-3 mb-0">{{ obj.description|default:"Sem descrição." }}</p></div></div>

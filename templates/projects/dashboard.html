@@ -1,63 +1,56 @@
-{% extends "base.html" %}{% load neo %}{% block title %}{{ object.name }}{% endblock %}
+{% extends "base.html" %}{% load neo finance_tags %}{% block title %}{{ object.name }}{% endblock %}
 {% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>{% endblock %}
-{% block content %}{% url 'workprojects:list' object.pk as projects_url %}{% url 'meetings:list' object.pk as meetings_url %}
-{% url 'tasks:create' as new_task_base %}
+{% block content %}
 <div class="neo-stack">
-  <section class="neo-hero">
-    <div class="d-flex flex-wrap gap-3 justify-content-between align-items-start">
-      <div class="neo-minw0 d-flex gap-3 align-items-center">
-        <span class="neo-icon-box" style="width:56px;height:56px;font-size:1.7rem;background:rgba({{ object.type.color|hex_rgb }},.2);color:{{ object.type.color }}"><i class="ti ti-{{ object.type.icon }}"></i></span>
-        <div class="neo-minw0">
-          <h1>{{ object.name }}</h1>
-          <p><span class="badge bg-{{ object.status|status_color }}-lt">{{ object.get_status_display }}</span> · {{ object.type.name }} · <span class="text-{{ object.priority|prio_color }}">{{ object.get_priority_display }}</span>{% if object.ongoing %} · Evolução contínua{% elif object.due_date %} · Prazo {{ object.due_date|date:"d/m/Y" }}{% endif %}</p>
+  {# Cabeçalho do workspace #}
+  <header class="neo-ws-head">
+    <span class="neo-icon-box neo-ws-icon" style="background:rgba({{ object.type.color|hex_rgb }},.2);color:{{ object.type.color }}"><i class="ti ti-{{ object.type.icon }}" aria-hidden="true"></i></span>
+    <div class="neo-minw0 flex-fill">
+      <div class="neo-ws-title">
+        <h1 class="neo-page-title">{{ object.name }}</h1>
+        <span class="badge bg-{{ object.status|status_color }}-lt">{{ object.get_status_display }}</span>
+        <div class="dropdown">
+          <button class="btn btn-icon btn-sm" data-bs-toggle="dropdown" aria-label="Ações do workspace" aria-haspopup="true"><i class="ti ti-dots-vertical" aria-hidden="true"></i></button>
+          <div class="dropdown-menu">
+            <a class="dropdown-item" href="{% url 'projects:update' object.pk %}"><i class="ti ti-edit me-2" aria-hidden="true"></i>Editar</a>
+            <form method="post" action="{% url 'projects:archive' object.pk %}">{% csrf_token %}<button class="dropdown-item" type="submit"><i class="ti ti-{% if object.status == 'archived' %}archive-off{% else %}archive{% endif %} me-2" aria-hidden="true"></i>{% if object.status == 'archived' %}Restaurar{% else %}Arquivar{% endif %}</button></form>
+            <a class="dropdown-item text-danger" href="{% url 'projects:delete' object.pk %}"><i class="ti ti-trash me-2" aria-hidden="true"></i>Excluir</a>
+          </div>
         </div>
       </div>
-      <div class="d-flex gap-2 flex-wrap">
-        <a class="btn" href="{% url 'projects:update' object.pk %}"><i class="ti ti-edit me-1"></i>Editar</a>
-        <form method="post" action="{% url 'projects:archive' object.pk %}">{% csrf_token %}<button class="btn">{% if object.status == 'archived' %}Restaurar{% else %}Arquivar{% endif %}</button></form>
-        <a class="btn btn-outline-danger" href="{% url 'projects:delete' object.pk %}">Excluir</a>
-      </div>
+      <p class="neo-page-desc">{{ object.description|default:"Sem descrição." }}</p>
+      <div class="neo-ws-meta"><span><i class="ti ti-category" aria-hidden="true"></i>{{ object.type.name }}</span>
+        <span><i class="ti ti-calendar-event" aria-hidden="true"></i>Início: {% if object.start_date %}{{ object.start_date|date:"d/m/Y" }}{% else %}não informado{% endif %}</span>
+        {% if object.due_date %}<span><i class="ti ti-flag" aria-hidden="true"></i>Prazo: {{ object.due_date|date:"d/m/Y" }}</span>{% endif %}</div>
     </div>
-    {% if object.description %}<p class="neo-maxw-lg mt-3">{{ object.description }}</p>{% endif %}
-    <div class="neo-maxw-sm neo-progress mt-3"><b>{{ pct }}%</b><span class="track"><span class="fill d-block" style="width:{{ pct }}%;background:{{ object.type.color }}"></span></span><span class="text-secondary small">{{ stats.done }} de {{ stats.total }} tarefas</span></div>
-    {% if object.tags.all %}<div class="mt-2">{% for t in object.tags.all %}<span class="badge bg-secondary-lt me-1">{{ t.name }}</span>{% endfor %}</div>{% endif %}
-  </section>
+  </header>
 
-  <div class="neo-grid">{% for m in metrics %}<div class="neo-col-3">{% include "components/cards/metric_card.html" %}</div>{% endfor %}</div>
+  <section aria-labelledby="sec-tarefas"><h2 class="neo-section-label" id="sec-tarefas">Tarefas</h2>
+    <div class="neo-grid">{% for m in task_cards %}<div class="neo-col-3">{% include "components/cards/metric_card.html" %}</div>{% endfor %}</div></section>
+
+  <section aria-labelledby="sec-projetos"><h2 class="neo-section-label" id="sec-projetos">Projetos</h2>
+    <div class="neo-grid">{% for m in project_cards %}<div class="neo-col-3">{% include "components/cards/metric_card.html" %}</div>{% endfor %}</div></section>
+
+  <section aria-labelledby="sec-entregas"><h2 class="neo-section-label" id="sec-entregas">Entregas</h2>
+    <div class="neo-card"><div class="neo-delivery">
+      {% for label, icon in delivery_items %}<div class="neo-delivery-item"><i class="ti ti-{{ icon }}" aria-hidden="true"></i><b>—</b><span>{{ label }}</span></div>{% endfor %}
+    </div>
+    <p class="neo-delivery-note"><i class="ti ti-plug-connected" aria-hidden="true"></i> Conecte um repositório para acompanhar commits, deploys e pull requests (Integrações, em breve).</p></div></section>
 
   <div class="neo-grid">
-    <div class="neo-col-6 neo-stack">
-      <div class="neo-card">
-        <div class="neo-card-head"><h3><i class="ti ti-target"></i>Tarefas prioritárias</h3><a class="btn btn-sm btn-primary" href="{{ new_task_base }}?projeto={{ object.pk }}&next={{ request.path }}"><i class="ti ti-plus me-1"></i>Nova tarefa</a></div>
-        <div class="pb-2">{% for t in priority_tasks %}{% include "components/cards/task_row.html" %}
-          {% empty %}{% include "components/feedback/empty_state.html" with icon="confetti" text="Nenhuma tarefa aberta neste workspace." %}{% endfor %}</div>
-      </div>
-      <div class="neo-card">
-        {% include "components/headers/section_header.html" with title="Projetos" icon="folders" url=projects_url label="Ver todos" %}
-        <div class="pb-2">{% for wp in ws_projects_list %}<a class="neo-feed-item" href="{{ wp.get_absolute_url }}"><i class="ti ti-folder"></i><span><span class="t d-block">{{ wp.name }}</span><span class="s">{{ wp.get_status_display }} · {{ wp.progress }}%</span></span></a>
-          {% empty %}{% include "components/feedback/empty_state.html" with icon="folders" text="Nenhum projeto neste workspace." %}{% endfor %}</div>
-      </div>
-      <div class="neo-card">
-        {% include "components/headers/section_header.html" with title="Próximas reuniões" icon="users" url=meetings_url label="Ver todas" %}
-        <div class="pb-2">{% for m in ws_meetings %}<a class="neo-feed-item" href="{{ m.get_absolute_url }}"><i class="ti ti-users"></i><span><span class="t d-block">{{ m.title }}</span><span class="s">{{ m.starts_at|date:"d/m/Y H:i" }}</span></span></a>
-          {% empty %}{% include "components/feedback/empty_state.html" with icon="users" text="Nenhuma reunião agendada." %}{% endfor %}</div>
-      </div>
-      {% if object.epics_enabled %}<div hx-get="{% url 'epics:widget' object.pk %}" hx-trigger="load" hx-swap="outerHTML"><div class="neo-card neo-loading"><div class="neo-empty">Carregando…</div></div></div>{% endif %}
-      <div class="neo-card">
-        <div class="neo-card-head"><h3><i class="ti ti-flag"></i>Próximas entregas</h3><a class="neo-link" href="{% url 'dashboard:project_tasks' object.pk %}">Ver tarefas</a></div>
-        <div class="pb-2">{% for t in upcoming %}
-          <a class="neo-feed-item" href="{{ t.get_absolute_url }}"><i class="ti ti-calendar-event"></i><span><span class="t d-block">{{ t.title }}</span><span class="s">{{ t.due_date|due_label }} · {{ t.due_date|date:"d/m/Y" }}</span></span></a>
-          {% empty %}{% include "components/feedback/empty_state.html" with icon="calendar-off" text="Nenhuma tarefa com prazo." %}{% endfor %}</div>
-      </div>
-    </div>
-    <div class="neo-col-6 neo-stack">
-      <div hx-get="{% url 'dashboard:week' %}?projeto={{ object.pk }}" hx-trigger="load" hx-swap="outerHTML"><div class="neo-card neo-loading"><div class="neo-empty">Carregando semana…</div></div></div>
-      {% include "components/widgets/productivity_chart.html" with project=object %}
-      <div class="neo-grid">
-        <div class="neo-minw0 neo-col-6">{% include "components/widgets/recent_notes.html" with project=object %}</div>
-        <div class="neo-minw0 neo-col-6">{% include "components/widgets/activity_feed.html" with project=object %}</div>
-      </div>
-    </div>
+    <section class="neo-col-8" aria-labelledby="sec-prod"><h2 class="neo-section-label" id="sec-prod">Produtividade</h2>
+      {% include "components/widgets/productivity_chart.html" with project=object line=True %}</section>
+    <section class="neo-col-4" aria-labelledby="sec-fin"><h2 class="neo-section-label" id="sec-fin">Financeiro</h2>
+      <div class="neo-card neo-fin-summary">
+        {% if fin %}
+        <div class="neo-fin-row"><span><i class="ti ti-wallet" aria-hidden="true"></i> Balanço (saldo)</span><b class="{% if fin.balance < 0 %}neo-text-danger{% else %}neo-text-success{% endif %}">{{ fin.balance|money:fin.currency }}</b></div>
+        <div class="neo-fin-row"><span><i class="ti ti-arrow-down-circle" aria-hidden="true"></i> Receitas</span><b class="neo-text-success">{{ fin.received|money:fin.currency }}</b></div>
+        <div class="neo-fin-row"><span><i class="ti ti-arrow-up-circle" aria-hidden="true"></i> Despesas</span><b class="neo-text-danger">{{ fin.paid|money:fin.currency }}</b></div>
+        <a class="neo-link" href="{{ fin.url }}">Abrir financeiro</a>
+        {% else %}{% url 'projects:update' object.pk as settings_url %}
+        {% include "components/feedback/empty_state.html" with icon="coin" text="A gestão financeira está desligada neste workspace." url=settings_url action="Ativar nas configurações" %}
+        {% endif %}
+      </div></section>
   </div>
 </div>
 {% endblock %}
