@@ -19,8 +19,9 @@ class TaskForm(OwnedModelForm):
             "acceptance_criteria": forms.Textarea(attrs={"rows": 2}),
         }
 
-    def __init__(self, *a, **k):
+    def __init__(self, *a, workspace=None, **k):
         super().__init__(*a, **k)
+        self.workspace = workspace
         self.fields["project"].required = False
         self.fields["project"].empty_label = "Caixa de entrada (sem projeto)"
         self.fields["parent"].required = False
@@ -31,6 +32,19 @@ class TaskForm(OwnedModelForm):
         # só tarefas que ainda podem ter subtarefas (nível 0 ou 1) e nunca a própria tarefa
         self.fields["parent"].queryset = self.fields["parent"].queryset.filter(
             Q(parent__isnull=True) | Q(parent__parent__isnull=True)).exclude(pk=self.instance.pk)
+
+        if workspace is not None:
+            # Contexto do workspace: nada de seletor genérico; todas as relações ficam restritas a ele.
+            self.fields["project"].widget = forms.HiddenInput()
+            self.fields["project"].queryset = self.fields["project"].queryset.filter(pk=workspace.pk)
+            self.fields["project"].initial = workspace.pk
+            self.fields["work_project"].queryset = self.fields["work_project"].queryset.filter(workspace=workspace)
+            self.fields["epic"].queryset = self.fields["epic"].queryset.filter(project=workspace)
+            self.fields["milestone"].queryset = self.fields["milestone"].queryset.filter(project=workspace)
+            self.fields["parent"].queryset = self.fields["parent"].queryset.filter(project=workspace)
+
+    def clean_project(self):
+        return self.workspace if self.workspace is not None else self.cleaned_data.get("project")
 
     @property
     def scope_map(self):

@@ -119,7 +119,8 @@ class TaskViewTests(Base):
         root = self.task(title="Raiz", project=self.proj)
         n1 = self.task(title="N1", parent=root, project=self.proj)
         n2 = self.task(title="N2", parent=n1, project=self.proj)
-        self._post(reverse("tasks:update", args=[root.pk]), title="Raiz")  # sem projeto → caixa de entrada
+        root.project = None  # mudança de workspace feita pelo serviço/modelo (o formulário trava o workspace)
+        root.save()
         for t in (n1, n2):
             t.refresh_from_db()
             self.assertIsNone(t.project)
@@ -241,3 +242,41 @@ class TaskFormScopeTests(TestCase):
         self.assertNotContains(p, "<script>")
         t1 = Task.objects.create(owner=u, title="Md", description="# Titulo\n- a", project=ws)
         self.assertContains(self.client.get(t1.get_absolute_url()), "<h1>Titulo</h1>")
+
+
+class TaskFormWorkspaceContextTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from apps.projects.models import Project, ProjectType
+        self.u = get_user_model().objects.create_user("cx", password="x12345678")
+        t, _ = ProjectType.objects.get_or_create(owner=self.u, name="Trabalho")
+        self.a = Project.objects.create(owner=self.u, name="A", type=t)
+        self.b = Project.objects.create(owner=self.u, name="B", type=t)
+        self.client.force_login(self.u)
+
+    def test_create_in_workspace_context(self):
+        from django.urls import reverse
+        r = self.client.get(reverse("tasks:create"), {"projeto": self.a.pk})
+        self.assertTemplateUsed(r, "layouts/project_workspace.html")
+        self.assertNotContains(r, 'name="project" class')  # sem seletor de workspace
+        self.assertContains(r, 'type="hidden" name="project"')
+        base = {"title": "X", "status": "todo", "priority": 2, "recurrence": "none", "recurrence_interval": 1}
+        url = f'{reverse("tasks:create")}?projeto={self.a.pk}'
+        self.client.post(url, {**base, "project": self.a.pk})
+        self.assertEqual(Task.objects.get(title="X").project, self.a)
+        # forçar outro workspace no POST é recusado
+        self.client.post(url, {**base, "title": "Y", "project": self.b.pk})
+        self.assertFalse(Task.objects.filter(title="Y").exists())
+
+    def test_edit_keeps_workspace_context(self):
+        from django.urls import reverse
+        t = Task.objects.create(owner=self.u, title="E", project=self.b)
+        r = self.client.get(reverse("tasks:update", args=[t.pk]))
+        self.assertTemplateUsed(r, "layouts/project_workspace.html")
+        self.assertContains(r, "B")
+
+    def test_global_create_keeps_selector(self):
+        from django.urls import reverse
+        r = self.client.get(reverse("tasks:create"))
+        self.assertTemplateUsed(r, "layouts/global_workspace.html")
+        self.assertContains(r, 'id="id_project"')

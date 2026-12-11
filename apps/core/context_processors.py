@@ -15,6 +15,17 @@ def _workspace_project_pk(request):
         return rm.kwargs["workspace_pk"]
     if rm.namespace in ("epics", "finance") and "project_pk" in rm.kwargs:
         return rm.kwargs["project_pk"]
+    if rm.namespace == "tasks" and rm.url_name == "create":
+        g = request.GET
+        if g.get("projeto", "").isdigit():
+            return int(g["projeto"])
+        if g.get("pai", "").isdigit():
+            from apps.tasks.models import Task
+            return Task.objects.filter(pk=g["pai"], owner=request.user).values_list("project_id", flat=True).first()
+        return None
+    if rm.namespace == "tasks" and rm.url_name in ("update", "detail", "delete") and "pk" in rm.kwargs:
+        from apps.tasks.models import Task
+        return Task.objects.filter(pk=rm.kwargs["pk"], owner=request.user).values_list("project_id", flat=True).first()
     if "pk" not in rm.kwargs:
         return None
     ok = (rm.namespace == "projects" and rm.url_name in {"detail", "update"}) or \

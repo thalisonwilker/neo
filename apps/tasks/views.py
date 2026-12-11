@@ -93,11 +93,39 @@ def kanban(request):
     return render(request, "tasks/kanban.html", {"columns": columns, **filter_context(request)})
 
 
+def _task_crumbs(ws, last):
+    if not ws:
+        return []
+    return [("Workspaces", reverse_lazy("projects:list")), (ws.name, ws.get_absolute_url()),
+            ("Tarefas", reverse_lazy("dashboard:project_tasks", args=[ws.pk])), (last, None)]
+
+
 class TaskCreate(OwnedFormMixin, CreateView):
     model = Task
     form_class = TaskForm
     template_name = "tasks/task_form.html"
     success_message = "Tarefa criada."
+
+    def get_workspace(self):
+        g = self.request.GET
+        if g.get("projeto", "").isdigit():
+            return get_object_or_404(Project, owner=self.request.user, pk=g["projeto"])
+        if g.get("pai", "").isdigit():
+            parent = Task.objects.filter(owner=self.request.user, pk=g["pai"]).select_related("project").first()
+            return parent.project if parent else None
+        return None
+
+    def get_form_kwargs(self):
+        kw = super().get_form_kwargs()
+        kw["workspace"] = self.get_workspace()
+        return kw
+
+    def get_context_data(self, **kw):
+        ctx = super().get_context_data(**kw)
+        ctx["workspace"] = self.get_workspace()
+        ctx["form_heading"] = "Nova tarefa"
+        ctx["breadcrumbs"] = _task_crumbs(ctx["workspace"], "Nova tarefa")
+        return ctx
 
     def get_initial(self):
         g = self.request.GET
@@ -128,6 +156,18 @@ class TaskUpdate(OwnedQuerysetMixin, OwnedFormMixin, UpdateView):
     form_class = TaskForm
     template_name = "tasks/task_form.html"
     success_message = "Tarefa atualizada."
+
+    def get_form_kwargs(self):
+        kw = super().get_form_kwargs()
+        kw["workspace"] = self.object.project
+        return kw
+
+    def get_context_data(self, **kw):
+        ctx = super().get_context_data(**kw)
+        ctx["workspace"] = self.object.project
+        ctx["form_heading"] = "Editar tarefa"
+        ctx["breadcrumbs"] = _task_crumbs(ctx["workspace"], self.object.title)
+        return ctx
 
     def get_success_url(self):
         return self.object.get_absolute_url()

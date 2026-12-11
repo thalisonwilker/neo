@@ -67,10 +67,10 @@ class ProjectTests(Base):
 
     def test_isolation(self):
         tb = ProjectType.objects.get(owner=self.b, name="Hobby")
-        pb = Project.objects.create(owner=self.b, name="Sec", type=tb)
+        pb = Project.objects.create(owner=self.b, name="Zzprivado", type=tb)
         self.assertEqual(self.client.get(reverse("projects:detail", args=[pb.pk])).status_code, 404)
         self.assertEqual(self.client.post(reverse("projects:delete", args=[pb.pk])).status_code, 404)
-        self.assertNotContains(self.client.get(reverse("projects:list")), "Sec")
+        self.assertNotContains(self.client.get(reverse("projects:list")), "Zzprivado")
 
     def test_cannot_use_other_users_type(self):
         tb = ProjectType.objects.get(owner=self.b, name="Hobby")
