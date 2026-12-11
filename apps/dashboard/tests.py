@@ -274,6 +274,10 @@ class HomeConsolidationTests(TestCase):
         r = self.client.get(reverse("projects:detail", args=[p.pk]))
         for label in ("Home", "Entrega", "Financeiro", "IA", "Integrações"):
             self.assertContains(r, f'<div class="neo-nav-section">{label}</div>')
+        lst = self.client.get(reverse("projects:list"), {"tipo": t.pk, "ctx": p.pk})
+        self.assertContains(lst, "Cliente X")
+        self.assertContains(lst, "neo-nav-group")
+        self.assertContains(lst, f"?tipo={t.pk}&amp;ctx={p.pk}")
         t2, _ = ProjectType.objects.get_or_create(owner=self.u, name="Hobby")
         p2 = Project.objects.create(owner=self.u, name="Violão", type=t2)
         self.assertNotContains(self.client.get(reverse("projects:detail", args=[p2.pk])), "neo-nav-group")

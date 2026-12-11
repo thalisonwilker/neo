@@ -13,6 +13,8 @@ def _workspace_project_pk(request):
         return None
     if rm.namespace in ("epics", "finance") and "project_pk" in rm.kwargs:
         return rm.kwargs["project_pk"]
+    if rm.namespace == "projects" and rm.url_name == "list" and request.GET.get("ctx", "").isdigit():
+        return int(request.GET["ctx"])  # lista da área aberta a partir do menu de um projeto
     if "pk" not in rm.kwargs:
         return None
     ok = (rm.namespace == "projects" and rm.url_name in {"detail", "update"}) or \
@@ -33,7 +35,9 @@ def _grouped_menu(project, path, open_count):
     from django.urls import reverse
 
     def item(label, icon, url=None, count=None, match=None):
-        active = bool(url) and (path == url or (match and path.startswith(match)))
+        active = bool(url) and (path == url.split("?")[0] or (match and match != "/projetos/" and path.startswith(match)))
+        if match == "/projetos/":
+            active = path == match
         return {"label": label, "icon": icon, "url": url, "active": active, "count": count}
 
     pk = project.pk
@@ -47,7 +51,8 @@ def _grouped_menu(project, path, open_count):
             item("Tarefas", "list-check", reverse("dashboard:project_tasks", args=[pk]), open_count),
             item("Reuniões", "users")]},
         {"key": "entrega", "label": "Entrega", "icon": "rocket", "items": [
-            item("Projetos", "folders", reverse("projects:list")),
+            item("Projetos", "folders", f"{reverse('projects:list')}?tipo={project.type_id}&ctx={pk}",
+                 match=reverse("projects:list")),
             item("Roadmap", "route", reverse("epics:roadmap", args=[pk]) if epics else None),
             item("Objetivo", "target", reverse("dashboard:project_goals", args=[pk])),
             item("Épicos", "stack-2", reverse("epics:list", args=[pk]) if epics else None,
