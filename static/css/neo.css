@@ -295,3 +295,9 @@ html.sidebar-collapsed .neo-project-head { padding: 8px; margin: 0 8px 4px; disp
   .neo-card-head { padding: 14px 14px 10px; } .neo-card-body { padding: 4px 14px 14px; }
 }
 body { overflow-x: hidden; }
+
+/* Sem sublinhado nos links de navegação (inclusive no hover) */
+.neo-sidebar a, .neo-sidebar a:hover, .neo-sidebar a:focus,
+.neo-topbar a, .neo-topbar a:hover, .neo-metric, .neo-metric:hover,
+.neo-project-row, .neo-project-row:hover, .neo-feed-item, .neo-feed-item:hover,
+.neo-task-title, .neo-task-title:hover { text-decoration: none !important; }
