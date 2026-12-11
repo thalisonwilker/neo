@@ -1,0 +1,10 @@
+{% load neo %}
+<div class="neo-card" id="goals-card">
+  {% include "components/headers/section_header.html" with title="Metas e objetivos" icon="target" url="/metas/" label="Ver todas" %}
+  <div class="pb-2">
+    {% for g in goals %}<a class="neo-project-row" href="{{ g.get_absolute_url }}"><span class="neo-icon-box"><i class="ti ti-target"></i></span>
+      <span class="neo-minw0"><span class="name d-block">{{ g.title }}</span><small>{% if g.due_date %}Prazo {{ g.due_date|date:"d/m/Y" }}{% else %}Sem prazo{% endif %}</small></span>
+      <span class="neo-progress neo-progress-col"><b>{{ g.progress }}%</b><span class="track"><span class="fill d-block" style="width:{{ g.progress|stringformat:'d' }}%"></span></span></span></a>
+    {% empty %}{% include "components/feedback/empty_state.html" with icon="target" text="Nenhuma meta ativa." %}{% endfor %}
+  </div>
+</div>

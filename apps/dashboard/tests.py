@@ -257,3 +257,15 @@ class RedesignTests(TestCase):
         self.client.post(reverse("calendar:create"), {"title": "Reunião", "start": "2026-12-12T10:00", "end": "2026-12-12T11:00"})
         from apps.core.models import Activity
         self.assertTrue(Activity.objects.filter(owner=self.a, description__contains="cadastrado").exists())
+
+
+class HomeConsolidationTests(TestCase):
+    def test_home_has_workspace_groups_and_goals(self):
+        from django.contrib.auth import get_user_model
+        u = get_user_model().objects.create_user("hc", password="x12345678")
+        self.client.force_login(u)
+        r = self.client.get(reverse("dashboard:home"))
+        for key in ("home", "entrega", "financeiro", "ia", "integracoes"):
+            self.assertContains(r, f'data-ws-group="{key}"')
+            self.assertContains(r, f'data-ws="{key}"')
+        self.assertContains(r, 'id="goals-card"')

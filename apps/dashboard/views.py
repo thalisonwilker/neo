@@ -9,6 +9,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.core.models import Activity
 from apps.epics import services as epic_services
 from apps.finance import home as finance_home
+from apps.goals.models import Goal
 from apps.notes.models import Note
 from apps.projects.models import Project
 from apps.tasks import services as tasks_services
@@ -31,6 +32,7 @@ def home(request):
         "productivity": svc.productivity(u, 7),
         "recent_notes": Note.objects.for_user(u).order_by("-updated_at")[:3],
         "activities": Activity.objects.for_user(u).select_related("project")[:4],
+        "goals": list(Goal.objects.for_user(u).filter(status=Goal.Status.ACTIVE).prefetch_related("projects", "tasks").order_by("due_date")[:4]),
         "epics_widget": epic_services.global_widget(u),
         "fin_widget": finance_home.home_widget(u, request.GET),
     }

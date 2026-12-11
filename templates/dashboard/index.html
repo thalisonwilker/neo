@@ -14,6 +14,7 @@
     <div class="neo-col-6 neo-stack">
       {% include "dashboard/_focus.html" %}
       {% include "dashboard/_projects.html" %}
+      {% include "components/widgets/goals_widget.html" %}
       {% if epics_widget %}{% include "components/widgets/epics_widget.html" with w=epics_widget %}{% endif %}
       {% if fin_widget %}{% include "components/widgets/finance_widget.html" with w=fin_widget %}{% endif %}
     </div>
