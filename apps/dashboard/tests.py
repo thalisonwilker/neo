@@ -272,8 +272,8 @@ class HomeConsolidationTests(TestCase):
         t, _ = ProjectType.objects.get_or_create(owner=self.u, name="Trabalho")
         p = Project.objects.create(owner=self.u, name="Cliente X", type=t)
         r = self.client.get(reverse("projects:detail", args=[p.pk]))
-        for key in ("home", "entrega", "financeiro", "ia", "integracoes"):
-            self.assertContains(r, f'data-ws-group="{key}"')
+        for label in ("Home", "Entrega", "Financeiro", "IA", "Integrações"):
+            self.assertContains(r, f'<div class="neo-nav-section">{label}</div>')
         t2, _ = ProjectType.objects.get_or_create(owner=self.u, name="Hobby")
         p2 = Project.objects.create(owner=self.u, name="Violão", type=t2)
-        self.assertNotContains(self.client.get(reverse("projects:detail", args=[p2.pk])), "data-ws-group")
+        self.assertNotContains(self.client.get(reverse("projects:detail", args=[p2.pk])), "neo-nav-group")

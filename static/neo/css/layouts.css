@@ -81,6 +81,11 @@ html.sidebar-collapsed .neo-project-head { padding: 8px; margin: 0 8px 4px; disp
 .neo-nav-link.is-soon:hover { background: transparent; }
 .neo-soon-tag { margin-left: auto; font-size: var(--neo-fs-xs); color: var(--neo-muted); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-pill); padding: 0 var(--neo-space-2); }
 
+/* Itens de menu sem página (em breve) */
+.neo-nav-link.is-soon { opacity: .55; cursor: not-allowed; }
+.neo-nav-link.is-soon:hover { background: transparent; }
+.neo-soon-tag { margin-left: auto; font-size: var(--neo-fs-xs); color: var(--neo-muted); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-pill); padding: 0 var(--neo-space-2); }
+
 /* Troca de workspace (grupos do menu global) */
 .neo-ws-switch { display: flex; gap: var(--neo-space-1); padding: 0 var(--neo-space-3) var(--neo-space-3); }
 .neo-ws-switch button { flex: 1; height: 36px; border: 1px solid transparent; border-radius: var(--neo-radius-sm); background: transparent; color: var(--neo-muted); cursor: pointer; font-size: 1.1rem; }
@@ -88,3 +93,4 @@ html.sidebar-collapsed .neo-project-head { padding: 8px; margin: 0 8px 4px; disp
 .neo-ws-switch button.active { background: var(--neo-active-bg); color: var(--neo-primary); border-color: rgba(var(--neo-primary-rgb), .4); }
 [data-ws-group][hidden] { display: none; }
 .sidebar-collapsed .neo-ws-switch { flex-direction: column; padding: 0 var(--neo-space-2) var(--neo-space-3); }
+.neo-nav-group + .neo-nav-group { margin-top: var(--neo-space-2); }
