@@ -48,6 +48,78 @@ uv run neo --help
 
 ---
 
+## Subir o backend (API)
+
+A API do painel web é um serviço FastAPI com PostgreSQL, autenticada pelo [Clerk](https://clerk.com/). Há duas formas de subi-la, ambas a partir da raiz do repositório. Você precisa do Docker, das chaves da sua instância do Clerk e, na opção local, do `uv`.
+
+### Opção 1: API e banco no Docker
+
+Crie o arquivo de variáveis e preencha `CLERK_JWKS_URL`, `CLERK_ISSUER`, `CLERK_SECRET_KEY` e `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`:
+
+```bash
+cp .env.compose.example .env.compose
+```
+
+A chave pública é do painel, mas o Compose a exige mesmo quando você sobe só a API ou o banco.
+
+```bash
+docker compose --env-file .env.compose up -d --build api
+```
+
+O `postgres` sobe junto e a API aplica as migrations ao iniciar. Ela fica em <http://localhost:8001>.
+
+### Opção 2: API local, com recarga automática
+
+Use esta opção para desenvolver. Suba só o banco (requer o `.env.compose` da opção 1):
+
+```bash
+docker compose --env-file .env.compose up -d postgres
+```
+
+Crie o `.env` (se já existir um, apenas acrescente as variáveis que faltam):
+
+```bash
+cp -n .env.api.example .env
+```
+
+No `.env`, preencha as variáveis do Clerk e troque a porta do banco de `5432` para `5433`, que é a publicada pelo Compose:
+
+```bash
+NEO_DATABASE_URL="postgresql+asyncpg://neo:neo@localhost:5433/neo"
+```
+
+Instale as dependências, aplique as migrations e inicie a API:
+
+```bash
+uv sync --extra api
+```
+
+```bash
+uv run alembic upgrade head
+```
+
+```bash
+uv run uvicorn neo.interfaces.api.app:app --port 8001 --reload
+```
+
+### Liberar o seu acesso
+
+Só e-mails da Lista de permissão conseguem fazer o primeiro acesso. O comando usa o banco definido em `NEO_DATABASE_URL`, então siga o passo do `.env` da opção 2 mesmo que a API rode no Docker:
+
+```bash
+uv run neo api permitir voce@exemplo.com
+```
+
+### Conferir se está no ar
+
+```bash
+curl http://localhost:8001/health
+```
+
+A resposta é `200` quando a API e o banco estão no ar, e `503` se o banco não responder. A documentação interativa fica em <http://localhost:8001/docs>.
+
+---
+
 ## Veja na Prática
 
 ```bash
