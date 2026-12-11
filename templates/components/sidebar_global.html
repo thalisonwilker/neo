@@ -1,0 +1,25 @@
+{% with ns=request.resolver_match.namespace name=request.resolver_match.url_name %}
+<a class="neo-brand" href="{% url 'dashboard:home' %}"><i class="ti ti-hexagon-letter-n"></i><span class="neo-label">Neo</span></a>
+<nav class="neo-nav">
+  <div class="neo-nav-section">Workspace global</div>
+  <a class="neo-nav-link {% if ns == 'dashboard' and name == 'home' %}active{% endif %}" href="{% url 'dashboard:home' %}" title="Visão geral"><i class="ti ti-home"></i><span class="neo-label">Visão geral</span></a>
+  <a class="neo-nav-link {% if ns == 'tasks' and request.GET.projeto == 'inbox' %}active{% endif %}" href="{% url 'tasks:list' %}?projeto=inbox" title="Caixa de entrada"><i class="ti ti-inbox"></i><span class="neo-label">Caixa de entrada</span>{% if nav_inbox_count %}<span class="neo-count">{{ nav_inbox_count }}</span>{% endif %}</a>
+  <a class="neo-nav-link {% if ns == 'projects' and name == 'list' and not request.GET.tipo %}active{% endif %}" href="{% url 'projects:list' %}" title="Todos os projetos"><i class="ti ti-folders"></i><span class="neo-label">Todos os projetos</span></a>
+  <a class="neo-nav-link {% if ns == 'tasks' and request.GET.projeto != 'inbox' %}active{% endif %}" href="{% url 'tasks:list' %}" title="Minhas tarefas"><i class="ti ti-list-check"></i><span class="neo-label">Minhas tarefas</span></a>
+  <a class="neo-nav-link {% if ns == 'calendar' %}active{% endif %}" href="{% url 'calendar:index' %}" title="Calendário"><i class="ti ti-calendar"></i><span class="neo-label">Calendário</span></a>
+  <a class="neo-nav-link {% if ns == 'notes' %}active{% endif %}" href="{% url 'notes:list' %}" title="Anotações"><i class="ti ti-notes"></i><span class="neo-label">Anotações</span></a>
+  <a class="neo-nav-link {% if ns == 'goals' %}active{% endif %}" href="{% url 'goals:list' %}" title="Metas"><i class="ti ti-target"></i><span class="neo-label">Metas</span></a>
+  <a class="neo-nav-link {% if ns == 'analytics' %}active{% endif %}" href="{% url 'analytics:index' %}" title="Relatórios"><i class="ti ti-chart-bar"></i><span class="neo-label">Relatórios</span></a>
+
+  <div class="neo-nav-divider"></div>
+  <div class="neo-nav-section" style="padding-top:4px">Minhas áreas</div>
+  {% for a in nav_areas %}
+  <a class="neo-nav-link {% if ns == 'projects' and name == 'list' and request.GET.tipo == a.pk|stringformat:'s' %}active{% endif %}" href="{% url 'projects:list' %}?tipo={{ a.pk }}" title="{{ a.name }}"><i class="ti ti-{{ a.icon }}" style="color:{{ a.color }}"></i><span class="neo-label">{{ a.name }}</span>{% if a.active_count %}<span class="neo-count">{{ a.active_count }}</span>{% endif %}</a>
+  {% endfor %}
+  <a class="neo-nav-link neo-add" href="{% url 'projects:type_create' %}" title="Nova área"><i class="ti ti-plus"></i><span class="neo-label">Nova área</span></a>
+
+  <div class="neo-nav-divider"></div>
+  <a class="neo-nav-link {% if ns == 'accounts' %}active{% endif %}" href="{% url 'accounts:profile' %}" title="Configurações"><i class="ti ti-settings"></i><span class="neo-label">Configurações</span></a>
+  <a class="neo-nav-link {% if ns == 'projects' and name|slice:':4' == 'type' %}active{% endif %}" href="{% url 'projects:type_list' %}" title="Tipos de projetos"><i class="ti ti-stack-2"></i><span class="neo-label">Tipos de projetos</span></a>
+</nav>
+{% endwith %}

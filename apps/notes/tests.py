@@ -14,12 +14,12 @@ class NoteTests(TestCase):
         self.client.force_login(self.a)
 
     def test_create_with_tags_and_search(self):
-        self.client.post(reverse("notes:create"), {"title": "Ideia", "body": "# Olá", "tags_text": "x, y"})
+        self.client.post(reverse("notes:create"), {"title": "Ideia solta", "body": "# Olá", "tags_text": "x, y"})
         n = Note.objects.get()
         self.assertEqual(n.tags.count(), 2)
-        self.assertContains(self.client.get(reverse("notes:list"), {"q": "Olá"}), "Ideia")
-        self.assertNotContains(self.client.get(reverse("notes:list"), {"q": "zzz"}), "Ideia")
-        self.assertContains(self.client.get(reverse("notes:list"), {"tag": "x"}), "Ideia")
+        self.assertContains(self.client.get(reverse("notes:list"), {"q": "Olá"}), "Ideia solta")
+        self.assertNotContains(self.client.get(reverse("notes:list"), {"q": "zzz"}), "Ideia solta")
+        self.assertContains(self.client.get(reverse("notes:list"), {"tag": "x"}), "Ideia solta")
 
     def test_markdown_sanitized(self):
         n = Note.objects.create(owner=self.a, title="m", body="**negrito** <script>alert(1)</script>")

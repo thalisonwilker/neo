@@ -53,6 +53,63 @@ class Task(OwnedModel):
     def get_absolute_url(self):
         return reverse("tasks:detail", args=[self.pk])
 
+    MAX_DEPTH = 2  # tarefa principal (0) + até 2 subníveis
+
+    @property
+    def depth(self):
+        """Nível na hierarquia: 0 = principal, 1 = subtarefa, 2 = sub-subtarefa."""
+        d, node = 0, self
+        while node.parent_id:
+            d += 1
+            node = node.parent
+            if d > 50:  # proteção contra ciclos corrompidos
+                break
+        return d
+
+    @property
+    def can_have_subtasks(self):
+        return self.depth < self.MAX_DEPTH
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None or "project" in update_fields or "project_id" in update_fields:
+            self._propagate_project()
+
+    def _propagate_project(self):
+        """Subtarefas sempre acompanham o projeto da tarefa pai."""
+        level = [self.pk]
+        while level:
+            Task.objects.filter(parent_id__in=level).exclude(project_id=self.project_id).update(project_id=self.project_id)
+            level = list(Task.objects.filter(parent_id__in=level).values_list("pk", flat=True))
+
+    def height(self):
+        """Quantos níveis de descendentes esta tarefa tem abaixo de si."""
+        h, level = 0, [self.pk] if self.pk else []
+        while level:
+            level = list(Task.objects.filter(parent_id__in=level).values_list("pk", flat=True))
+            if level:
+                h += 1
+        return h
+
+    def descendants(self):
+        """Lista (tarefa, nível relativo) em ordem de árvore."""
+        out = []
+
+        def walk(node, lvl):
+            for child in node.subtasks.all():
+                out.append((child, lvl))
+                walk(child, lvl + 1)
+        walk(self, 1)
+        return out
+
+    def ancestors(self):
+        chain, node = [], self.parent
+        while node is not None and len(chain) < 10:
+            chain.append(node)
+            node = node.parent
+        return chain[::-1]
+
     @property
     def is_inbox(self):
         return self.project_id is None and self.parent_id is None

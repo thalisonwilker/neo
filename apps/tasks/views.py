@@ -132,7 +132,8 @@ class TaskDetail(OwnedQuerysetMixin, DetailView):
 
     def get_context_data(self, **kw):
         ctx = super().get_context_data(**kw)
-        ctx["subtasks"] = self.object.subtasks.all()
+        ctx["subtasks"] = self.object.descendants()
+        ctx["ancestors"] = self.object.ancestors()
         ctx["checklist_form"] = ChecklistForm()
         ctx["notes"] = self.object.notes.all()
         return ctx
