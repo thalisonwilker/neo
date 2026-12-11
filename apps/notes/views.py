@@ -6,6 +6,7 @@ from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from apps.core.mixins import OwnedFormMixin, OwnedQuerysetMixin
+from apps.core.models import log_activity
 
 from .forms import NoteForm
 from .models import Note
@@ -36,6 +37,11 @@ class NoteCreate(OwnedFormMixin, CreateView):
     form_class = NoteForm
     template_name = "notes/note_form.html"
     success_message = "Anotação criada."
+
+    def form_valid(self, form):
+        resp = super().form_valid(form)
+        log_activity(self.request.user, f"Anotação “{self.object.title}” criada.", self.object.project)
+        return resp
 
     def get_initial(self):
         g, init = self.request.GET, {}
@@ -82,6 +88,7 @@ class QuickNote(View):
     def post(self, request):
         text = request.POST.get("body", "").strip()
         if text:
-            Note.objects.create(owner=request.user, title=(text.splitlines()[0][:60] or "Anotação rápida"), body=text)
+            note = Note.objects.create(owner=request.user, title=(text.splitlines()[0][:60] or "Anotação rápida"), body=text)
+            log_activity(request.user, f"Anotação “{note.title}” criada.")
             messages.success(request, "Anotação salva.")
         return redirect("dashboard:home")

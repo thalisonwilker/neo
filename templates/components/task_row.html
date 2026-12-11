@@ -1,0 +1,16 @@
+{% load neo %}{# t = tarefa (com project/type carregados); dash = alterna via painel global (HTMX parcial) #}
+<div class="neo-task {% if t.status == 'done' %}is-done{% endif %}">
+  {% if dash %}
+  <input type="checkbox" class="neo-check" {% if t.status == 'done' %}checked{% endif %} aria-label="Concluir {{ t.title }}"
+         hx-post="{% url 'dashboard:toggle_task' t.pk %}" hx-trigger="change" hx-target="#focus-card" hx-swap="outerHTML" hx-disabled-elt="this">
+  {% else %}
+  <input type="checkbox" class="neo-check" {% if t.status == 'done' %}checked{% endif %} aria-label="Concluir {{ t.title }}"
+         hx-post="{% url 'tasks:toggle_done' t.pk %}" hx-trigger="change" hx-swap="none" hx-disabled-elt="this">
+  {% endif %}
+  <div class="neo-task-main">
+    <a class="neo-task-title" href="{{ t.get_absolute_url }}">{{ t.title }}</a>
+    <span class="neo-task-sub">{% if t.project %}<span class="neo-dot" style="background:{{ t.project.type.color }}"></span>{{ t.project.name }}{% else %}<i class="ti ti-inbox"></i>Caixa de entrada{% endif %}</span>
+  </div>
+  <span class="neo-prio neo-prio-{{ t.priority }}">{{ t.priority|prio_label }}</span>
+  <span class="neo-due {% if t.is_overdue %}late{% endif %}"><i class="ti ti-calendar-event"></i>{{ t.due_date|due_label }}</span>
+</div>

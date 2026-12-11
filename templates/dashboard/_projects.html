@@ -1,0 +1,7 @@
+{% url 'projects:create' as new_project_url %}<div class="neo-card" id="projects-card" {% if oob %}hx-swap-oob="true"{% endif %}>
+  <div class="neo-card-head"><h3><i class="ti ti-stack-2"></i>Projetos em andamento</h3><a class="neo-link" href="{% url 'projects:list' %}?status=active">Ver todos</a></div>
+  <div class="pb-2">
+    {% for p in projects_progress %}{% include "components/project_row.html" %}
+    {% empty %}{% include "components/empty_state.html" with icon="folder-plus" text="Nenhum projeto ativo." url=new_project_url action="Criar projeto" %}{% endfor %}
+  </div>
+</div>

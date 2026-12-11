@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block title %}Visão geral{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>{% endblock %}
+{% block content %}
+<div class="neo-stack">
+  <section class="neo-hero">
+    {% now "l, j \d\e F \d\e Y" as today_label %}
+    <h1>Olá, {{ user.first_name|default:user.username }}!</h1>
+    <p>{{ today_label|lower|capfirst }}</p>
+  </section>
+
+  {% include "dashboard/_metrics.html" %}
+
+  <div class="neo-grid">
+    <div class="neo-col-6 neo-stack">
+      {% include "dashboard/_focus.html" %}
+      {% include "dashboard/_projects.html" %}
+    </div>
+    <div class="neo-col-6 neo-stack">
+      {% include "components/weekly_calendar.html" %}
+      {% include "components/productivity_chart.html" %}
+      <div class="neo-grid">
+        <div class="neo-col-6" style="min-width:0">{% include "components/recent_notes.html" with notes=recent_notes %}</div>
+        <div class="neo-col-6" style="min-width:0">{% include "components/activity_feed.html" %}</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}{% include "components/productivity_chart.js.html" %}{% endblock %}

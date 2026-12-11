@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', function () {
     locale: 'pt-br', initialView: 'dayGridMonth', height: 'auto', navLinks: true, nowIndicator: true,
     headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth' },
     buttonText: { today: 'Hoje', month: 'Mês', week: 'Semana', day: 'Dia', list: 'Agenda' },
-    events: "{% url 'calendar:feed' %}",
+    events: "{% url 'calendar:feed' %}{% if ws_project %}?projeto={{ ws_project.pk }}{% endif %}",
     dateClick: function (i) { location.href = "{% url 'calendar:create' %}?data=" + i.dateStr.substring(0, 10); }
   });
   cal.render();

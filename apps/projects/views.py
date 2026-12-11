@@ -1,8 +1,9 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
@@ -105,16 +106,41 @@ class ProjectUpdate(OwnedQuerysetMixin, OwnedFormMixin, UpdateView):
 
 
 class ProjectDetail(OwnedQuerysetMixin, DetailView):
+    """Dashboard individual do projeto (workspace contextual)."""
+
     model = Project
-    template_name = "projects/project_detail.html"
+    template_name = "projects/dashboard.html"
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("type").prefetch_related("tags")
 
     def get_context_data(self, **kw):
         ctx = super().get_context_data(**kw)
         p = self.object
-        ctx["tasks"] = p.tasks.filter(parent__isnull=True).order_by("status", "due_date")
-        ctx["notes"] = p.notes.all()[:10]
-        ctx["events"] = p.events.all()[:10]
-        ctx["activities"] = p.activities.all()[:20]
+        today = timezone.localdate()
+        tasks = p.tasks.filter(parent__isnull=True)
+        agg = tasks.aggregate(
+            total=Count("id"), done=Count("id", filter=Q(status="done")),
+            overdue=Count("id", filter=Q(due_date__lt=today) & ~Q(status="done")),
+            today=Count("id", filter=Q(due_date=today) & ~Q(status="done")))
+        open_tasks = tasks.exclude(status="done")
+        ctx.update(
+            stats=agg, pct=round(agg["done"] * 100 / agg["total"]) if agg["total"] else (100 if p.status == "done" else 0),
+            priority_tasks=list(open_tasks.select_related("project", "project__type").order_by("-priority", "due_date", "id")[:6]),
+            upcoming=list(open_tasks.filter(due_date__isnull=False).order_by("due_date")[:5]),
+            notes=list(p.notes.order_by("-updated_at")[:4]), activities=list(p.activities.all()[:6]),
+            metrics=[
+                {"key": "open", "label": "Tarefas abertas", "value": agg["total"] - agg["done"], "icon": "list-check", "tone": "blue",
+                 "url": reverse("dashboard:project_tasks", args=[p.pk])},
+                {"key": "today", "label": "Para hoje", "value": agg["today"], "icon": "calendar-event", "tone": "purple",
+                 "url": reverse("dashboard:project_tasks", args=[p.pk]) + "?prazo=hoje"},
+                {"key": "overdue", "label": "Atrasadas", "value": agg["overdue"], "icon": "clock-exclamation", "tone": "red",
+                 "url": reverse("dashboard:project_tasks", args=[p.pk]) + "?prazo=atrasadas"},
+                {"key": "done", "label": "Concluídas", "value": agg["done"], "icon": "circle-check", "tone": "green",
+                 "url": reverse("dashboard:project_tasks", args=[p.pk]) + "?status=done",
+                 "compare": {"text": f"de {agg['total']} no total", "direction": "flat"} if agg["total"] else None},
+            ],
+        )
         return ctx
 
 

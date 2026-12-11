@@ -1,0 +1,40 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-br" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}Neo{% endblock %} · Neo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0/dist/css/tabler.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="{% static 'css/neo.css' %}">
+  <script>
+    (function(){var t=localStorage.getItem('neo-theme')||'dark';document.documentElement.setAttribute('data-bs-theme',t);
+    if(localStorage.getItem('neo-sidebar')==='collapsed')document.documentElement.classList.add('sidebar-collapsed');})();
+  </script>
+  {% block head %}{% endblock %}
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+{% if user.is_authenticated %}
+<div class="neo-app">
+  <div class="neo-sidebar-backdrop" id="sidebar-backdrop"></div>
+  <aside class="neo-sidebar" id="sidebar" aria-label="Navegação">{% block sidebar %}{% endblock %}</aside>
+  <div class="neo-main">
+    {% include "components/topbar.html" %}
+    <main class="neo-content">
+      {% for message in messages %}
+      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible" role="alert">{{ message }}<a class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></a></div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% else %}
+<div class="page page-center">{% block auth %}{% endblock %}</div>
+{% endif %}
+<script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0/dist/js/tabler.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js"></script>
+<script src="{% static 'js/neo.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

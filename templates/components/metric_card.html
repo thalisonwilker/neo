@@ -1,0 +1,7 @@
+<a class="neo-metric tone-{{ m.tone }}" href="{{ m.url }}">
+  <span class="neo-icon-box"><i class="ti ti-{{ m.icon }}"></i></span>
+  <span>
+    <span class="neo-metric-label d-block">{{ m.label }}</span>
+    <span class="neo-metric-value">{{ m.value }}</span>{% if m.compare %}<span class="neo-metric-compare {% if m.compare.good %}good{% elif m.compare.bad %}bad{% endif %}">{% if m.compare.direction == "up" %}<i class="ti ti-arrow-up"></i> {% elif m.compare.direction == "down" %}<i class="ti ti-arrow-down"></i> {% endif %}{{ m.compare.text }}</span>{% endif %}
+  </span>
+</a>

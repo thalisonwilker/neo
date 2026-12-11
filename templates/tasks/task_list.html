@@ -2,8 +2,8 @@
 {% block content %}
 <div class="page-header d-flex justify-content-between align-items-center"><h2 class="page-title">Tarefas</h2>
   <div class="d-flex gap-2">
-    <div class="btn-group"><a class="btn active" href="{% url 'tasks:list' %}">Lista</a><a class="btn" href="{% url 'tasks:kanban' %}">Kanban</a><a class="btn" href="{% url 'calendar:index' %}">Calendário</a></div>
-    <a class="btn btn-primary" href="{% url 'tasks:create' %}"><i class="ti ti-plus me-1"></i>Nova tarefa</a></div></div>
+    {% if not ws_project %}<div class="btn-group"><a class="btn active" href="{% url 'tasks:list' %}">Lista</a><a class="btn" href="{% url 'tasks:kanban' %}">Kanban</a><a class="btn" href="{% url 'calendar:index' %}">Calendário</a></div>{% endif %}
+    <a class="btn btn-primary" href="{% url 'tasks:create' %}{% if ws_project %}?projeto={{ ws_project.pk }}{% endif %}"><i class="ti ti-plus me-1"></i>Nova tarefa</a></div></div>
 {% include "tasks/_filters.html" %}
 <div class="d-flex gap-2 mb-2">
   <a class="badge bg-blue-lt" href="?projeto=inbox"><i class="ti ti-inbox"></i> Caixa de entrada ({{ inbox_count }})</a>

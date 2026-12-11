@@ -1,38 +1,67 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
-from django.shortcuts import render
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
+from django.views.decorators.http import require_GET, require_POST
 
-from apps.analytics.services import PERIODS, compute, parse_filters
-from apps.calendar_app.models import Event
 from apps.core.models import Activity
-from apps.goals.models import Goal
-from apps.projects.models import ProjectType
+from apps.notes.models import Note
+from apps.projects.models import Project
 from apps.tasks.models import Task
+from apps.tasks.views import _record_status
+
+from . import services as svc
+
+
+def _focus_ctx(user):
+    return {"focus": svc.focus_tasks(user), "metrics": svc.global_metrics(user),
+            "projects_progress": svc.projects_in_progress(user)}
 
 
 def home(request):
     u = request.user
-    period, type_id = parse_filters(request)
-    today = timezone.localdate()
-    tasks = Task.objects.for_user(u).filter(parent__isnull=True).select_related("project", "project__type")
-    if type_id:
-        tasks = tasks.filter(project__type_id=type_id)
-    open_tasks = tasks.exclude(status="done")
-    activities = Activity.objects.for_user(u)
-    if type_id:
-        activities = activities.filter(project__type_id=type_id)
-    events = Event.objects.for_user(u).filter(start__gte=timezone.now()).select_related("project")
-    if type_id:
-        events = events.filter(project__type_id=type_id)
     ctx = {
-        "m": compute(u, period, type_id), "periods": PERIODS, "period": period, "type_id": type_id,
-        "types": ProjectType.objects.for_user(u),
-        "today_tasks": open_tasks.filter(due_date=today)[:10],
-        "overdue_tasks": open_tasks.filter(due_date__lt=today)[:10],
-        "inbox_count": Task.objects.for_user(u).filter(project__isnull=True, parent__isnull=True).exclude(status="done").count(),
-        "events": events[:6],
-        "activities": activities.select_related("project")[:8],
-        "goals": Goal.objects.for_user(u).filter(status="active").prefetch_related("projects", "tasks")[:5],
+        **_focus_ctx(u),
+        **svc.week_context(u),
+        "productivity": svc.productivity(u, 7),
+        "recent_notes": Note.objects.for_user(u).order_by("-updated_at")[:3],
+        "activities": Activity.objects.for_user(u).select_related("project")[:4],
     }
-    return render(request, "dashboard/home.html", ctx)
+    return render(request, "dashboard/index.html", ctx)
+
+
+@require_POST
+def toggle_task(request, pk):
+    """Conclui/reabre uma tarefa pelo dashboard e devolve foco + indicadores + projetos (HTMX)."""
+    task = get_object_or_404(Task, pk=pk, owner=request.user)
+    _record_status(request, task, Task.Status.TODO if task.status == Task.Status.DONE else Task.Status.DONE)
+    resp = render(request, "dashboard/_focus_response.html", _focus_ctx(request.user))
+    resp["HX-Trigger"] = "neo:tasks-changed"
+    return resp
+
+
+def _parse_date(value):
+    try:
+        return date.fromisoformat(value or "")
+    except ValueError:
+        return None
+
+
+@require_GET
+def week(request):
+    """Parcial do calendário semanal (HTMX)."""
+    project = None
+    if request.GET.get("projeto", "").isdigit():
+        project = get_object_or_404(Project, pk=request.GET["projeto"], owner=request.user)
+    ctx = svc.week_context(request.user, _parse_date(request.GET.get("start")), _parse_date(request.GET.get("sel")), project)
+    return render(request, "components/weekly_calendar.html", ctx)
+
+
+@require_GET
+def productivity(request):
+    days = svc.PRODUCTIVITY_RANGES.get(request.GET.get("dias", "7"), 7)
+    project = None
+    if request.GET.get("projeto", "").isdigit():
+        project = get_object_or_404(Project, pk=request.GET["projeto"], owner=request.user)
+    return JsonResponse(svc.productivity(request.user, days, project))

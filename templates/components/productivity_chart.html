@@ -1,0 +1,10 @@
+{% if productivity %}{{ productivity|json_script:"productivity-data" }}{% endif %}
+<div class="neo-card">
+  <div class="neo-card-head">
+    <h3><i class="ti ti-chart-bar"></i>Produtividade semanal</h3>
+    <select class="neo-select" id="productivity-range" aria-label="Período" data-url="{% url 'dashboard:productivity' %}{% if project %}?projeto={{ project.pk }}{% endif %}">
+      <option value="7">Últimos 7 dias</option><option value="14">Últimos 14 dias</option><option value="30">Últimos 30 dias</option>
+    </select>
+  </div>
+  <div class="neo-chart-box"><canvas id="chart-productivity" aria-label="Tarefas concluídas por dia" role="img"></canvas></div>
+</div>
