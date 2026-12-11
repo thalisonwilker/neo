@@ -1,5 +1,5 @@
 {% load neo %}
-<div class="card mb-3"><div class="card-header"><h3 class="card-title">Dependências</h3></div>
+<div class="card"><div class="card-header"><h3 class="card-title">Dependências</h3></div>
   <div class="list-group list-group-flush">
     {% for d in depends %}<div class="list-group-item d-flex align-items-center gap-2"><span class="small text-secondary">Depende de</span><a href="{{ d.other.get_absolute_url }}" class="flex-fill">{{ d.other.title }}</a>
       <span class="badge bg-{{ d.other.status|status_color }}-lt">{{ d.other.get_status_display }}</span>
@@ -15,6 +15,3 @@
     <select class="form-select form-select-sm" name="other" required aria-label="Tarefa"><option value="">Tarefa…</option>{% for c in dep_candidates %}<option value="{{ c.pk }}">{{ c.title|truncatechars:40 }}</option>{% endfor %}</select>
     <button class="btn btn-sm btn-primary">Vincular</button></form>{% endif %}
 </div>
-<div class="card"><div class="card-header"><h3 class="card-title">Comentários</h3></div>
-  <div class="list-group list-group-flush">{% for c in comments %}<div class="list-group-item"><div>{{ c.body|linebreaksbr }}</div><div class="small text-secondary">{{ c.created_at|rel_datetime }}</div></div>{% empty %}<div class="list-group-item text-secondary">Nenhum comentário.</div>{% endfor %}</div>
-  <form class="card-footer d-flex gap-2" method="post" action="{% url 'tasks:comment_add' task.pk %}">{% csrf_token %}<input class="form-control form-control-sm" name="body" placeholder="Comentar…" required><button class="btn btn-sm btn-primary">Enviar</button></form></div>

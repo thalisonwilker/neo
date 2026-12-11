@@ -435,3 +435,16 @@ button.neo-twisty[aria-expanded="false"] i, .collapsed.neo-twisty i { transform:
 .neo-resched-form input { background: var(--neo-card); color: var(--neo-text); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-sm); padding: var(--neo-space-1) var(--neo-space-2); color-scheme: light dark; }
 .neo-meet-empty { text-align: center; color: var(--neo-muted); padding: var(--neo-space-8) var(--neo-space-4); margin: 0; }
 @media (max-width: 991.98px) { .neo-meet-board { grid-template-columns: 1fr; } .neo-meet-body { padding-left: var(--neo-space-5); } }
+
+/* ---------- Detalhe da tarefa ---------- */
+.neo-task-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--neo-space-4); align-items: start; }
+.neo-task-badges { display: flex; flex-wrap: wrap; gap: var(--neo-space-2); align-items: center; margin-top: var(--neo-space-2); font-size: var(--neo-fs-sm); }
+.neo-props { margin: 0; padding: var(--neo-space-2) var(--neo-space-5); }
+.neo-props > div { display: flex; justify-content: space-between; align-items: center; gap: var(--neo-space-3); padding: var(--neo-space-3) 0; border-bottom: 1px solid var(--neo-border); font-size: var(--neo-fs-sm); }
+.neo-props > div:last-child { border-bottom: 0; }
+.neo-props dt { color: var(--neo-muted); font-weight: var(--neo-fw-medium); }
+.neo-props dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.neo-task-progress { display: flex; align-items: center; gap: var(--neo-space-3); padding: var(--neo-space-3) var(--neo-space-5); border-bottom: 1px solid var(--neo-border); }
+.neo-task-progress .track { flex: 1; height: 6px; border-radius: 3px; background: var(--neo-border); overflow: hidden; }
+.neo-task-progress .fill { display: block; height: 100%; background: var(--neo-success); }
+@media (max-width: 991.98px) { .neo-task-layout { grid-template-columns: minmax(0, 1fr); } }

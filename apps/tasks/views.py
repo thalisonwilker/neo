@@ -245,6 +245,10 @@ class TaskDetail(OwnedQuerysetMixin, DetailView):
                                  .exclude(status="canceled") if t.project_id else Task.objects.none())
         ctx["relations"] = services.RELATIONS
         ctx["comments"] = t.comments.all()
+        subs = [s for s, _ in ctx["subtasks"]]
+        ctx["sub_total"] = len([s for s in subs if s.status != "canceled"])
+        ctx["sub_done"] = len([s for s in subs if s.status == "done"])
+        ctx["sub_pct"] = round(ctx["sub_done"] * 100 / ctx["sub_total"]) if ctx["sub_total"] else 0
         return ctx
 
 
