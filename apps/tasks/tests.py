@@ -348,3 +348,24 @@ class TaskBoardAndListTests(TestCase):
         self.assertEqual((r.json()["column"], r.json()["late"]), ("late", True))
         other = Task.objects.create(owner=self.o, title="Alheia")
         self.assertEqual(self.client.post(reverse("tasks:set_status", args=[other.pk]), {"status": "done"}, **h).status_code, 404)
+
+
+class SubtasksCountAsTasksTests(TestCase):
+    def setUp(self):
+        self.u = User.objects.create_user("s", "s@x.com", "Senha-forte-123")
+        self.client.force_login(self.u)
+        self.ws = Project.objects.create(owner=self.u, name="WS", type=ProjectType.objects.get(owner=self.u, name="Hobby"))
+
+    def test_subtasks_are_counted_in_workspace_dashboard_progress_and_productivity(self):
+        root = Task.objects.create(owner=self.u, title="Raiz", project=self.ws)
+        s1 = Task.objects.create(owner=self.u, title="S1", project=self.ws, parent=root)
+        Task.objects.create(owner=self.u, title="S2", project=self.ws, parent=root,
+                            due_date=timezone.localdate() - timedelta(days=1))
+        cards = lambda: {c["label"]: c["value"] for c in self.client.get(reverse("projects:detail", args=[self.ws.pk])).context["task_cards"]}
+        self.assertEqual(cards(), {"Todas as tarefas": 3, "Para hoje": 0, "Em atraso": 1, "Concluídas": 0})
+        s1.set_status("done")
+        self.assertEqual(cards()["Concluídas"], 1)
+        self.ws.refresh_from_db()
+        self.assertEqual(self.ws.progress, 33)
+        from apps.dashboard import services
+        self.assertEqual(services.productivity(self.u, 7, self.ws)["total"], 1)

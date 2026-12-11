@@ -121,7 +121,7 @@ class ProjectDetail(OwnedQuerysetMixin, DetailView):
         ctx = super().get_context_data(**kw)
         p = self.object
         today = timezone.localdate()
-        tasks = p.tasks.filter(parent__isnull=True).exclude(status="canceled")
+        tasks = p.tasks.exclude(status="canceled")  # subtarefas contam como tarefas
         agg = tasks.aggregate(
             total=Count("id"), done=Count("id", filter=Q(status="done")),
             overdue=Count("id", filter=Q(due_date__lt=today) & ~Q(status__in=("done", "canceled"))),

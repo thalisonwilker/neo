@@ -91,7 +91,7 @@ def workspace(request):
         ctx.update(
             layout_template=PROJECT_LAYOUT, ws_project=project,
             ws_modules=[_module_item(m, project, request.path) for m in modules_for(project)],
-            ws_menu=_grouped_menu(project, request.path, project.tasks.exclude(status__in=("done", "canceled")).filter(parent__isnull=True).count())
+            ws_menu=_grouped_menu(project, request.path, project.tasks.exclude(status__in=("done", "canceled")).count())
             ,
             ws_projects=list(Project.objects.for_user(user).filter(status__in=["active", "planned", "paused"])
                              .select_related("type").order_by("name")[:30]),
@@ -106,7 +106,7 @@ def workspace(request):
             .filter(Q(total_count__gt=0) | ~Q(name__in=defaults)))
     open_tasks = Task.objects.for_user(user).exclude(status__in=("done", "canceled"))
     ctx["nav_inbox_count"] = open_tasks.filter(project__isnull=True, parent__isnull=True).count()
-    ctx["nav_open_count"] = open_tasks.filter(parent__isnull=True).count()
+    ctx["nav_open_count"] = open_tasks.count()
     overdue = open_tasks.filter(due_date__lt=timezone.localdate())
     ctx["nav_overdue_count"] = overdue.count()
     ctx["nav_overdue"] = list(overdue.order_by("due_date")[:5])

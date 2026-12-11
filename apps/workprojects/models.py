@@ -38,7 +38,7 @@ class WorkProject(OwnedModel):
 
     @property
     def progress(self):
-        qs = self.tasks.filter(parent__isnull=True).exclude(status="canceled")
+        qs = self.tasks.exclude(status="canceled")
         total = qs.count()
         if not total:
             return 100 if self.status == self.Status.DONE else 0

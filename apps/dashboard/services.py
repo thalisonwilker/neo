@@ -15,7 +15,7 @@ PRODUCTIVITY_RANGES = {"7": 7, "14": 14, "15": 15, "30": 30}
 
 
 def _tasks(user, project=None):
-    qs = Task.objects.for_user(user).filter(parent__isnull=True).exclude(status="canceled")
+    qs = Task.objects.for_user(user).exclude(status="canceled")  # subtarefas contam como tarefas
     return qs.filter(project=project) if project else qs
 
 
@@ -86,9 +86,9 @@ def focus_tasks(user, limit=4):
 def projects_in_progress(user, limit=5):
     today = timezone.localdate()
     qs = (Project.objects.for_user(user).filter(status="active").select_related("type")
-          .annotate(total_tasks=Count("tasks", filter=Q(tasks__parent__isnull=True) & ~Q(tasks__status="canceled")),
-                    done_tasks=Count("tasks", filter=Q(tasks__parent__isnull=True, tasks__status="done")),
-                    next_task_due=Min("tasks__due_date", filter=Q(tasks__parent__isnull=True) & ~Q(tasks__status__in=("done", "canceled"))))
+          .annotate(total_tasks=Count("tasks", filter=~Q(tasks__status="canceled")),
+                    done_tasks=Count("tasks", filter=Q(tasks__status="done")),
+                    next_task_due=Min("tasks__due_date", filter=~Q(tasks__status__in=("done", "canceled"))))
           .order_by("-priority", "due_date", "-created_at")[:limit])
     rows = list(qs)
     for p in rows:

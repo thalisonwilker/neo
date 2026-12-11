@@ -95,8 +95,8 @@ class Project(OwnedModel):
 
     @property
     def progress(self):
-        """Todas as tarefas válidas (principais, não canceladas), com ou sem épico."""
-        qs = self.tasks.filter(parent__isnull=True).exclude(status="canceled")
+        """Todas as tarefas válidas (inclusive subtarefas, exceto canceladas), com ou sem épico."""
+        qs = self.tasks.exclude(status="canceled")
         total = qs.count()
         if not total:
             return 100 if self.status == self.Status.DONE else 0
