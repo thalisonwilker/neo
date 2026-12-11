@@ -1,7 +1,7 @@
 /**
  * Regras de acesso do painel (spec 0036, domínio "Painel Web (Acesso)").
  *
- * São funções puras, sem Clerk e sem Next: o proxy, o layout e a página raiz
+ * São funções puras, sem Next: o proxy, o layout e a página raiz
  * consomem estas regras, e os testes as exercitam diretamente.
  */
 
@@ -17,19 +17,19 @@ const isUnder = (pathname: string, base: string): boolean =>
   pathname === base || pathname.startsWith(`${base}/`);
 
 /**
- * 0036 AC-1 e 0037 AC-11: /dashboard, /api, /primeiro-acesso e /boas-vindas exigem sessão;
- * o restante (inclusive entrada e cadastro) é público.
+ * 0036 AC-1 e 0037 AC-11: /dashboard, /primeiro-acesso e /boas-vindas exigem sessão;
+ * o restante é público
+ * (inclusive `/api/neo`, em que a própria API exige a Sessão — 0052 AC-14).
  */
 export function isProtectedPath(pathname: string): boolean {
   return (
     isUnder(pathname, '/dashboard') ||
-    isUnder(pathname, '/api') ||
     isUnder(pathname, PRIMEIRO_ACESSO_PATH) ||
     isUnder(pathname, BOAS_VINDAS_PATH)
   );
 }
 
-/** Rotas de entrada e cadastro, inclusive as etapas do Clerk (ex.: /auth/sign-in/factor-one). */
+/** Rotas de entrada e cadastro, inclusive subcaminhos. */
 function isAuthFlowPath(path: string): boolean {
   const pathOnly = path.split('?')[0];
   return isUnder(pathOnly, SIGN_IN_PATH) || isUnder(pathOnly, SIGN_UP_PATH);

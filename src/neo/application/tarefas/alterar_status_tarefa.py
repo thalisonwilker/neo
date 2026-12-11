@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import logging
 
-from neo.application.identidade.obter_ou_criar_usuario import ObterOuCriarUsuario
+from neo.application.identidade.obter_usuario import ObterUsuario
 from neo.application.tarefas.dtos import EntradaAlterarStatusTarefa, RespostaTarefa
-from neo.domain.identidade import IdentidadeExterna, PrimeiroAcessoPendenteError
+from neo.domain.identidade import IdentidadeAutenticada, PrimeiroAcessoPendenteError
 from neo.domain.projetos import (
     EspacoNaoEncontradoError,
     LeitorDeEspacoParaProjetos,
@@ -25,19 +25,19 @@ class AlterarStatusTarefa:
         self,
         tarefas: RepositorioDeTarefas,
         leitor_espaco: LeitorDeEspacoParaProjetos,
-        obter_ou_criar: ObterOuCriarUsuario,
+        obter_usuario: ObterUsuario,
     ) -> None:
         self._tarefas = tarefas
         self._leitor_espaco = leitor_espaco
-        self._obter_ou_criar = obter_ou_criar
+        self._obter_usuario = obter_usuario
 
     async def executar(
         self,
-        identidade: IdentidadeExterna,
+        identidade: IdentidadeAutenticada,
         entrada: EntradaAlterarStatusTarefa,
     ) -> RespostaTarefa:
         """Executa a alteracao de status da tarefa."""
-        usuario = await self._obter_ou_criar.executar(identidade)
+        usuario = await self._obter_usuario.executar(identidade)
         if not usuario.primeiro_acesso_concluido:
             raise PrimeiroAcessoPendenteError()
 

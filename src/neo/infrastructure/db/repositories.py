@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from sqlalchemy import CursorResult, case, delete, func, select, update
@@ -16,9 +16,8 @@ from sqlalchemy.orm import selectinload
 from neo.domain.epicos import Epico, RepositorioDeEpicos, StatusEpico
 from neo.domain.identidade import (
     Email,
-    EmailAutorizado,
     Espaco,
-    IdentidadeExterna,
+    FinalidadeDoToken,
     MetaSemanal,
     NomeDeExibicao,
     NomeDoEspaco,
@@ -76,14 +75,16 @@ from neo.domain.tarefas import (
     DirecaoOrdenacao as DirecaoOrdenacaoTarefa,
 )
 from neo.infrastructure.db.models import (
-    EmailAutorizadoORM,
     EpicoORM,
     EspacoORM,
     EspacoProjetosConfiguracaoORM,
     ProjetoConfiguracaoORM,
     ProjetoORM,
     ReuniaoORM,
+    SessaoORM,
     TarefaORM,
+    TentativaORM,
+    TokenDeContaORM,
     UsuarioORM,
 )
 
@@ -124,8 +125,11 @@ def _usuario_para_dominio(
     contagens = contagem_projetos_ativos or {}
     return Usuario(
         id=orm.id,
-        identidade=IdentidadeExterna(orm.clerk_user_id),
         email=Email(orm.email),
+        senha_hash=orm.senha_hash,
+        email_confirmado_em=(
+            _garantir_utc(orm.email_confirmado_em) if orm.email_confirmado_em is not None else None
+        ),
         nome_exibicao=(
             NomeDeExibicao(orm.nome_exibicao) if orm.nome_exibicao is not None else None
         ),
@@ -146,14 +150,33 @@ class RepositorioDeUsuariosSQLAlchemy:
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
         self._session_factory = session_factory
 
-    async def buscar_por_identidade(self, identidade: IdentidadeExterna) -> Usuario | None:
-        """Busca Usuario pela identidade externa carregando Espacos e contagem real de projetos."""
-        async with self._session_factory() as session:
-            stmt = (
-                select(UsuarioORM)
-                .options(selectinload(UsuarioORM.espacos))
-                .where(UsuarioORM.clerk_user_id == identidade.clerk_user_id)
+    async def buscar_por_id(self, usuario_id: UUID) -> Usuario | None:
+        """Busca Usuario carregando Espacos e contagem real de projetos."""
+        return await self._buscar(UsuarioORM.id == usuario_id)
+
+    async def buscar_por_email(self, email: Email) -> Usuario | None:
+        """Busca Usuario pelo e-mail normalizado."""
+        return await self._buscar(UsuarioORM.email == email.valor)
+
+    async def definir_senha(self, usuario_id: UUID, senha_hash: str) -> None:
+        """Substitui o hash da senha."""
+        async with self._session_factory() as session, session.begin():
+            await session.execute(
+                update(UsuarioORM).where(UsuarioORM.id == usuario_id).values(senha_hash=senha_hash)
             )
+
+    async def confirmar_email(self, usuario_id: UUID, agora: datetime) -> None:
+        """Marca o e-mail como confirmado, preservando a primeira confirmacao."""
+        async with self._session_factory() as session, session.begin():
+            await session.execute(
+                update(UsuarioORM)
+                .where(UsuarioORM.id == usuario_id, UsuarioORM.email_confirmado_em.is_(None))
+                .values(email_confirmado_em=agora)
+            )
+
+    async def _buscar(self, criterio: sa.ColumnElement[bool]) -> Usuario | None:
+        async with self._session_factory() as session:
+            stmt = select(UsuarioORM).options(selectinload(UsuarioORM.espacos)).where(criterio)
             orm = (await session.execute(stmt)).scalar_one_or_none()
             if orm is None:
                 return None
@@ -176,8 +199,9 @@ class RepositorioDeUsuariosSQLAlchemy:
         """Persiste novo Usuario ou devolve o existente em caso de corrida paralela."""
         orm = UsuarioORM(
             id=usuario.id,
-            clerk_user_id=usuario.identidade.clerk_user_id,
             email=usuario.email.valor,
+            senha_hash=usuario.senha_hash,
+            email_confirmado_em=usuario.email_confirmado_em,
             nome_exibicao=usuario.nome_exibicao.valor if usuario.nome_exibicao else None,
             primeiro_acesso_em=usuario.primeiro_acesso_em,
             criado_em=usuario.criado_em,
@@ -187,7 +211,7 @@ class RepositorioDeUsuariosSQLAlchemy:
                 session.add(orm)
             return usuario, True
         except IntegrityError:
-            existente = await self.buscar_por_identidade(usuario.identidade)
+            existente = await self.buscar_por_email(usuario.email)
             if existente is not None:
                 return existente, False
             raise
@@ -215,7 +239,7 @@ class RepositorioDeUsuariosSQLAlchemy:
 
             session.add(_espaco_para_orm(espaco))
 
-        atualizado = await self.buscar_por_identidade(usuario.identidade)
+        atualizado = await self.buscar_por_id(usuario.id)
         if atualizado is None:
             raise RuntimeError("Usuario nao encontrado apos gravacao do primeiro acesso.")
         return atualizado
@@ -226,57 +250,113 @@ class RepositorioDeUsuariosSQLAlchemy:
             session.add(_espaco_para_orm(espaco))
 
 
-class RepositorioDeListaDePermissaoSQLAlchemy:
-    """Repositorio da Lista de permissao persistido em `emails_autorizados`."""
+class RepositorioDeSessoesSQLAlchemy:
+    """Sessoes persistidas por hash de token."""
 
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
         self._session_factory = session_factory
 
-    async def esta_autorizado(self, email: Email) -> bool:
-        """Retorna True se o e-mail normalizado consta na Lista de permissao."""
-        async with self._session_factory() as session:
-            stmt = select(EmailAutorizadoORM.email).where(EmailAutorizadoORM.email == email.valor)
-            return (await session.execute(stmt)).scalar_one_or_none() is not None
-
-    async def adicionar(self, email: Email) -> tuple[EmailAutorizado, bool]:
-        """Adiciona um e-mail na lista de forma idempotente."""
-        agora = datetime.now(UTC)
-        orm = EmailAutorizadoORM(email=email.valor, criado_em=agora)
-        try:
-            async with self._session_factory() as session, session.begin():
-                session.add(orm)
-            return EmailAutorizado(email=email, criado_em=agora), True
-        except IntegrityError:
-            async with self._session_factory() as session:
-                stmt = select(EmailAutorizadoORM).where(EmailAutorizadoORM.email == email.valor)
-                existente = (await session.execute(stmt)).scalar_one()
-                return (
-                    EmailAutorizado(
-                        email=Email(existente.email),
-                        criado_em=_garantir_utc(existente.criado_em),
-                    ),
-                    False,
-                )
-
-    async def listar(self) -> list[EmailAutorizado]:
-        """Lista todos os e-mails autorizados em ordem alfabetica."""
-        async with self._session_factory() as session:
-            stmt = select(EmailAutorizadoORM).order_by(EmailAutorizadoORM.email)
-            linhas = (await session.execute(stmt)).scalars().all()
-            return [
-                EmailAutorizado(
-                    email=Email(item.email),
-                    criado_em=_garantir_utc(item.criado_em),
-                )
-                for item in linhas
-            ]
-
-    async def remover(self, email: Email) -> bool:
-        """Remove o e-mail informado; retorna False se nao existir."""
+    async def criar(self, token_hash: str, usuario_id: UUID, expira_em: datetime) -> None:
         async with self._session_factory() as session, session.begin():
-            stmt = delete(EmailAutorizadoORM).where(EmailAutorizadoORM.email == email.valor)
-            resultado = cast(CursorResult[Any], await session.execute(stmt))
-            return (resultado.rowcount or 0) > 0
+            session.add(
+                SessaoORM(token_hash=token_hash, usuario_id=usuario_id, expira_em=expira_em)
+            )
+
+    async def usuario_da_sessao(self, token_hash: str, agora: datetime) -> UUID | None:
+        async with self._session_factory() as session:
+            stmt = select(SessaoORM.usuario_id).where(
+                SessaoORM.token_hash == token_hash, SessaoORM.expira_em > agora
+            )
+            return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def revogar(self, token_hash: str) -> None:
+        async with self._session_factory() as session, session.begin():
+            await session.execute(delete(SessaoORM).where(SessaoORM.token_hash == token_hash))
+
+    async def revogar_do_usuario(self, usuario_id: UUID, *, exceto_hash: str | None = None) -> None:
+        stmt = delete(SessaoORM).where(SessaoORM.usuario_id == usuario_id)
+        if exceto_hash is not None:
+            stmt = stmt.where(SessaoORM.token_hash != exceto_hash)
+        async with self._session_factory() as session, session.begin():
+            await session.execute(stmt)
+
+
+class RepositorioDeTokensDeContaSQLAlchemy:
+    """Tokens de conta de uso unico."""
+
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        self._session_factory = session_factory
+
+    async def criar(
+        self,
+        token_hash: str,
+        usuario_id: UUID,
+        finalidade: FinalidadeDoToken,
+        expira_em: datetime,
+    ) -> None:
+        async with self._session_factory() as session, session.begin():
+            session.add(
+                TokenDeContaORM(
+                    token_hash=token_hash,
+                    usuario_id=usuario_id,
+                    finalidade=finalidade.value,
+                    expira_em=expira_em,
+                )
+            )
+
+    async def consultar(
+        self, token_hash: str, finalidade: FinalidadeDoToken, agora: datetime
+    ) -> UUID | None:
+        stmt = select(TokenDeContaORM.usuario_id).where(
+            TokenDeContaORM.token_hash == token_hash,
+            TokenDeContaORM.finalidade == finalidade.value,
+            TokenDeContaORM.expira_em > agora,
+        )
+        async with self._session_factory() as session:
+            return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def consumir(
+        self, token_hash: str, finalidade: FinalidadeDoToken, agora: datetime
+    ) -> UUID | None:
+        # DELETE ... RETURNING: dois pedidos simultaneos nao gastam o mesmo link.
+        stmt = (
+            delete(TokenDeContaORM)
+            .where(
+                TokenDeContaORM.token_hash == token_hash,
+                TokenDeContaORM.finalidade == finalidade.value,
+                TokenDeContaORM.expira_em > agora,
+            )
+            .returning(TokenDeContaORM.usuario_id)
+        )
+        async with self._session_factory() as session, session.begin():
+            return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def invalidar_do_usuario(self, usuario_id: UUID) -> None:
+        async with self._session_factory() as session, session.begin():
+            await session.execute(
+                delete(TokenDeContaORM).where(TokenDeContaORM.usuario_id == usuario_id)
+            )
+
+
+class RepositorioDeTentativasSQLAlchemy:
+    """Limite de tentativas por chave, em janela deslizante."""
+
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        self._session_factory = session_factory
+
+    async def registrar_e_contar(self, chave: str, agora: datetime, desde: datetime) -> int:
+        async with self._session_factory() as session, session.begin():
+            await session.execute(
+                delete(TentativaORM).where(TentativaORM.chave == chave, TentativaORM.em <= desde)
+            )
+            session.add(TentativaORM(id=uuid4(), chave=chave, em=agora))
+            await session.flush()
+            stmt = select(func.count(TentativaORM.id)).where(TentativaORM.chave == chave)
+            return int((await session.execute(stmt)).scalar_one())
+
+    async def limpar(self, chave: str) -> None:
+        async with self._session_factory() as session, session.begin():
+            await session.execute(delete(TentativaORM).where(TentativaORM.chave == chave))
 
 
 def _projeto_para_dominio(orm: ProjetoORM) -> Projeto:

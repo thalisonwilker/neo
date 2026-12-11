@@ -6,8 +6,8 @@ const mocks = vi.hoisted(() => ({
   cookies: vi.fn()
 }));
 
-// Clerk simulado: nenhuma chamada externa real.
-vi.mock('@clerk/nextjs/server', () => ({ auth: { protect: mocks.protect } }));
+// Sessão simulada: nenhuma chamada externa real.
+vi.mock('@/features/auth/server-session', () => ({ exigirSessao: mocks.protect }));
 vi.mock('next/headers', () => ({ cookies: mocks.cookies }));
 
 // Componentes visuais simulados: o teste cobre só a regra de acesso do layout.
@@ -19,7 +19,7 @@ vi.mock('@/features/espacos/components/criar-espaco-provider', () => ({
 import DashboardLayout from './layout';
 
 describe('AC-6: defesa em profundidade no layout do /dashboard', () => {
-  it('AC-6: sem sessão (auth.protect interrompe), o layout não renderiza o conteúdo', async () => {
+  it('AC-6: sem sessão (exigirSessao interrompe), o layout não renderiza o conteúdo', async () => {
     mocks.protect.mockRejectedValue(new Error('NEXT_REDIRECT:/auth/sign-in'));
 
     await expect(DashboardLayout({ children: 'conteúdo protegido' })).rejects.toThrow(

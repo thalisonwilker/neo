@@ -2,12 +2,8 @@
 
 from __future__ import annotations
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-
-def _split_csv(raw: str) -> list[str]:
-    return [item.strip() for item in raw.split(",") if item.strip()]
 
 
 class ApiSettings(BaseSettings):
@@ -24,31 +20,21 @@ class ApiSettings(BaseSettings):
         default="postgresql+asyncpg://neo:neo@localhost:5432/neo",
         alias="NEO_DATABASE_URL",
     )
-    neo_api_cors_origins_raw: str = Field(
-        default="http://localhost:3100",
-        alias="NEO_API_CORS_ORIGINS",
-    )
-    clerk_jwks_url: str = Field(default="", alias="CLERK_JWKS_URL")
-    clerk_issuer: str = Field(default="", alias="CLERK_ISSUER")
-    clerk_authorized_parties_raw: str = Field(
-        default="http://localhost:3100",
-        alias="CLERK_AUTHORIZED_PARTIES",
-    )
-    clerk_secret_key: str = Field(default="", alias="CLERK_SECRET_KEY")
-    clerk_api_base_url: str = Field(
-        default="https://api.clerk.com",
-        alias="CLERK_API_BASE_URL",
-    )
+    neo_painel_url: str = Field(default="http://localhost:3100", alias="NEO_PAINEL_URL")
+    neo_cookie_secure: bool = Field(default=True, alias="NEO_COOKIE_SECURE")
+    neo_smtp_host: str = Field(default="", alias="NEO_SMTP_HOST")
+    neo_smtp_port: int = Field(default=587, alias="NEO_SMTP_PORT")
+    neo_smtp_usuario: str = Field(default="", alias="NEO_SMTP_USUARIO")
+    neo_smtp_senha: SecretStr = Field(default=SecretStr(""), alias="NEO_SMTP_SENHA")
+    neo_smtp_remetente: str = Field(default="neo@localhost", alias="NEO_SMTP_REMETENTE")
+    neo_smtp_starttls: bool = Field(default=True, alias="NEO_SMTP_STARTTLS")
+    # So para desenvolvimento: imprime o e-mail (com o link) no console em vez de enviar.
+    neo_email_console: bool = Field(default=False, alias="NEO_EMAIL_CONSOLE")
 
     @property
-    def cors_origins(self) -> list[str]:
-        """Lista de origens permitidas pelo CORS."""
-        return _split_csv(self.neo_api_cors_origins_raw)
-
-    @property
-    def clerk_authorized_parties(self) -> tuple[str, ...]:
-        """Partes autorizadas (`azp`) aceitas nos tokens de sessao do Clerk."""
-        return tuple(_split_csv(self.clerk_authorized_parties_raw))
+    def painel_url(self) -> str:
+        """Origem publica do painel, sem barra no final."""
+        return self.neo_painel_url.rstrip("/")
 
 
 def obter_api_settings() -> ApiSettings:

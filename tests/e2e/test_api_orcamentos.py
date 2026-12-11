@@ -7,13 +7,8 @@ from uuid import uuid4
 
 from test_api_identidade import _ApiTestHarness
 
-from neo.domain.identidade import Email
-
 
 async def _espaco(h: _ApiTestHarness, *, sub: str, tipo: str = "trabalho") -> tuple[dict, str]:
-    email = f"{sub}@neo.local"
-    h.leitor_email.mapa[sub] = email
-    await h.repo_lista.adicionar(Email(email))
     headers = h.headers(h.assinar(sub=sub))
     res = await h.client.post(
         "/v1/primeiro-acesso",

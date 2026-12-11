@@ -1,4 +1,4 @@
-import { auth } from '@clerk/nextjs/server';
+import { exigirSessao } from '@/features/auth/server-session';
 import { TarefasView } from '@/features/tarefas/components/tarefas-view';
 
 /** 0047: Gestão centralizada de Tarefas do Espaço Trabalho. */
@@ -9,7 +9,7 @@ export default async function EspacoTarefasPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ projeto_id?: string }>;
 }) {
-  await auth.protect();
+  await exigirSessao();
   const { id } = await params;
   const { projeto_id } = await searchParams;
 

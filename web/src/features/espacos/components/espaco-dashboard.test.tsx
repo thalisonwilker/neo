@@ -9,9 +9,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // Clerk e Next simulados: nenhuma chamada externa real.
-vi.mock('@clerk/nextjs', () => ({
+vi.mock('@/features/auth/session', () => ({
   useAuth: () => ({ getToken: vi.fn() }),
-  useClerk: () => ({ signOut: vi.fn() }),
   useUser: () => ({
     user: { fullName: 'Thalyson', imageUrl: '', emailAddresses: [{ emailAddress: 'd@neo.app' }] }
   })

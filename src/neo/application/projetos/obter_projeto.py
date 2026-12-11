@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from neo.application.identidade.obter_ou_criar_usuario import ObterOuCriarUsuario
-from neo.domain.identidade import IdentidadeExterna
+from neo.application.identidade.obter_usuario import ObterUsuario
+from neo.domain.identidade import IdentidadeAutenticada
 from neo.domain.projetos import (
     EspacoNaoEncontradoError,
     LeitorDeEspacoParaProjetos,
@@ -22,21 +22,21 @@ class ObterProjeto:
         self,
         projetos: RepositorioDeProjetos,
         leitor_espaco: LeitorDeEspacoParaProjetos,
-        obter_ou_criar: ObterOuCriarUsuario,
+        obter_usuario: ObterUsuario,
     ) -> None:
         self._projetos = projetos
         self._leitor_espaco = leitor_espaco
-        self._obter_ou_criar = obter_ou_criar
+        self._obter_usuario = obter_usuario
 
     async def executar(
         self,
-        identidade: IdentidadeExterna,
+        identidade: IdentidadeAutenticada,
         *,
         espaco_id: UUID,
         projeto_id: UUID | None,
     ) -> Projeto:
         """Retorna o Projeto ou levanta erro especifico para Espaco vs Projeto nao encontrado."""
-        usuario = await self._obter_ou_criar.executar(identidade)
+        usuario = await self._obter_usuario.executar(identidade)
         espaco = await self._leitor_espaco.obter_espaco_do_usuario(espaco_id, usuario.id)
         if espaco is None:
             raise EspacoNaoEncontradoError()

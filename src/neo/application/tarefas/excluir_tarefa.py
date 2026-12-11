@@ -5,8 +5,8 @@ from __future__ import annotations
 import logging
 from uuid import UUID
 
-from neo.application.identidade.obter_ou_criar_usuario import ObterOuCriarUsuario
-from neo.domain.identidade import IdentidadeExterna, PrimeiroAcessoPendenteError
+from neo.application.identidade.obter_usuario import ObterUsuario
+from neo.domain.identidade import IdentidadeAutenticada, PrimeiroAcessoPendenteError
 from neo.domain.projetos import (
     EspacoNaoEncontradoError,
     LeitorDeEspacoParaProjetos,
@@ -24,20 +24,20 @@ class ExcluirTarefa:
         self,
         tarefas: RepositorioDeTarefas,
         leitor_espaco: LeitorDeEspacoParaProjetos,
-        obter_ou_criar: ObterOuCriarUsuario,
+        obter_usuario: ObterUsuario,
     ) -> None:
         self._tarefas = tarefas
         self._leitor_espaco = leitor_espaco
-        self._obter_ou_criar = obter_ou_criar
+        self._obter_usuario = obter_usuario
 
     async def executar(
         self,
-        identidade: IdentidadeExterna,
+        identidade: IdentidadeAutenticada,
         espaco_id: UUID,
         tarefa_id: UUID,
     ) -> None:
         """Executa a exclusao da tarefa."""
-        usuario = await self._obter_ou_criar.executar(identidade)
+        usuario = await self._obter_usuario.executar(identidade)
         if not usuario.primeiro_acesso_concluido:
             raise PrimeiroAcessoPendenteError()
 

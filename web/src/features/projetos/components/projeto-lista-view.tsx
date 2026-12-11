@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useAuth } from '@clerk/nextjs';
+import { useAuth } from '@/features/auth/session';
 import {
   IconAlertCircle,
   IconChevronLeft,

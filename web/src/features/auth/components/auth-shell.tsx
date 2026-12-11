@@ -5,7 +5,7 @@ import { InteractiveGridPattern } from './interactive-grid';
 /** Frase da visão do produto (docs/product/vision.md). */
 export const BRAND_PHRASE = 'Compreenda seus sistemas. Seja dono das suas escolhas.';
 
-/** Moldura das telas de entrada e cadastro: painel da marca à esquerda e o formulário do Clerk à direita. */
+/** Moldura das telas de entrada e cadastro: painel da marca à esquerda e o formulário à direita. */
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <div className='relative flex min-h-screen flex-col items-center justify-center overflow-hidden md:grid lg:max-w-none lg:grid-cols-2 lg:px-0'>

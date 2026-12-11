@@ -61,9 +61,12 @@ describe('AC-1: política de acesso por rota', () => {
     }
   );
 
-  it.each(['/api', '/api/products', '/api/chat/stream'])('AC-1: %s (API) é protegida', (path) => {
-    expect(isProtectedPath(path)).toBe(true);
-  });
+  it.each(['/api/neo/v1/me', '/api/neo/v1/auth/entrar'])(
+    '0052 AC-14: %s passa pelo proxy',
+    (path) => {
+      expect(isProtectedPath(path)).toBe(false);
+    }
+  );
 
   it.each(['/primeiro-acesso', '/boas-vindas'])('AC-11: %s é protegida', (path) => {
     expect(isProtectedPath(path)).toBe(true);
@@ -77,7 +80,7 @@ describe('AC-1: política de acesso por rota', () => {
   );
 
   it.each(['/', '/auth', '/dashboardx', '/api-docs', '/favicon.ico'])(
-    'AC-1: %s não é tratada como protegida (não está sob /dashboard nem /api)',
+    'AC-1: %s não é tratada como protegida (não está sob /dashboard)',
     (path) => {
       expect(isProtectedPath(path)).toBe(false);
     }

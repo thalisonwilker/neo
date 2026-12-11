@@ -7,8 +7,6 @@ from uuid import uuid4
 import pytest
 from test_api_identidade import _ApiTestHarness
 
-from neo.domain.identidade import Email
-
 
 async def _preparar_usuario(
     h: _ApiTestHarness,
@@ -18,7 +16,6 @@ async def _preparar_usuario(
     concluir_primeiro_acesso: bool = True,
     tipo_espaco: str = "trabalho",
 ) -> tuple[dict[str, str], str]:
-    await h.repo_lista.adicionar(Email(email))
     headers = h.headers(h.assinar(sub=sub))
     if not concluir_primeiro_acesso:
         assert (await h.client.get("/v1/me", headers=headers)).status_code == 200
@@ -40,13 +37,6 @@ async def test_0046_AC_9_seguranca_401_403_404_409_422(api_harness: _ApiTestHarn
     res = await api_harness.client.get(f"/v1/espacos/{espaco_id}/projetos/configuracoes")
     assert res.status_code == 401
 
-    # 403 usuario nao permitido na lista
-    h_bloqueado = api_harness.headers(api_harness.assinar(sub="user_intruso"))
-    res = await api_harness.client.get(
-        f"/v1/espacos/{espaco_id}/projetos/configuracoes", headers=h_bloqueado
-    )
-    assert res.status_code == 403
-
     # 409 primeiro acesso pendente
     h_pendente, _ = await _preparar_usuario(
         api_harness,
@@ -66,7 +56,6 @@ async def test_0046_AC_9_seguranca_401_403_404_409_422(api_harness: _ApiTestHarn
     assert res.status_code == 404
 
     # 422 espaco hobbies (sem Projetos)
-    api_harness.leitor_email.mapa["usr_hobbies"] = "hobbies@gmail.com"
     h_hobbies, espaco_hobbies = await _preparar_usuario(
         api_harness,
         sub="usr_hobbies",

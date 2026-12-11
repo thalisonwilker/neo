@@ -107,21 +107,6 @@ describe('AC-11: matriz de decisão de direcionamento no painel', () => {
     ).toEqual({ tipo: 'redirecionar', destino: DASHBOARD_ROOT_PATH });
   });
 
-  it('AC-11 / AC-14: 403 em qualquer rota protegida mostra Acesso não liberado', () => {
-    const r403: ResultadoMe = {
-      ok: false,
-      status: 403,
-      erro: { erro: 'acesso_nao_liberado', mensagem: 'Não autorizado' }
-    };
-    expect(
-      resolverAcaoDeRota({
-        resultadoMe: r403,
-        pathname: '/dashboard/overview',
-        boasVindasPendentes: false
-      })
-    ).toEqual({ tipo: 'acesso_nao_liberado' });
-  });
-
   it('AC-11: 401 em qualquer rota protegida encerra sessão e volta para /auth/sign-in', () => {
     const r401: ResultadoMe = {
       ok: false,
@@ -154,7 +139,7 @@ describe('AC-11: matriz de decisão de direcionamento no painel', () => {
 });
 
 describe('AC-11: cliente da API Neo (fetchMe e submitPrimeiroAcesso)', () => {
-  it('AC-11: fetchMe trata 200, 401, 403, 500 e falha de rede enviando Bearer token', async () => {
+  it('AC-11: fetchMe trata 200, 401, 403, 500 e falha de rede pelo proxy do painel', async () => {
     const mockFetch = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(
@@ -176,7 +161,7 @@ describe('AC-11: cliente da API Neo (fetchMe e submitPrimeiroAcesso)', () => {
     expect(mockFetch).toHaveBeenCalledWith(
       expect.stringMatching(/\/v1\/me$/),
       expect.objectContaining({
-        headers: { Authorization: 'Bearer tok_123' }
+        cache: 'no-store'
       })
     );
 

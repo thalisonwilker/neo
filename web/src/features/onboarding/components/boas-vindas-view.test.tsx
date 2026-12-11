@@ -9,9 +9,8 @@ const mocks = vi.hoisted(() => ({
   fetchMe: vi.fn()
 }));
 
-vi.mock('@clerk/nextjs', () => ({
-  useAuth: () => ({ isLoaded: true, getToken: mocks.getToken }),
-  useClerk: () => ({ signOut: mocks.signOut })
+vi.mock('@/features/auth/session', () => ({
+  useAuth: () => ({ isLoaded: true, getToken: mocks.getToken })
 }));
 vi.mock('next/navigation', () => ({
   usePathname: () => mocks.pathname,

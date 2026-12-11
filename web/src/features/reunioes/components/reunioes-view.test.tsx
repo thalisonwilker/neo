@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   projetos: vi.fn()
 }));
 
-vi.mock('@clerk/nextjs', () => ({ useAuth: () => ({ getToken: async () => 'token' }) }));
+vi.mock('@/features/auth/session', () => ({ useAuth: () => ({ getToken: async () => 'token' }) }));
 vi.mock('../api', () => ({
   listarReunioes: mocks.listar,
   criarReuniao: mocks.criar,

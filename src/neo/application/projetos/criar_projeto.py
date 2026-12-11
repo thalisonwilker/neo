@@ -8,8 +8,8 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
-from neo.application.identidade.obter_ou_criar_usuario import ObterOuCriarUsuario
-from neo.domain.identidade import IdentidadeExterna, PrimeiroAcessoPendenteError
+from neo.application.identidade.obter_usuario import ObterUsuario
+from neo.domain.identidade import IdentidadeAutenticada, PrimeiroAcessoPendenteError
 from neo.domain.projetos import (
     TIPOS_ESPACO_COM_PROJETOS,
     ChaveIdempotencia,
@@ -63,21 +63,21 @@ class CriarProjeto:
         self,
         projetos: RepositorioDeProjetos,
         leitor_espaco: LeitorDeEspacoParaProjetos,
-        obter_ou_criar: ObterOuCriarUsuario,
+        obter_usuario: ObterUsuario,
         repo_configuracao: RepositorioDeConfiguracaoProjetosEspaco | None = None,
     ) -> None:
         self._projetos = projetos
         self._leitor_espaco = leitor_espaco
-        self._obter_ou_criar = obter_ou_criar
+        self._obter_usuario = obter_usuario
         self._repo_configuracao = repo_configuracao
 
     async def executar(
         self,
-        identidade: IdentidadeExterna,
+        identidade: IdentidadeAutenticada,
         entrada: EntradaCriarProjeto,
     ) -> tuple[Projeto, bool]:
         """Valida autorizacao e regras de dominio, tratando idempotencia por chave e hash."""
-        usuario = await self._obter_ou_criar.executar(identidade)
+        usuario = await self._obter_usuario.executar(identidade)
         if not usuario.primeiro_acesso_concluido:
             raise PrimeiroAcessoPendenteError()
 

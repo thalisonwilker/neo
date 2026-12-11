@@ -35,20 +35,23 @@ services:
       - "${NEO_API_PORT:-8001}:8000"
     environment:
       NEO_DATABASE_URL: postgresql+asyncpg://neo:${NEO_POSTGRES_PASSWORD:-neo}@postgres:5432/neo
-      NEO_API_CORS_ORIGINS: ${NEO_API_CORS_ORIGINS:-http://localhost:3100}
-      CLERK_JWKS_URL: ${CLERK_JWKS_URL:?defina CLERK_JWKS_URL}
-      CLERK_ISSUER: ${CLERK_ISSUER:?defina CLERK_ISSUER}
-      CLERK_AUTHORIZED_PARTIES: ${CLERK_AUTHORIZED_PARTIES:-http://localhost:3100}
-      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?defina CLERK_SECRET_KEY}
+      # Origem do painel vista pelo navegador: valida o Origin e monta os links dos e-mails.
+      NEO_PAINEL_URL: ${NEO_PAINEL_URL:-http://localhost:3100}
+      # Use false somente em HTTP local; em producao o cookie de Sessao e sempre Secure.
+      NEO_COOKIE_SECURE: ${NEO_COOKIE_SECURE:-true}
+      NEO_SMTP_HOST: ${NEO_SMTP_HOST:-}
+      NEO_SMTP_PORT: ${NEO_SMTP_PORT:-587}
+      NEO_SMTP_USUARIO: ${NEO_SMTP_USUARIO:-}
+      NEO_SMTP_SENHA: ${NEO_SMTP_SENHA:-}
+      NEO_SMTP_REMETENTE: ${NEO_SMTP_REMETENTE:-neo@localhost}
+      NEO_SMTP_STARTTLS: ${NEO_SMTP_STARTTLS:-true}
+      # Escreve os e-mails no log em vez de enviar (somente desenvolvimento).
+      NEO_EMAIL_CONSOLE: ${NEO_EMAIL_CONSOLE:-false}
 
   web:
     build:
       context: ./web
       dockerfile: Dockerfile
-      args:
-        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:?defina NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
-        # URL da API vista pelo NAVEGADOR (embutida no build do Next).
-        NEXT_PUBLIC_NEO_API_URL: ${NEXT_PUBLIC_NEO_API_URL:-http://localhost:8001}
     image: neo-web:latest
     container_name: neo-web
     restart: unless-stopped
@@ -57,7 +60,8 @@ services:
     ports:
       - "${NEO_WEB_PORT:-3100}:3000"
     environment:
-      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?defina CLERK_SECRET_KEY}
+      # Endereco da API visto pelo servidor do painel, lido em tempo de execucao.
+      NEO_API_INTERNAL_URL: ${NEO_API_INTERNAL_URL:-http://api:8000}
 
 volumes:
   neo_pgdata:

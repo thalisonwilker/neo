@@ -11,9 +11,11 @@ from neo.domain.epicos import (
     EpicoNaoEncontradoError,
 )
 from neo.domain.identidade import (
-    AcessoNaoLiberadoError,
-    ClerkIndisponivelError,
+    CredenciaisInvalidasError,
     DadosInvalidosError,
+    EmailNaoConfirmadoError,
+    LinkInvalidoError,
+    MuitasTentativasError,
     PrimeiroAcessoJaConcluidoError,
     PrimeiroAcessoPendenteError,
     TokenInvalidoError,
@@ -61,9 +63,23 @@ def registrar_error_handlers(app: FastAPI) -> None:
     async def _tratar_token_invalido(_: Request, exc: TokenInvalidoError) -> JSONResponse:
         return _json_erro(401, exc.codigo, exc.mensagem)
 
-    @app.exception_handler(AcessoNaoLiberadoError)
-    async def _tratar_acesso_nao_liberado(_: Request, exc: AcessoNaoLiberadoError) -> JSONResponse:
+    @app.exception_handler(CredenciaisInvalidasError)
+    async def _tratar_credenciais(_: Request, exc: CredenciaisInvalidasError) -> JSONResponse:
+        return _json_erro(401, exc.codigo, exc.mensagem)
+
+    @app.exception_handler(EmailNaoConfirmadoError)
+    async def _tratar_email_nao_confirmado(
+        _: Request, exc: EmailNaoConfirmadoError
+    ) -> JSONResponse:
         return _json_erro(403, exc.codigo, exc.mensagem)
+
+    @app.exception_handler(MuitasTentativasError)
+    async def _tratar_muitas_tentativas(_: Request, exc: MuitasTentativasError) -> JSONResponse:
+        return _json_erro(429, exc.codigo, exc.mensagem)
+
+    @app.exception_handler(LinkInvalidoError)
+    async def _tratar_link_invalido(_: Request, exc: LinkInvalidoError) -> JSONResponse:
+        return _json_erro(400, exc.codigo, exc.mensagem)
 
     @app.exception_handler(PrimeiroAcessoJaConcluidoError)
     async def _tratar_primeiro_acesso_concluido(
@@ -80,10 +96,6 @@ def registrar_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(DadosInvalidosError)
     async def _tratar_dados_invalidos(_: Request, exc: DadosInvalidosError) -> JSONResponse:
         return _json_erro(422, exc.codigo, exc.mensagem, campo=exc.campo)
-
-    @app.exception_handler(ClerkIndisponivelError)
-    async def _tratar_clerk_indisponivel(_: Request, exc: ClerkIndisponivelError) -> JSONResponse:
-        return _json_erro(503, exc.codigo, exc.mensagem)
 
     @app.exception_handler(EspacoNaoEncontradoError)
     async def _tratar_espaco_nao_encontrado(

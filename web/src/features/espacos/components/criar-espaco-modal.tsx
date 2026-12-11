@@ -1,6 +1,6 @@
 'use client';
 
-import { useAuth } from '@clerk/nextjs';
+import { useAuth } from '@/features/auth/session';
 import { IconX } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';

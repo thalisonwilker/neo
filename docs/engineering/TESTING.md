@@ -42,7 +42,7 @@ alwaysApply: false
 
 ## Painel web (`web/`)
 
-> Stack: Next.js + TypeScript, com autenticação via Clerk ([ADR-0010](../architecture/adr/0010-painel-web-nextjs-com-clerk.md)). Os comandos rodam **dentro de `web/`**.
+> Stack: Next.js + TypeScript, com autenticação própria ([ADR-0017](../architecture/adr/0017-autenticacao-propria.md)). Os comandos rodam **dentro de `web/`**.
 
 | Nível | Comando | Quando |
 |---|---|---|
@@ -56,13 +56,13 @@ alwaysApply: false
 
 ### Convenções do painel
 - **Um teste por `AC-N`**, com o ID no nome (`AC-3: ...`), ao lado do código (`*.test.ts` e `*.test.tsx`), como no Python.
-- **Zero chamadas externas reais:** o Clerk e os cabeçalhos do Next são simulados com `vi.mock`. Rotas e componentes de servidor rodam com `// @vitest-environment node`.
-- **Regra de negócio em funções puras**, sem Clerk e sem Next, dentro de `features/<área>/` (ex.: `features/auth/access.ts`). A borda (proxy, layout, páginas) só as chama.
-- **Exceção documentada:** o login real contra o Clerk **não** é automatizado. Ele é verificado por um roteiro manual de UAT (`specs/NNNN-*/uat.md`), porque depende de um serviço externo e de credenciais.
+- **Zero chamadas externas reais:** a API e os cabeçalhos do Next são simulados com `vi.mock`. Rotas e componentes de servidor rodam com `// @vitest-environment node`.
+- **Regra de negócio em funções puras**, sem Next, dentro de `features/<área>/` (ex.: `features/auth/access.ts`). A borda (proxy, layout, páginas) só as chama.
+- **Exceção documentada:** o percurso completo com e-mail real é verificado à mão (`specs/NNNN-*/uat.md`), porque depende de um servidor SMTP.
 - **Escreva o teste antes** e confira que ele falha pelo motivo certo.
 - `web/` fica **fora** da auditoria da esteira (`scripts/audit-esteira.mjs`): é um template de terceiros. As specs e os docs do painel continuam em `specs/` e `docs/`.
 
 ### Armadilhas conhecidas
 - O `.gitignore` da raiz ignora qualquer pasta `lib/`. `web/src/lib/` só é versionada por causa da exceção `!/src/lib/` em `web/.gitignore`. Confira com `git check-ignore -v <caminho>` antes de criar pastas novas em `web/`.
-- `web/.env.local` (chaves do Clerk) nunca entra no git. Os nomes das variáveis ficam em `web/env.example.txt`.
+- `web/.env.local` nunca entra no git. Os nomes das variáveis ficam em `web/env.example.txt`.
 - Depois de remover uma rota, o `tsc` pode acusar erro em `.next/dev/types/validator.ts` (cache gerado pelo `next dev`). Apague esse arquivo; o `next dev` o recria.

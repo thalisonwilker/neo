@@ -7,8 +7,6 @@ from zoneinfo import ZoneInfo
 
 from test_api_identidade import _ApiTestHarness
 
-from neo.domain.identidade import Email
-
 FUSO_SP = ZoneInfo("America/Sao_Paulo")
 
 
@@ -20,8 +18,6 @@ async def _preparar_espaco_e_projeto(
     projeto_nome: str = "Projeto Inovação",
     recurso_tarefas: bool = True,
 ) -> tuple[dict[str, str], str, str]:
-    h.leitor_email.mapa[sub] = email
-    await h.repo_lista.adicionar(Email(email))
     headers = h.headers(h.assinar(sub=sub))
     res_espaco = await h.client.post(
         "/v1/primeiro-acesso",

@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from uuid import UUID, uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 import pytest
 
-from neo.application.identidade.obter_ou_criar_usuario import ObterOuCriarUsuario
+from neo.application.identidade import ObterUsuario
 from neo.application.projetos import ListarProjetos
 from neo.domain.identidade import (
     Email,
-    IdentidadeExterna,
+    IdentidadeAutenticada,
     NomeDeExibicao,
     NomeDoEspaco,
     PrimeiroAcessoPendenteError,
@@ -32,37 +32,28 @@ from neo.domain.projetos import (
 )
 
 
-class _LeitorEmailFake:
-    async def obter_email_principal(self, identidade: IdentidadeExterna) -> Email:
-        return Email(f"{identidade.clerk_user_id}@neo.app")
+def _identidade(nome: str) -> IdentidadeAutenticada:
+    return IdentidadeAutenticada(uuid5(NAMESPACE_URL, nome))
 
 
-class _ListaPermissaoAbertaFake:
-    async def esta_autorizado(self, email: Email) -> bool:
-        return True
-
-    async def adicionar(self, email: Email):  # type: ignore[no-untyped-def]
-        raise NotImplementedError
-
-    async def listar(self):  # type: ignore[no-untyped-def]
-        return []
-
-    async def remover(self, email: Email) -> bool:
-        return False
+def _usuario(identidade: IdentidadeAutenticada, email: Email) -> Usuario:
+    usuario = Usuario.registrar(email=email, senha_hash="hash")
+    usuario.id = identidade.usuario_id
+    return usuario
 
 
 class _RepoUsuariosMemoria:
     def __init__(self) -> None:
-        self.por_identidade: dict[str, Usuario] = {}
+        self.por_identidade: dict[UUID, Usuario] = {}
 
-    async def buscar_por_identidade(self, identidade: IdentidadeExterna) -> Usuario | None:
-        return self.por_identidade.get(identidade.clerk_user_id)
+    async def buscar_por_id(self, usuario_id: UUID) -> Usuario | None:
+        return self.por_identidade.get(usuario_id)
 
     async def criar_ou_obter_existente(self, usuario: Usuario) -> tuple[Usuario, bool]:
-        existente = self.por_identidade.get(usuario.identidade.clerk_user_id)
+        existente = self.por_identidade.get(usuario.id)
         if existente is not None:
             return existente, False
-        self.por_identidade[usuario.identidade.clerk_user_id] = usuario
+        self.por_identidade[usuario.id] = usuario
         return usuario, True
 
     async def salvar_primeiro_acesso(self, usuario: Usuario, espaco):  # type: ignore[no-untyped-def]
@@ -152,15 +143,11 @@ def _criar_caso_de_uso() -> tuple[_RepoUsuariosMemoria, _RepoProjetosMemoria, Li
     repo_u = _RepoUsuariosMemoria()
     repo_p = _RepoProjetosMemoria()
     leitor = _LeitorEspacoMemoria(repo_u)
-    obter_ou_criar = ObterOuCriarUsuario(
-        usuarios=repo_u,  # type: ignore[arg-type]
-        lista_permissao=_ListaPermissaoAbertaFake(),  # type: ignore[arg-type]
-        leitor_email=_LeitorEmailFake(),  # type: ignore[arg-type]
-    )
+    obter_usuario = ObterUsuario(usuarios=repo_u)  # type: ignore[arg-type]
     caso_de_uso = ListarProjetos(
         projetos=repo_p,
         leitor_espaco=leitor,
-        obter_ou_criar=obter_ou_criar,
+        obter_usuario=obter_usuario,
     )
     return repo_u, repo_p, caso_de_uso
 
@@ -168,12 +155,9 @@ def _criar_caso_de_uso() -> tuple[_RepoUsuariosMemoria, _RepoProjetosMemoria, Li
 @pytest.mark.asyncio
 async def test_0045_AC_2_seguranca_primeiro_acesso_pendente() -> None:
     repo_u, _, caso_de_uso = _criar_caso_de_uso()
-    identidade = IdentidadeExterna("user_pendente_0045")
-    usuario = Usuario.registrar(
-        identidade=identidade,
-        email=Email("pendente@neo.app"),
-    )
-    repo_u.por_identidade[identidade.clerk_user_id] = usuario
+    identidade = _identidade("user_pendente_0045")
+    usuario = _usuario(identidade, Email("pendente@neo.app"))
+    repo_u.por_identidade[identidade.usuario_id] = usuario
 
     with pytest.raises(PrimeiroAcessoPendenteError):
         await caso_de_uso.executar(
@@ -186,17 +170,14 @@ async def test_0045_AC_2_seguranca_primeiro_acesso_pendente() -> None:
 @pytest.mark.asyncio
 async def test_0045_AC_2_seguranca_espaco_nao_encontrado_ou_terceiro() -> None:
     repo_u, _, caso_de_uso = _criar_caso_de_uso()
-    identidade = IdentidadeExterna("user_ok_0045")
-    usuario = Usuario.registrar(
-        identidade=identidade,
-        email=Email("ok@neo.app"),
-    )
+    identidade = _identidade("user_ok_0045")
+    usuario = _usuario(identidade, Email("ok@neo.app"))
     usuario.concluir_primeiro_acesso(
         nome_exibicao=NomeDeExibicao("User Ok"),
         nome_espaco=NomeDoEspaco("Trabalho Neo"),
         tipo_espaco=TipoEspaco.TRABALHO,
     )
-    repo_u.por_identidade[identidade.clerk_user_id] = usuario
+    repo_u.por_identidade[identidade.usuario_id] = usuario
 
     # Espaco inexistente
     with pytest.raises(EspacoNaoEncontradoError):
@@ -210,17 +191,14 @@ async def test_0045_AC_2_seguranca_espaco_nao_encontrado_ou_terceiro() -> None:
 @pytest.mark.asyncio
 async def test_0045_AC_2_seguranca_tipo_espaco_nao_suportado() -> None:
     repo_u, _, caso_de_uso = _criar_caso_de_uso()
-    identidade = IdentidadeExterna("user_estudos_0049")
-    usuario = Usuario.registrar(
-        identidade=identidade,
-        email=Email("estudos@neo.app"),
-    )
+    identidade = _identidade("user_estudos_0049")
+    usuario = _usuario(identidade, Email("estudos@neo.app"))
     espaco = usuario.concluir_primeiro_acesso(
         nome_exibicao=NomeDeExibicao("User Pessoal"),
         nome_espaco=NomeDoEspaco("Estudos"),
         tipo_espaco=TipoEspaco.ESTUDOS,
     )
-    repo_u.por_identidade[identidade.clerk_user_id] = usuario
+    repo_u.por_identidade[identidade.usuario_id] = usuario
     espaco_pessoal_id = espaco.id
 
     with pytest.raises(TipoEspacoNaoSuportadoError):
@@ -234,17 +212,14 @@ async def test_0045_AC_2_seguranca_tipo_espaco_nao_suportado() -> None:
 @pytest.mark.asyncio
 async def test_0045_AC_2_AC_3_AC_7_listagem_com_sucesso_e_contadores() -> None:
     repo_u, repo_p, caso_de_uso = _criar_caso_de_uso()
-    identidade = IdentidadeExterna("user_trabalho_0045")
-    usuario = Usuario.registrar(
-        identidade=identidade,
-        email=Email("trabalho@neo.app"),
-    )
+    identidade = _identidade("user_trabalho_0045")
+    usuario = _usuario(identidade, Email("trabalho@neo.app"))
     espaco = usuario.concluir_primeiro_acesso(
         nome_exibicao=NomeDeExibicao("Dev Lead"),
         nome_espaco=NomeDoEspaco("Neo Dev"),
         tipo_espaco=TipoEspaco.TRABALHO,
     )
-    repo_u.por_identidade[identidade.clerk_user_id] = usuario
+    repo_u.por_identidade[identidade.usuario_id] = usuario
     espaco_id = espaco.id
 
     # Cria 3 projetos: 2 ativos e 1 concluido

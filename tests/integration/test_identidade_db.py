@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
@@ -20,7 +20,7 @@ import neo.infrastructure.db.models  # noqa: F401
 from neo.domain.identidade import (
     Email,
     Espaco,
-    IdentidadeExterna,
+    FinalidadeDoToken,
     MetaSemanal,
     NomeDeExibicao,
     NomeDoEspaco,
@@ -30,7 +30,9 @@ from neo.domain.identidade import (
 )
 from neo.infrastructure.db import (
     Base,
-    RepositorioDeListaDePermissaoSQLAlchemy,
+    RepositorioDeSessoesSQLAlchemy,
+    RepositorioDeTentativasSQLAlchemy,
+    RepositorioDeTokensDeContaSQLAlchemy,
     RepositorioDeUsuariosSQLAlchemy,
     criar_engine,
     criar_session_factory,
@@ -84,7 +86,7 @@ async def db_engine(
     monkeypatch.setenv("NEO_DATABASE_URL", pg_url)
     await asyncio.to_thread(command.upgrade, _alembic_config(), "head")
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE TABLE espacos, usuarios, emails_autorizados CASCADE"))
+        await conn.execute(text("TRUNCATE TABLE espacos, usuarios, tentativas CASCADE"))
     try:
         yield "postgres", engine
     finally:
@@ -125,12 +127,12 @@ async def test_AC_3_e_AC_5_criar_usuario_e_concorrencia(
     _, engine = db_engine
     session_factory = criar_session_factory(engine)
     repo = RepositorioDeUsuariosSQLAlchemy(session_factory)
-    identidade = IdentidadeExterna("user_db_1")
+    email = Email("dev@example.com")
 
-    assert await repo.buscar_por_identidade(identidade) is None
+    assert await repo.buscar_por_email(email) is None
 
-    u1 = Usuario.registrar(identidade, Email("dev@example.com"))
-    u2 = Usuario.registrar(identidade, Email("dev@example.com"))
+    u1 = Usuario.registrar(email, "hash-1")
+    u2 = Usuario.registrar(email, "hash-2")
 
     res1, res2 = await asyncio.gather(
         repo.criar_ou_obter_existente(u1),
@@ -141,7 +143,7 @@ async def test_AC_3_e_AC_5_criar_usuario_e_concorrencia(
     assert sorted(criados) == [False, True]
     assert res1[0].id == res2[0].id
 
-    encontrado = await repo.buscar_por_identidade(identidade)
+    encontrado = await repo.buscar_por_email(email)
     assert encontrado is not None
     assert encontrado.id == res1[0].id
     assert encontrado.email == Email("dev@example.com")
@@ -156,7 +158,7 @@ async def test_AC_6_e_AC_8_primeiro_acesso_atomico_rollback_e_bloqueio_repeticao
     session_factory = criar_session_factory(engine)
     repo = RepositorioDeUsuariosSQLAlchemy(session_factory)
 
-    u1 = Usuario.registrar(IdentidadeExterna("user_ok"), Email("ok@example.com"))
+    u1 = Usuario.registrar(Email("ok@example.com"), "hash")
     await repo.criar_ou_obter_existente(u1)
     espaco1 = u1.concluir_primeiro_acesso(
         NomeDeExibicao("Thalyson"),
@@ -170,14 +172,14 @@ async def test_AC_6_e_AC_8_primeiro_acesso_atomico_rollback_e_bloqueio_repeticao
     assert salvo1.espacos[0].id == espaco1.id
 
     # AC-8: segunda tentativa no mesmo Usuario falha com PrimeiroAcessoJaConcluidoError
-    u1_recarregado = await repo.buscar_por_identidade(IdentidadeExterna("user_ok"))
+    u1_recarregado = await repo.buscar_por_id(u1.id)
     assert u1_recarregado is not None
     espaco_extra = EspacoFakeFactory.clonar_para(u1_recarregado)
     with pytest.raises(PrimeiroAcessoJaConcluidoError):
         await repo.salvar_primeiro_acesso(u1_recarregado, espaco_extra)
 
     # AC-6 (prova de rollback): falha ao inserir Espaco (PK duplicada) reverte o UPDATE de Usuario
-    u2 = Usuario.registrar(IdentidadeExterna("user_rb"), Email("rb@example.com"))
+    u2 = Usuario.registrar(Email("rb@example.com"), "hash")
     await repo.criar_ou_obter_existente(u2)
     espaco_colisao = u2.concluir_primeiro_acesso(
         NomeDeExibicao("Rollback"),
@@ -189,44 +191,83 @@ async def test_AC_6_e_AC_8_primeiro_acesso_atomico_rollback_e_bloqueio_repeticao
     with pytest.raises(IntegrityError):
         await repo.salvar_primeiro_acesso(u2, espaco_colisao)
 
-    u2_banco = await repo.buscar_por_identidade(IdentidadeExterna("user_rb"))
+    u2_banco = await repo.buscar_por_id(u2.id)
     assert u2_banco is not None
     assert u2_banco.primeiro_acesso_concluido is False
     assert u2_banco.nome_exibicao is None
     assert u2_banco.espacos == []
 
 
-async def test_AC_10_lista_de_permissao_crud_nao_afeta_usuarios(
+async def test_0052_sessoes_tokens_e_tentativas(
     db_engine: tuple[str, AsyncEngine],
 ) -> None:
-    """AC-10: adicionar idempotente, listar ordenado e remover sem apagar Usuarios existentes."""
+    """0052 AC-6, AC-9 e AC-5: expiracao, uso unico e janela de tentativas no banco."""
     _, engine = db_engine
-    session_factory = criar_session_factory(engine)
-    repo_lista = RepositorioDeListaDePermissaoSQLAlchemy(session_factory)
-    repo_usuarios = RepositorioDeUsuariosSQLAlchemy(session_factory)
+    fabrica = criar_session_factory(engine)
+    usuarios = RepositorioDeUsuariosSQLAlchemy(fabrica)
+    sessoes = RepositorioDeSessoesSQLAlchemy(fabrica)
+    tokens = RepositorioDeTokensDeContaSQLAlchemy(fabrica)
+    tentativas = RepositorioDeTentativasSQLAlchemy(fabrica)
+    usuario, _ = await usuarios.criar_ou_obter_existente(
+        Usuario.registrar(Email("s@example.com"), "hash")
+    )
+    agora = datetime.now(UTC)
+    depois = agora + timedelta(hours=1)
 
-    email = Email("Pessoa@Example.com")
-    item1, criado1 = await repo_lista.adicionar(email)
-    assert criado1 is True
-    assert item1.email == Email("pessoa@example.com")
+    await sessoes.criar("a" * 64, usuario.id, depois)
+    await sessoes.criar("b" * 64, usuario.id, depois)
+    assert await sessoes.usuario_da_sessao("a" * 64, agora) == usuario.id
+    assert await sessoes.usuario_da_sessao("a" * 64, depois + timedelta(seconds=1)) is None
+    await sessoes.revogar_do_usuario(usuario.id, exceto_hash="a" * 64)
+    assert await sessoes.usuario_da_sessao("b" * 64, agora) is None
+    await sessoes.revogar("a" * 64)
+    assert await sessoes.usuario_da_sessao("a" * 64, agora) is None
 
-    _, criado2 = await repo_lista.adicionar(email)
-    assert criado2 is False
-    assert await repo_lista.esta_autorizado(email) is True
+    finalidade = FinalidadeDoToken.CONFIRMAR_EMAIL
+    await tokens.criar("c" * 64, usuario.id, finalidade, depois)
+    outra = FinalidadeDoToken.REDEFINIR_SENHA
+    assert await tokens.consumir("c" * 64, outra, agora) is None
+    # Consultar nao gasta o link; so o consumo gasta.
+    assert await tokens.consultar("c" * 64, finalidade, agora) == usuario.id
+    assert await tokens.consultar("c" * 64, finalidade, depois) is None
+    resultados = await asyncio.gather(
+        tokens.consumir("c" * 64, finalidade, agora),
+        tokens.consumir("c" * 64, finalidade, agora),
+    )
+    assert sorted(resultados, key=str) == sorted([usuario.id, None], key=str)
 
-    await repo_lista.adicionar(Email("alpha@example.com"))
-    listados = await repo_lista.listar()
-    assert [i.email.valor for i in listados] == ["alpha@example.com", "pessoa@example.com"]
+    janela = agora - timedelta(minutes=15)
+    assert await tentativas.registrar_e_contar("k", agora, janela) == 1
+    assert await tentativas.registrar_e_contar("k", agora, janela) == 2
+    assert await tentativas.registrar_e_contar("k", depois, agora) == 1
+    await tentativas.limpar("k")
+    assert await tentativas.registrar_e_contar("k", depois, agora) == 1
 
-    usuario = Usuario.registrar(IdentidadeExterna("user_perm"), email)
-    await repo_usuarios.criar_ou_obter_existente(usuario)
 
-    assert await repo_lista.remover(email) is True
-    assert await repo_lista.remover(email) is False
-    assert await repo_lista.esta_autorizado(email) is False
+def test_0052_AC_15_migracao_apaga_usuarios_e_volta(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sqlite3
 
-    # AC-5 / AC-10: usuario registrado permanece intacto
-    assert await repo_usuarios.buscar_por_identidade(IdentidadeExterna("user_perm")) is not None
+    db_file = tmp_path / "migracao_0009.db"
+    monkeypatch.setenv("NEO_DATABASE_URL", f"sqlite+aiosqlite:///{db_file}")
+    cfg = _alembic_config()
+    command.upgrade(cfg, "0008_orcamentos")
+    with sqlite3.connect(db_file) as con:
+        con.execute(
+            "INSERT INTO usuarios (id, clerk_user_id, email, criado_em) "
+            "VALUES ('u1', 'user_mig', 'm@neo.app', '2026-11-22')"
+        )
+
+    command.upgrade(cfg, "head")
+    with sqlite3.connect(db_file) as con:
+        colunas = {linha[1] for linha in con.execute("PRAGMA table_info(usuarios)")}
+        assert con.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0] == 0
+    assert {"senha_hash", "email_confirmado_em"} <= colunas
+    assert "clerk_user_id" not in colunas
+
+    command.downgrade(cfg, "0008_orcamentos")
+    command.upgrade(cfg, "head")
 
 
 class EspacoFakeFactory:
@@ -248,10 +289,10 @@ class EspacoFakeFactory:
 
 
 async def _usuario_com_primeiro_acesso(
-    repo: RepositorioDeUsuariosSQLAlchemy, clerk_id: str
+    repo: RepositorioDeUsuariosSQLAlchemy, apelido: str
 ) -> Usuario:
     usuario, _ = await repo.criar_ou_obter_existente(
-        Usuario.registrar(IdentidadeExterna(clerk_id), Email(f"{clerk_id}@neo.app"))
+        Usuario.registrar(Email(f"{apelido}@neo.app"), "hash")
     )
     espaco = usuario.concluir_primeiro_acesso(
         nome_exibicao=NomeDeExibicao("Thalyson"),
@@ -279,7 +320,7 @@ async def test_0040_AC_1_adicionar_espaco_persiste_meta_e_agentes(
     )
     await repo.adicionar_espaco(novo)
 
-    recarregado = await repo.buscar_por_identidade(IdentidadeExterna("user_0040"))
+    recarregado = await repo.buscar_por_id(usuario.id)
     assert recarregado is not None
     assert [e.id for e in recarregado.espacos] == [usuario.espacos[0].id, novo.id]
     gravado = recarregado.espacos[1]
@@ -326,7 +367,7 @@ def test_0040_AC_5_migracao_preenche_meta_sugerida_e_volta(
     con.commit()
     con.close()
 
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "0008_orcamentos")
     con = sqlite3.connect(db_file)
     linhas = {
         tipo: (meta, agentes)

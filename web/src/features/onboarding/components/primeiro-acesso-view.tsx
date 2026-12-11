@@ -1,7 +1,7 @@
 'use client';
 
 import { MAX_NOME_ESPACO } from '@/features/espacos/perfis';
-import { useAuth } from '@clerk/nextjs';
+import { useAuth } from '@/features/auth/session';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 

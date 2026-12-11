@@ -41,13 +41,10 @@ async function lidarResposta<T>(res: Response): Promise<ResultadoApi<T>> {
   return { ok: false, status: res.status, erro };
 }
 
-function getHeaders(token: string | null): HeadersInit {
+function getHeaders(_token: string | null): HeadersInit {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json'
   };
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
   return headers;
 }
 

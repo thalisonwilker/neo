@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import logging
 
-from neo.application.identidade.obter_ou_criar_usuario import ObterOuCriarUsuario
+from neo.application.identidade.obter_usuario import ObterUsuario
 from neo.domain.identidade import (
     DadosInvalidosError,
     Espaco,
-    IdentidadeExterna,
+    IdentidadeAutenticada,
     MetaSemanal,
     NomeDoEspaco,
     PrimeiroAcessoPendenteError,
@@ -29,21 +29,21 @@ class CriarEspaco:
     def __init__(
         self,
         usuarios: RepositorioDeUsuarios,
-        obter_ou_criar: ObterOuCriarUsuario,
+        obter_usuario: ObterUsuario,
     ) -> None:
         self._usuarios = usuarios
-        self._obter_ou_criar = obter_ou_criar
+        self._obter_usuario = obter_usuario
 
     async def executar(
         self,
-        identidade: IdentidadeExterna,
+        identidade: IdentidadeAutenticada,
         nome_bruto: str,
         tipo_bruto: str,
         meta_semanal_bruta: int | None = None,
         agentes_sugeridos: bool = False,
     ) -> Espaco:
         """Valida a entrada, cria o Espaco no agregado Usuario e o persiste."""
-        usuario = await self._obter_ou_criar.executar(identidade)
+        usuario = await self._obter_usuario.executar(identidade)
         if not usuario.primeiro_acesso_concluido:
             raise PrimeiroAcessoPendenteError()
 

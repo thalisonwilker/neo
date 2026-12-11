@@ -57,16 +57,14 @@ export type ResultadoCriarEspaco =
   | { ok: true; status: 201; espaco: EspacoDTO }
   | { ok: false; status: 401 | 403 | 409 | 422 | 500 | 503; erro: ErroApiDTO };
 
-const DEFAULT_API_URL = 'http://localhost:8000';
 const ERRO_INDISPONIVEL: ErroApiDTO = {
   erro: 'api_indisponivel',
   mensagem: 'Não foi possível falar com o Neo agora'
 };
 
+/** 0052 AC-14: os pedidos vão ao próprio painel, que os repassa à API. */
 export function getNeoApiBaseUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_NEO_API_URL?.trim();
-  const base = configured && configured.length > 0 ? configured : DEFAULT_API_URL;
-  return base.replace(/\/+$/, '');
+  return '/api/neo';
 }
 
 async function parseErroJson(res: Response): Promise<ErroApiDTO> {
@@ -103,7 +101,6 @@ export async function fetchMe(
   try {
     res = await fetchImpl(`${getNeoApiBaseUrl()}/v1/me`, {
       method: 'GET',
-      headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store'
     });
   } catch {
@@ -139,7 +136,6 @@ export async function submitPrimeiroAcesso(
     res = await fetchImpl(`${getNeoApiBaseUrl()}/v1/primeiro-acesso`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify(payload)
@@ -186,7 +182,6 @@ export async function criarEspaco(
     res = await fetchImpl(`${getNeoApiBaseUrl()}/v1/espacos`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify(payload)
@@ -350,7 +345,6 @@ export async function criarProjeto(
     res = await fetchImpl(`${getNeoApiBaseUrl()}/v1/espacos/${espacoId}/projetos`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
         ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {})
       },
@@ -398,7 +392,6 @@ export async function fetchProjeto(
   try {
     res = await fetchImpl(`${getNeoApiBaseUrl()}/v1/espacos/${espacoId}/projetos/${projetoId}`, {
       method: 'GET',
-      headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store'
     });
   } catch {
@@ -438,7 +431,6 @@ export async function fetchConfiguracaoProjeto(
       `${getNeoApiBaseUrl()}/v1/espacos/${espacoId}/projetos/${projetoId}/configuracao`,
       {
         method: 'GET',
-        headers: { Authorization: `Bearer ${token}` },
         cache: 'no-store'
       }
     );
@@ -489,9 +481,6 @@ export async function fetchProjetos(
   try {
     res = await fetchImpl(url, {
       method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`
-      },
       cache: 'no-store'
     });
   } catch {
@@ -605,9 +594,6 @@ export async function fetchConfiguracaoProjetosEspaco(
   try {
     res = await fetchImpl(url, {
       method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`
-      },
       cache: 'no-store'
     });
   } catch {
@@ -656,7 +642,6 @@ export async function atualizarConfiguracaoProjetosEspaco(
     res = await fetchImpl(url, {
       method: 'PUT',
       headers: {
-        Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify(payload)

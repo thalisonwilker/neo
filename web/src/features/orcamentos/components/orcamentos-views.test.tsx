@@ -24,7 +24,7 @@ vi.mock('next/link', () => ({
 }));
 
 const getToken = async () => 'tok';
-vi.mock('@clerk/nextjs', () => ({ useAuth: () => ({ getToken }) }));
+vi.mock('@/features/auth/session', () => ({ useAuth: () => ({ getToken }) }));
 
 vi.mock('@/features/onboarding/components/neo-access-guard', () => ({
   useUsuarioNeo: () =>

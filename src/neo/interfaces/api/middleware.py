@@ -8,7 +8,8 @@ from uuid import uuid4
 
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import JSONResponse, Response
+from starlette.types import ASGIApp
 
 logger = logging.getLogger("neo.api")
 
@@ -56,3 +57,25 @@ class ObservabilidadeMiddleware(BaseHTTPMiddleware):
             )
 
         return response
+
+
+class OrigemMiddleware(BaseHTTPMiddleware):
+    """Recusa escrita vinda de outra origem, protegendo o cookie de Sessao (0052 AC-11)."""
+
+    def __init__(self, app: ASGIApp, origem_permitida: str) -> None:
+        super().__init__(app)
+        self._origem = origem_permitida
+
+    async def dispatch(
+        self,
+        request: Request,
+        call_next: RequestResponseEndpoint,
+    ) -> Response:
+        origem = request.headers.get("Origin")
+        leitura = request.method in ("GET", "HEAD", "OPTIONS")
+        if not leitura and origem is not None and origem != self._origem:
+            return JSONResponse(
+                status_code=403,
+                content={"erro": "origem_recusada", "mensagem": "Origem não permitida."},
+            )
+        return await call_next(request)

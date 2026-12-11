@@ -16,7 +16,7 @@ import { ConfiguracaoVisibilidade } from './configuracao-visibilidade';
 
 const mockGetToken = vi.fn().mockResolvedValue('fake-token');
 
-vi.mock('@clerk/nextjs', () => ({
+vi.mock('@/features/auth/session', () => ({
   useAuth: () => ({
     getToken: mockGetToken
   })

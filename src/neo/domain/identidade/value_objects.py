@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
+from uuid import UUID
 
-from neo.domain.identidade.errors import DadosInvalidosError, TokenInvalidoError
+from neo.domain.identidade.errors import DadosInvalidosError
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _MAX_EMAIL_LEN = 254
+_MIN_SENHA = 10
+_MAX_SENHA = 128
 _MAX_NOME_EXIBICAO = 60
 _MAX_NOME_ESPACO = 100
 _MIN_META_SEMANAL = 1
@@ -83,18 +86,21 @@ class Email:
 
 
 @dataclass(frozen=True)
-class IdentidadeExterna:
-    """Identificador unico da conta no Clerk (`clerk_user_id`)."""
+class IdentidadeAutenticada:
+    """Usuario ja autenticado por uma Sessao valida."""
 
-    clerk_user_id: str
+    usuario_id: UUID
+
+
+@dataclass(frozen=True)
+class Senha:
+    """Senha em claro, so em memoria: 10 a 128 caracteres (0052 AC-1)."""
+
+    valor: str = field(repr=False)
 
     def __post_init__(self) -> None:
-        if not isinstance(self.clerk_user_id, str):
-            raise TokenInvalidoError("Identidade externa ausente.")
-        limpo = self.clerk_user_id.strip()
-        if not limpo:
-            raise TokenInvalidoError("Identidade externa ausente.")
-        object.__setattr__(self, "clerk_user_id", limpo)
+        if not isinstance(self.valor, str) or not _MIN_SENHA <= len(self.valor) <= _MAX_SENHA:
+            raise DadosInvalidosError("A senha deve ter entre 10 e 128 caracteres.", campo="senha")
 
 
 @dataclass(frozen=True)
