@@ -8,7 +8,7 @@
       <form method="post" action="{% url 'tasks:dep_remove' task.pk d.pk %}">{% csrf_token %}<button class="btn btn-sm btn-icon btn-ghost-secondary" aria-label="Remover"><i class="ti ti-x"></i></button></form></div>{% endfor %}
     {% for d in related %}{% with o=d.other|default:d.task %}<div class="list-group-item d-flex align-items-center gap-2"><span class="small text-secondary">Relacionada a</span><a href="{{ o.get_absolute_url }}" class="flex-fill">{{ o.title }}</a>
       <form method="post" action="{% url 'tasks:dep_remove' task.pk d.pk %}">{% csrf_token %}<button class="btn btn-sm btn-icon btn-ghost-secondary" aria-label="Remover"><i class="ti ti-x"></i></button></form></div>{% endwith %}{% endfor %}
-    {% if not depends and not blocks and not related %}<div class="list-group-item text-secondary">Nenhum vínculo.</div>{% endif %}
+    {% if not depends and not blocks and not related %}<div class="list-group-item neo-empty-row">Nenhum vínculo.</div>{% endif %}
   </div>
   {% if task.project_id %}<form class="card-footer d-flex gap-2" method="post" action="{% url 'tasks:dep_add' task.pk %}">{% csrf_token %}
     <select class="form-select form-select-sm" name="relation" aria-label="Relação" style="max-width:150px">{% for k, label in relations.items %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>

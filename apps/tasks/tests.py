@@ -369,3 +369,20 @@ class SubtasksCountAsTasksTests(TestCase):
         self.assertEqual(self.ws.progress, 33)
         from apps.dashboard import services
         self.assertEqual(services.productivity(self.u, 7, self.ws)["total"], 1)
+
+
+class TaskDetailLayoutTests(TestCase):
+    def setUp(self):
+        self.u = User.objects.create_user("d", "d@x.com", "Senha-forte-123")
+        self.client.force_login(self.u)
+
+    def test_detail_trail_status_select_and_compact_empties(self):
+        root = Task.objects.create(owner=self.u, title="Raiz")
+        sub = Task.objects.create(owner=self.u, title="Filha", parent=root)
+        r = self.client.get(reverse("tasks:detail", args=[sub.pk]))
+        for txt in ("neo-task-trail", "Raiz", sub.code, "Adicionar descrição", "Alterar status", "Nenhum comentário ainda."):
+            self.assertContains(r, txt)
+        r = self.client.post(reverse("tasks:set_status", args=[sub.pk]), {"status": "doing", "next": reverse("tasks:detail", args=[sub.pk])})
+        self.assertRedirects(r, reverse("tasks:detail", args=[sub.pk]))
+        sub.refresh_from_db()
+        self.assertEqual(sub.status, "doing")

@@ -245,6 +245,7 @@ class TaskDetail(OwnedQuerysetMixin, DetailView):
                                  .exclude(status="canceled") if t.project_id else Task.objects.none())
         ctx["relations"] = services.RELATIONS
         ctx["comments"] = t.comments.all()
+        ctx["statuses"] = Task.Status.choices
         subs = [s for s, _ in ctx["subtasks"]]
         ctx["sub_total"] = len([s for s in subs if s.status != "canceled"])
         ctx["sub_done"] = len([s for s in subs if s.status == "done"])

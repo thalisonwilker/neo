@@ -4,13 +4,14 @@
 <div class="neo-stack">
 <header class="neo-page-header">
   <div class="neo-minw0">
+    {% if ancestors %}<nav class="neo-task-trail" aria-label="Hierarquia da tarefa"><i class="ti ti-corner-down-right" aria-hidden="true"></i>{% for a in ancestors %}<a href="{{ a.get_absolute_url }}">{{ a.title }}</a>{% if not forloop.last %}<i class="ti ti-chevron-right" aria-hidden="true"></i>{% endif %}{% endfor %}</nav>{% endif %}
     <h1 class="neo-page-title">{{ task.title }}</h1>
     <div class="neo-task-badges">
+      <span class="neo-mono neo-text-muted">{{ task.code }}</span>
       <span class="badge bg-{{ task.status|status_color }}-lt">{{ task.get_status_display }}</span>
       <span class="badge bg-{{ task.priority|prio_color }}-lt">{{ task.get_priority_display }}</span>
-      {% if task.epic %}<a class="badge" style="background:rgba({{ task.epic.color|hex_rgb }},.18);color:{{ task.epic.color }}" href="{{ task.epic.get_absolute_url }}"><i class="ti ti-{{ task.epic.icon }}" aria-hidden="true"></i> {{ task.epic.code }}</a>{% endif %}
+      {% if task.due_date %}<span class="neo-chip {% if task.is_overdue %}is-late{% endif %}"><i class="ti ti-calendar" aria-hidden="true"></i>{{ task.due_date|date:"d/m/Y" }}</span>{% endif %}
       {% if pending_deps %}<span class="badge bg-orange-lt"><i class="ti ti-lock" aria-hidden="true"></i> Bloqueada por dependência</span>{% endif %}
-      {% if ancestors %}<span class="neo-text-muted">Subtarefa de {% for a in ancestors %}<a href="{{ a.get_absolute_url }}">{{ a.title }}</a>{% if not forloop.last %} › {% endif %}{% endfor %}</span>{% endif %}
     </div>
   </div>
   <div class="neo-page-actions">
@@ -26,16 +27,16 @@
   </div>
 </header>
 
-<div class="neo-task-layout">
+<div class="neo-task-layout neo-compact">
   <div class="neo-stack neo-minw0">
     <section class="card"><div class="card-header"><h2 class="card-title">Descrição</h2></div>
-      <div class="card-body"><div class="markdown">{% if task.description %}{{ task.description|markdown_safe }}{% else %}<span class="neo-text-muted">Sem descrição.</span>{% endif %}</div>
+      <div class="card-body"><div class="markdown">{% if task.description %}{{ task.description|markdown_safe }}{% else %}<a class="neo-empty-link" href="{% url 'tasks:update' task.pk %}"><i class="ti ti-plus" aria-hidden="true"></i> Adicionar descrição</a>{% endif %}</div>
         {% if task.acceptance_criteria %}<div class="mt-3"><b>Critérios de aceitação</b><div class="neo-text-muted">{{ task.acceptance_criteria|linebreaksbr }}</div></div>{% endif %}</div></section>
 
     <section class="card"><div class="card-header"><h2 class="card-title">Subtarefas{% if sub_total %} <span class="neo-text-muted">· {{ sub_done }} de {{ sub_total }}</span>{% endif %}</h2>
       {% if task.can_have_subtasks %}<div class="card-actions"><a href="{% url 'tasks:create' %}?pai={{ task.pk }}&next={{ request.path }}"><i class="ti ti-plus" aria-hidden="true"></i> Nova subtarefa</a></div>{% endif %}</div>
       {% if sub_total %}<div class="neo-task-progress"><span class="track"><span class="fill" style="width:{{ sub_pct }}%"></span></span><b>{{ sub_pct }}%</b></div>{% endif %}
-      <div class="list-group list-group-flush">{% for t, level in subtasks %}{% include "tasks/_row.html" with t=t next=request.path level=level %}{% empty %}<div class="list-group-item neo-text-muted">Nenhuma subtarefa.</div>{% endfor %}</div></section>
+      <div class="list-group list-group-flush">{% for t, level in subtasks %}{% include "tasks/_row.html" with t=t next=request.path level=level %}{% empty %}<div class="list-group-item neo-empty-row">Nenhuma subtarefa ainda.</div>{% endfor %}</div></section>
 
     <section class="card"><div class="card-header"><h2 class="card-title">Checklist</h2></div><div class="card-body">{% include "tasks/_checklist.html" %}</div></section>
     {% include "tasks/_comments.html" %}
@@ -44,7 +45,7 @@
   <aside class="neo-stack neo-minw0" aria-label="Propriedades da tarefa">
     <section class="card"><div class="card-header"><h2 class="card-title">Detalhes</h2></div>
       <dl class="neo-props">
-        <div><dt>Status</dt><dd><span class="badge bg-{{ task.status|status_color }}-lt">{{ task.get_status_display }}</span></dd></div>
+        <div><dt>Status</dt><dd><form method="post" action="{% url 'tasks:set_status' task.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><select name="status" class="neo-prop-select" onchange="this.form.submit()" aria-label="Alterar status">{% for v, l in statuses %}<option value="{{ v }}" {% if v == task.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></form></dd></div>
         <div><dt>Prioridade</dt><dd><span class="badge bg-{{ task.priority|prio_color }}-lt">{{ task.get_priority_display }}</span></dd></div>
         <div><dt>Workspace</dt><dd>{% if task.project %}<a href="{{ task.project.get_absolute_url }}">{{ task.project.name }}</a>{% else %}<span class="neo-text-muted">Caixa de entrada</span>{% endif %}</dd></div>
         <div><dt>Projeto</dt><dd>{% if task.work_project %}<a href="{{ task.work_project.get_absolute_url }}">{{ task.work_project.name }}</a>{% else %}<span class="neo-text-muted">—</span>{% endif %}</dd></div>
@@ -58,7 +59,7 @@
       </dl></section>
     {% include "tasks/_deps.html" %}
     <section class="card"><div class="card-header"><h2 class="card-title">Anotações</h2><div class="card-actions"><a href="{% url 'notes:create' %}?tarefa={{ task.pk }}"><i class="ti ti-plus" aria-hidden="true"></i> Nova</a></div></div>
-      <div class="list-group list-group-flush">{% for n in notes %}<a class="list-group-item" href="{{ n.get_absolute_url }}">{{ n.title }}</a>{% empty %}<div class="list-group-item neo-text-muted">Nenhuma.</div>{% endfor %}</div></section>
+      <div class="list-group list-group-flush">{% for n in notes %}<a class="list-group-item" href="{{ n.get_absolute_url }}">{{ n.title }}</a>{% empty %}<div class="list-group-item neo-empty-row">Nenhuma anotação.</div>{% endfor %}</div></section>
   </aside>
 </div>
 </div>

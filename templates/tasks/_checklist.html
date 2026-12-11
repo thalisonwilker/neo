@@ -6,7 +6,7 @@
       <span class="flex-fill {% if i.done %}text-decoration-line-through text-secondary{% endif %}">{{ i.text }}</span>
       <button class="btn btn-sm btn-ghost-danger" hx-post="{% url 'tasks:checklist_delete' i.pk %}" hx-target="#checklist" hx-swap="outerHTML" aria-label="Remover"><i class="ti ti-x"></i></button>
     </li>
-  {% empty %}<li class="text-secondary small">Sem itens.</li>{% endfor %}
+  {% empty %}<li class="neo-empty-row">Nenhum item ainda.</li>{% endfor %}
   </ul>
   <form hx-post="{% url 'tasks:checklist_add' task.pk %}" hx-target="#checklist" hx-swap="outerHTML" class="d-flex gap-2">{{ checklist_form.text }}<button class="btn" type="submit">Adicionar</button></form>
 </div>
