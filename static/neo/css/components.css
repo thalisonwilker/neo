@@ -298,3 +298,7 @@ button.neo-twisty[aria-expanded="false"] i, .collapsed.neo-twisty i { transform:
 .neo-ds-space { display: flex; align-items: center; gap: var(--neo-space-3); margin-bottom: var(--neo-space-1); } .neo-ds-space code { width: 48px; }
 .neo-ds-space span { height: 12px; background: var(--neo-primary); border-radius: 2px; }
 .neo-dialog-body { padding: var(--neo-space-6); }
+.neo-sub-count { color: var(--neo-primary); font-weight: var(--neo-fw-medium); }
+.neo-subtasks { list-style: none; margin: var(--neo-space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--neo-space-1); font-size: var(--neo-fs-sm); }
+.neo-subtasks li { display: flex; align-items: center; gap: var(--neo-space-2); color: var(--neo-muted); }
+.neo-subtasks li.is-done a { text-decoration: line-through; color: var(--neo-muted); } .neo-subtasks a { color: var(--neo-text); } .neo-subtasks small { margin-left: auto; }

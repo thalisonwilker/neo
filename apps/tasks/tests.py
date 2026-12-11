@@ -204,3 +204,18 @@ class ChecklistTests(Base):
         it = ChecklistItem.objects.create(task=tb, text="s")
         self.assertEqual(self.client.post(reverse("tasks:checklist_toggle", args=[it.pk])).status_code, 404)
         self.assertEqual(self.client.post(reverse("tasks:checklist_add", args=[tb.pk]), {"text": "x"}).status_code, 404)
+
+
+class SubtaskOverviewTests(TestCase):
+    def test_list_shows_subtask_progress(self):
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+        from apps.tasks.models import Task
+        u = get_user_model().objects.create_user("sub", password="x12345678")
+        p = Task.objects.create(owner=u, title="Pai")
+        Task.objects.create(owner=u, title="Filha A", parent=p, status="done")
+        Task.objects.create(owner=u, title="Filha B", parent=p)
+        self.client.force_login(u)
+        r = self.client.get(reverse("tasks:list"))
+        self.assertContains(r, "1/2 subtarefas")
+        self.assertContains(r, "Filha B")

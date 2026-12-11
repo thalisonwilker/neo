@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db.models import Q
+from django.db.models import Count, Prefetch, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
@@ -64,7 +64,10 @@ class TaskList(OwnedQuerysetMixin, ListView):
 
     def get_queryset(self):
         qs = super().get_queryset().select_related("project", "project__type")
-        qs = qs.filter(parent__isnull=True)
+        qs = qs.filter(parent__isnull=True).annotate(
+            sub_total=Count("subtasks", distinct=True),
+            sub_done=Count("subtasks", filter=Q(subtasks__status="done"), distinct=True),
+        ).prefetch_related(Prefetch("subtasks", queryset=Task.objects.order_by("status", "due_date", "id")))
         if "status" not in self.request.GET and self.request.GET.get("concluidas") != "1":
             qs = qs.exclude(status__in=("done", "canceled"))
         return filter_tasks(self.request, qs)

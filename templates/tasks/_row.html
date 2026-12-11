@@ -9,7 +9,9 @@
     <div class="text-secondary small">
       {% if t.project %}<i class="ti ti-folder"></i> {{ t.project.name }}{% else %}<i class="ti ti-inbox"></i> Caixa de entrada{% endif %}
       {% if t.recurrence != 'none' %} · <i class="ti ti-repeat"></i> {{ t.get_recurrence_display }}{% endif %}
+      {% if t.sub_total %} · <span class="neo-sub-count" title="Subtarefas concluídas"><i class="ti ti-subtask"></i> {{ t.sub_done }}/{{ t.sub_total }} subtarefas</span>{% endif %}
     </div>
+    {% if t.sub_total %}<ul class="neo-subtasks">{% for st in t.subtasks.all|slice:":4" %}<li class="{% if st.status == 'done' %}is-done{% endif %}"><i class="ti ti-{% if st.status == 'done' %}circle-check{% else %}circle{% endif %}" aria-hidden="true"></i><a href="{{ st.get_absolute_url }}">{{ st.title }}</a>{% if st.due_date %}<small>{{ st.due_date|date:"d/m" }}</small>{% endif %}</li>{% endfor %}{% if t.sub_total > 4 %}<li class="neo-text-muted">+{{ t.sub_total|add:"-4" }} mais</li>{% endif %}</ul>{% endif %}
   </div>
   <span class="badge bg-{{ t.status|status_color }}-lt">{{ t.get_status_display }}</span>
   <span class="badge bg-{{ t.priority|prio_color }}-lt">{{ t.get_priority_display }}</span>
