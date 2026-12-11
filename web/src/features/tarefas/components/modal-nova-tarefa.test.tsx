@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ listarEpicos: vi.fn() }));
-vi.mock('@clerk/nextjs', () => ({ useAuth: () => ({ getToken: async () => 'token' }) }));
+vi.mock('@/features/auth/session', () => ({ useAuth: () => ({ getToken: async () => 'token' }) }));
 vi.mock('@/features/epicos/api', () => ({ listarEpicos: mocks.listarEpicos }));
 import { ModalNovaTarefa } from './modal-nova-tarefa';
 import type { ProjetoElegivelDTO } from '../types';

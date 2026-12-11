@@ -1,7 +1,7 @@
 # Painel web do Neo
 
-Painel em Next.js do Neo: entrada e cadastro pelo Clerk, Primeiro acesso, Boas-vindas, página inicial e
-Minha conta. Os dados vêm da API do Neo (`GET /v1/me`), na raiz do repositório.
+Painel em Next.js do Neo: contas próprias (entrada, cadastro e senha), Primeiro acesso, Boas-vindas, página inicial e
+Minha conta. Os dados vêm da API do Neo, na raiz do repositório; o navegador fala só com o painel, que repassa `/api/neo/*`.
 
 > Base: template [next-shadcn-dashboard-starter](https://github.com/Kiranism/next-shadcn-dashboard-starter)
 > (MIT, ver `LICENSE`). As páginas de exemplo do template foram removidas na spec 0039; ficam a moldura do
@@ -11,17 +11,18 @@ Minha conta. Os dados vêm da API do Neo (`GET /v1/me`), na raiz do repositório
 
 | Rota | O que é | Spec |
 |---|---|---|
-| `/auth/sign-in`, `/auth/sign-up` | Entrada e cadastro (Clerk, pt-BR) | 0036 |
+| `/auth/sign-in`, `/auth/sign-up` | Entrada e cadastro | 0052 |
+| `/auth/confirmar-email`, `/auth/esqueci-senha`, `/auth/redefinir-senha` | Confirmação e recuperação | 0052 |
 | `/primeiro-acesso` | Nome de exibição e primeiro Espaço | 0037 |
 | `/boas-vindas` | Boas-vindas depois do Primeiro acesso | 0037 |
 | `/dashboard/overview` | Página inicial (Início) | 0038 |
-| `/dashboard/profile` | Minha conta (tela de conta do Clerk) | 0039 |
+| `/dashboard/profile` | Minha conta (e-mail e troca de senha) | 0052 |
 
 ## Rodar localmente
 
-1. Suba a API do Neo na raiz do repositório (Postgres em Docker, migrations e `uvicorn` na porta 8000).
-2. Copie `env.example.txt` para `.env.local` e preencha as chaves do Clerk e `NEXT_PUBLIC_NEO_API_URL`.
-3. Instale e rode o painel na porta 3100 (a origem liberada no CORS da API):
+1. Suba a API do Neo na raiz do repositório ([guia](../docs/guias/backend.md)), na porta 8001.
+2. Copie `env.example.txt` para `.env.local`.
+3. Instale e rode o painel na porta 3100 (a origem de `NEO_PAINEL_URL` na API):
 
 ```bash
 npm ci
@@ -44,7 +45,7 @@ src/
 │   ├── themes/     # Fontes e provedor do tema NEO (escuro, único)
 │   └── ui/         # Componentes base (shadcn)
 ├── features/
-│   ├── auth/       # Entrada, cadastro, acesso e saída (0036)
+│   ├── auth/       # Contas, acesso e saída (0052)
 │   ├── onboarding/ # Guarda de acesso, Primeiro acesso e Boas-vindas (0037)
 │   ├── home/       # Página inicial (0038)
 │   └── profile/    # Minha conta

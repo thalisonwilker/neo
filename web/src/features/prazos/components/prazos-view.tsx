@@ -3,7 +3,7 @@
 import { useUsuarioNeo } from '@/features/onboarding/components/neo-access-guard';
 import { espacoSuportaProjetos } from '@/features/espacos/perfis';
 import React, { useCallback, useEffect, useState } from 'react';
-import { useAuth } from '@clerk/nextjs';
+import { useAuth } from '@/features/auth/session';
 import {
   IconAlertTriangle,
   IconCalendar,

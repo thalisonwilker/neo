@@ -12,13 +12,13 @@ const mocks = vi.hoisted(() => ({
   criarEspaco: vi.fn()
 }));
 
-// Clerk, Next e API simulados: nenhuma chamada externa real.
-vi.mock('@clerk/nextjs', () => ({
-  useAuth: () => ({ getToken: mocks.getToken }),
-  useClerk: () => ({ signOut: mocks.signOut }),
-  useUser: () => ({
-    user: { fullName: 'Thalyson', imageUrl: '', emailAddresses: [{ emailAddress: 'd@neo.app' }] }
-  })
+// Sessão, Next e API simulados: nenhuma chamada externa real.
+vi.mock('@/features/auth/session', () => ({
+  useAuth: () => ({ getToken: mocks.getToken })
+}));
+vi.mock('@/features/auth/use-sign-out', () => ({
+  SIGN_OUT_LABEL: 'Sair',
+  useSignOut: () => () => mocks.signOut()
 }));
 vi.mock('next/navigation', () => ({
   usePathname: () => mocks.pathname,

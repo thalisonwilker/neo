@@ -9,10 +9,13 @@ const mocks = vi.hoisted(() => ({
   fetchMe: vi.fn()
 }));
 
-// Clerk, Next Router e cliente da API simulados: zero chamadas externas reais.
-vi.mock('@clerk/nextjs', () => ({
-  useAuth: () => ({ isLoaded: true, getToken: mocks.getToken }),
-  useClerk: () => ({ signOut: mocks.signOut })
+// Sessão, Next Router e cliente da API simulados: zero chamadas externas reais.
+vi.mock('@/features/auth/session', () => ({
+  useAuth: () => ({ isLoaded: true, getToken: mocks.getToken })
+}));
+vi.mock('@/features/auth/use-sign-out', () => ({
+  SIGN_OUT_LABEL: 'Sair',
+  useSignOut: () => mocks.signOut
 }));
 vi.mock('next/navigation', () => ({
   usePathname: () => mocks.pathname,
@@ -101,29 +104,9 @@ describe('AC-11, AC-14, AC-15: guarda de rotas protegidas NeoAccessGuard', () =>
     );
 
     await waitFor(() => {
-      expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: '/auth/sign-in' });
+      expect(mocks.signOut).toHaveBeenCalled();
     });
     expect(screen.queryByText('Conteúdo secreto do painel')).not.toBeInTheDocument();
-  });
-
-  it('AC-14: API responde 403 -> exibe Acesso não liberado com botão Sair e não vaza conteúdo do painel', async () => {
-    mocks.fetchMe.mockResolvedValue({
-      ok: false,
-      status: 403,
-      erro: { erro: 'acesso_nao_liberado', mensagem: 'Sem permissão' }
-    });
-
-    render(
-      <NeoAccessGuard>
-        <div>Conteúdo secreto do painel</div>
-      </NeoAccessGuard>
-    );
-
-    expect(await screen.findByText('Acesso não liberado')).toBeInTheDocument();
-    expect(screen.queryByText('Conteúdo secreto do painel')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
-    expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: '/auth/sign-in' });
   });
 
   it('AC-15: API indisponível (5xx) -> exibe mensagem amigável e Tentar de novo refaz a chamada', async () => {

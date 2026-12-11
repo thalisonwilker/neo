@@ -52,9 +52,6 @@ export async function obterPrazosConsolidados(
   const headers: Record<string, string> = {
     'Content-Type': 'application/json'
   };
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
 
   try {
     const res = await fetch(url, { method: 'GET', headers });
@@ -82,9 +79,6 @@ export async function alterarStatusTarefa(
   const headers: Record<string, string> = {
     'Content-Type': 'application/json'
   };
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
 
   try {
     const res = await fetch(url, {

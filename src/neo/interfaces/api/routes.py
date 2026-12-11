@@ -22,7 +22,7 @@ from neo.application.epicos import (
     ListarEpicos,
     ObterEpico,
 )
-from neo.application.identidade import ConcluirPrimeiroAcesso, CriarEspaco, ObterOuCriarUsuario
+from neo.application.identidade import ConcluirPrimeiroAcesso, CriarEspaco, ObterUsuario
 from neo.application.orcamentos import (
     CriarLancamento,
     DefinirTetoProjeto,
@@ -75,10 +75,8 @@ from neo.application.tarefas import (
 )
 from neo.domain.epicos import RepositorioDeEpicos, StatusEpico
 from neo.domain.identidade import (
-    IdentidadeExterna,
-    LeitorDeEmailExterno,
+    IdentidadeAutenticada,
     PrimeiroAcessoPendenteError,
-    RepositorioDeListaDePermissao,
     RepositorioDeUsuarios,
 )
 from neo.domain.orcamentos import (
@@ -167,15 +165,8 @@ router_raiz = APIRouter()
 router_v1 = APIRouter(prefix="/v1")
 
 
-def _criar_caso_obter_usuario(request: Request) -> ObterOuCriarUsuario:
-    return ObterOuCriarUsuario(
-        usuarios=cast(RepositorioDeUsuarios, request.app.state.repo_usuarios),
-        lista_permissao=cast(
-            RepositorioDeListaDePermissao,
-            request.app.state.repo_lista_permissao,
-        ),
-        leitor_email=cast(LeitorDeEmailExterno, request.app.state.leitor_de_email),
-    )
+def _criar_caso_obter_usuario(request: Request) -> ObterUsuario:
+    return ObterUsuario(usuarios=cast(RepositorioDeUsuarios, request.app.state.repo_usuarios))
 
 
 @router_raiz.get("/health", response_model=HealthResponse, tags=["Sistema"])
@@ -191,9 +182,9 @@ async def health(request: Request) -> JSONResponse:
 @router_v1.get("/me", response_model=UsuarioResponse, tags=["Identidade"])
 async def obter_me(
     request: Request,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> UsuarioResponse:
-    """Retorna o Usuario autenticado, criando-o no primeiro pedido autorizado."""
+    """Retorna o Usuario autenticado."""
     caso_de_uso = _criar_caso_obter_usuario(request)
     usuario = await caso_de_uso.executar(identidade)
     return usuario_para_response(usuario)
@@ -208,13 +199,13 @@ async def obter_me(
 async def concluir_primeiro_acesso(
     request: Request,
     body: PrimeiroAcessoRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> UsuarioResponse:
     """Conclui o Primeiro acesso definindo Nome de exibicao e criando o primeiro Espaco."""
-    obter_ou_criar = _criar_caso_obter_usuario(request)
+    obter_usuario = _criar_caso_obter_usuario(request)
     caso_de_uso = ConcluirPrimeiroAcesso(
         usuarios=cast(RepositorioDeUsuarios, request.app.state.repo_usuarios),
-        obter_ou_criar=obter_ou_criar,
+        obter_usuario=obter_usuario,
     )
     usuario = await caso_de_uso.executar(
         identidade=identidade,
@@ -234,12 +225,12 @@ async def concluir_primeiro_acesso(
 async def criar_espaco(
     request: Request,
     body: CriarEspacoRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> EspacoResponse:
     """Cria um novo Espaco do Usuario que ja concluiu o Primeiro acesso (0040)."""
     caso_de_uso = CriarEspaco(
         usuarios=cast(RepositorioDeUsuarios, request.app.state.repo_usuarios),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     espaco = await caso_de_uso.executar(
         identidade=identidade,
@@ -276,7 +267,7 @@ async def criar_projeto(
     request: Request,
     espaco_id: str,
     body: CriarProjetoRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> JSONResponse:
     """Cria Projeto e configuracao modular em Espaco Trabalho autorizado (0044)."""
@@ -284,7 +275,7 @@ async def criar_projeto(
     caso_de_uso = CriarProjeto(
         projetos=cast(RepositorioDeProjetos, request.app.state.repo_projetos),
         leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
         repo_configuracao=cast(
             RepositorioDeConfiguracaoProjetosEspaco,
             getattr(request.app.state, "repo_configuracao_projetos", None),
@@ -322,7 +313,7 @@ async def criar_projeto(
 async def listar_projetos(
     request: Request,
     espaco_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
     busca: Annotated[str | None, Query(max_length=100)] = None,
     status: Annotated[str | None, Query()] = None,
     tipo: Annotated[str | None, Query()] = None,
@@ -345,7 +336,7 @@ async def listar_projetos(
     caso_de_uso = ListarProjetos(
         projetos=cast(RepositorioDeProjetos, request.app.state.repo_projetos),
         leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     resultado = await caso_de_uso.executar(
         identidade,
@@ -371,7 +362,7 @@ async def listar_projetos(
 async def obter_configuracoes_modulo_projetos(
     request: Request,
     espaco_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> ConfiguracaoModuloProjetosResponse:
     """Recupera configuracao e balanço de carga horaria do modulo de Projetos (0046)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
@@ -380,7 +371,7 @@ async def obter_configuracoes_modulo_projetos(
             RepositorioDeConfiguracaoProjetosEspaco, request.app.state.repo_configuracao_projetos
         ),
         leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     config, balanco = await caso_de_uso.executar(identidade, espaco_uuid)
     return configuracao_modulo_para_response(config, balanco)
@@ -395,7 +386,7 @@ async def atualizar_configuracoes_modulo_projetos(
     request: Request,
     espaco_id: str,
     body: AtualizarConfiguracaoModuloProjetosRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> ConfiguracaoModuloProjetosResponse:
     """Atualiza preferencias, politicas e padroes de Projetos no Espaco Trabalho (0046)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
@@ -404,7 +395,7 @@ async def atualizar_configuracoes_modulo_projetos(
             RepositorioDeConfiguracaoProjetosEspaco, request.app.state.repo_configuracao_projetos
         ),
         leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     p = body.padroes
     r = body.recursos_padrao
@@ -463,13 +454,13 @@ async def obter_projeto(
     request: Request,
     espaco_id: str,
     projeto_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> ProjetoResponse:
     """Recupera um Projeto especifico dentro de um Espaco autorizado (0044)."""
     caso_de_uso = ObterProjeto(
         projetos=cast(RepositorioDeProjetos, request.app.state.repo_projetos),
         leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     projeto = await caso_de_uso.executar(
         identidade,
@@ -488,13 +479,13 @@ async def obter_configuracao_projeto(
     request: Request,
     espaco_id: str,
     projeto_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> ConfiguracaoProjetoResponse:
     """Recupera a configuracao modular 1:1 de um Projeto (0044)."""
     caso_de_uso = ObterProjeto(
         projetos=cast(RepositorioDeProjetos, request.app.state.repo_projetos),
         leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     projeto = await caso_de_uso.executar(
         identidade,
@@ -590,7 +581,7 @@ async def criar_tarefa(
     request: Request,
     espaco_id: str,
     body: CriarTarefaRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> JSONResponse:
     """Cria uma Tarefa vinculada a um Projeto elegivel (0047)."""
@@ -601,7 +592,7 @@ async def criar_tarefa(
         leitor_projetos=cast(
             LeitorDeProjetosParaTarefas, request.app.state.leitor_projetos_tarefas
         ),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     tarefa, criada = await caso_de_uso.executar(
         identidade,
@@ -631,7 +622,7 @@ async def criar_tarefa(
 async def listar_tarefas(
     request: Request,
     espaco_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
     projeto_id: Annotated[str | None, Query()] = None,
     busca: Annotated[str | None, Query(max_length=150)] = None,
     status: Annotated[str | None, Query()] = None,
@@ -651,7 +642,7 @@ async def listar_tarefas(
         leitor_projetos=cast(
             LeitorDeProjetosParaTarefas, request.app.state.leitor_projetos_tarefas
         ),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     resultado = await caso_de_uso.executar(
         identidade,
@@ -686,7 +677,7 @@ async def listar_tarefas_por_projeto(
     request: Request,
     espaco_id: str,
     projeto_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
     busca: Annotated[str | None, Query(max_length=150)] = None,
     status: Annotated[str | None, Query()] = None,
     prioridade: Annotated[str | None, Query()] = None,
@@ -719,7 +710,7 @@ async def listar_tarefas_por_projeto(
 async def obter_indicadores_tarefas_espaco(
     request: Request,
     espaco_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> IndicadoresTarefasResponse:
     """Recupera indicadores consolidados de tarefas do Espaco Trabalho (0047)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
@@ -729,7 +720,7 @@ async def obter_indicadores_tarefas_espaco(
         leitor_projetos=cast(
             LeitorDeProjetosParaTarefas, request.app.state.leitor_projetos_tarefas
         ),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     ind = await caso_de_uso.executar(identidade, espaco_uuid, projeto_id=None)
     return _indicadores_para_response(ind)
@@ -744,7 +735,7 @@ async def obter_indicadores_tarefas_projeto(
     request: Request,
     espaco_id: str,
     projeto_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> IndicadoresTarefasResponse:
     """Recupera indicadores de tarefas pertencentes a um Projeto especifico (0047)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
@@ -755,7 +746,7 @@ async def obter_indicadores_tarefas_projeto(
         leitor_projetos=cast(
             LeitorDeProjetosParaTarefas, request.app.state.leitor_projetos_tarefas
         ),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     ind = await caso_de_uso.executar(identidade, espaco_uuid, projeto_id=proj_uuid)
     return _indicadores_para_response(ind)
@@ -769,7 +760,7 @@ async def obter_indicadores_tarefas_projeto(
 async def listar_projetos_elegiveis_para_tarefas(
     request: Request,
     espaco_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> list[ProjetoElegivelResponse]:
     """Lista projetos do Espaco que aceitam novas tarefas; vazio em Estudos/Hobbies (0049)."""
     caso_de_uso = ListarProjetosElegiveis(
@@ -777,7 +768,7 @@ async def listar_projetos_elegiveis_para_tarefas(
         leitor_projetos=cast(
             LeitorDeProjetosParaTarefas, request.app.state.leitor_projetos_tarefas
         ),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     projetos = await caso_de_uso.executar(identidade, _parse_espaco_uuid(espaco_id))
     return [
@@ -800,7 +791,7 @@ async def obter_tarefa(
     request: Request,
     espaco_id: str,
     tarefa_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> TarefaResponse:
     """Recupera detalhes de uma Tarefa especifica (0047)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
@@ -809,7 +800,7 @@ async def obter_tarefa(
     caso_de_uso = ObterTarefa(
         tarefas=cast(RepositorioDeTarefas, request.app.state.repo_tarefas),
         leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     tarefa = await caso_de_uso.executar(identidade, espaco_uuid, tarefa_uuid)
     return _tarefa_para_response(tarefa)
@@ -825,7 +816,7 @@ async def editar_tarefa(
     espaco_id: str,
     tarefa_id: str,
     body: EditarTarefaRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> TarefaResponse:
     """Edita dados cadastrais da Tarefa preservando concluido_em se o status for mantido (0047)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
@@ -834,7 +825,7 @@ async def editar_tarefa(
     caso_de_uso = EditarTarefa(
         tarefas=cast(RepositorioDeTarefas, request.app.state.repo_tarefas),
         leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     tarefa = await caso_de_uso.executar(
         identidade,
@@ -864,7 +855,7 @@ async def alterar_status_tarefa(
     espaco_id: str,
     tarefa_id: str,
     body: AlterarStatusTarefaRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> TarefaResponse:
     """Altera o status da Tarefa inline com gravacao/limpeza auditavel de concluido_em (0047)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
@@ -873,7 +864,7 @@ async def alterar_status_tarefa(
     caso_de_uso = AlterarStatusTarefa(
         tarefas=cast(RepositorioDeTarefas, request.app.state.repo_tarefas),
         leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     tarefa = await caso_de_uso.executar(
         identidade,
@@ -896,7 +887,7 @@ async def transferir_tarefa(
     espaco_id: str,
     tarefa_id: str,
     body: TransferirTarefaRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> TarefaResponse:
     """Transfere uma Tarefa exclusivamente para outro Projeto elegivel do mesmo Espaco (0047)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
@@ -908,7 +899,7 @@ async def transferir_tarefa(
         leitor_projetos=cast(
             LeitorDeProjetosParaTarefas, request.app.state.leitor_projetos_tarefas
         ),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     tarefa = await caso_de_uso.executar(
         identidade,
@@ -930,7 +921,7 @@ async def excluir_tarefa(
     request: Request,
     espaco_id: str,
     tarefa_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> JSONResponse:
     """Exclui permanentemente uma Tarefa apos confirmacao (0047)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
@@ -939,7 +930,7 @@ async def excluir_tarefa(
     caso_de_uso = ExcluirTarefa(
         tarefas=cast(RepositorioDeTarefas, request.app.state.repo_tarefas),
         leitor_espaco=cast(LeitorDeEspacoParaProjetos, request.app.state.leitor_espaco_projetos),
-        obter_ou_criar=_criar_caso_obter_usuario(request),
+        obter_usuario=_criar_caso_obter_usuario(request),
     )
     await caso_de_uso.executar(identidade, espaco_uuid, tarefa_uuid)
     return JSONResponse(status_code=204, content=None)
@@ -989,15 +980,15 @@ def _reuniao_para_response(reuniao: ReuniaoDTO) -> ReuniaoResponse:
 async def obter_prazos_consolidados(
     request: Request,
     espaco_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
     projeto_id: Annotated[str | None, Query()] = None,
 ) -> PrazosConsolidadosResponse:
     """Recupera tarefas do Espaco agrupadas por urgência temporal (0048)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
     proj_uuid = UUID(projeto_id) if projeto_id else None
 
-    obter_ou_criar = _criar_caso_obter_usuario(request)
-    usuario = await obter_ou_criar.executar(identidade)
+    obter_usuario = _criar_caso_obter_usuario(request)
+    usuario = await obter_usuario.executar(identidade)
     if not usuario.primeiro_acesso_concluido:
         raise PrimeiroAcessoPendenteError()
 
@@ -1033,11 +1024,11 @@ async def criar_epico(
     request: Request,
     espaco_id: str,
     body: CriarEpicoRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> EpicoResponse:
     espaco_uuid = _parse_espaco_uuid(espaco_id)
-    obter_ou_criar = _criar_caso_obter_usuario(request)
-    usuario = await obter_ou_criar.executar(identidade)
+    obter_usuario = _criar_caso_obter_usuario(request)
+    usuario = await obter_usuario.executar(identidade)
     if not usuario.primeiro_acesso_concluido:
         raise PrimeiroAcessoPendenteError()
 
@@ -1075,7 +1066,7 @@ async def criar_epico(
 async def listar_epicos(
     request: Request,
     espaco_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
     projeto_id: Annotated[str | None, Query()] = None,
     status: Annotated[str | None, Query()] = None,
 ) -> list[EpicoResponse]:
@@ -1083,8 +1074,8 @@ async def listar_epicos(
     proj_uuid = UUID(projeto_id) if projeto_id else None
     status_filtro = StatusEpico(status.lower()) if status else None
 
-    obter_ou_criar = _criar_caso_obter_usuario(request)
-    usuario = await obter_ou_criar.executar(identidade)
+    obter_usuario = _criar_caso_obter_usuario(request)
+    usuario = await obter_usuario.executar(identidade)
     if not usuario.primeiro_acesso_concluido:
         raise PrimeiroAcessoPendenteError()
 
@@ -1107,13 +1098,13 @@ async def obter_epico(
     request: Request,
     espaco_id: str,
     epico_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> EpicoResponse:
     espaco_uuid = _parse_espaco_uuid(espaco_id)
     epico_uuid = UUID(epico_id)
 
-    obter_ou_criar = _criar_caso_obter_usuario(request)
-    usuario = await obter_ou_criar.executar(identidade)
+    obter_usuario = _criar_caso_obter_usuario(request)
+    usuario = await obter_usuario.executar(identidade)
     if not usuario.primeiro_acesso_concluido:
         raise PrimeiroAcessoPendenteError()
 
@@ -1142,13 +1133,13 @@ async def editar_epico(
     espaco_id: str,
     epico_id: str,
     body: EditarEpicoRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> EpicoResponse:
     espaco_uuid = _parse_espaco_uuid(espaco_id)
     epico_uuid = UUID(epico_id)
 
-    obter_ou_criar = _criar_caso_obter_usuario(request)
-    usuario = await obter_ou_criar.executar(identidade)
+    obter_usuario = _criar_caso_obter_usuario(request)
+    usuario = await obter_usuario.executar(identidade)
     if not usuario.primeiro_acesso_concluido:
         raise PrimeiroAcessoPendenteError()
 
@@ -1188,13 +1179,13 @@ async def alterar_status_epico(
     espaco_id: str,
     epico_id: str,
     body: AlterarStatusEpicoRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> EpicoResponse:
     espaco_uuid = _parse_espaco_uuid(espaco_id)
     epico_uuid = UUID(epico_id)
 
-    obter_ou_criar = _criar_caso_obter_usuario(request)
-    usuario = await obter_ou_criar.executar(identidade)
+    obter_usuario = _criar_caso_obter_usuario(request)
+    usuario = await obter_usuario.executar(identidade)
     if not usuario.primeiro_acesso_concluido:
         raise PrimeiroAcessoPendenteError()
 
@@ -1223,13 +1214,13 @@ async def excluir_epico(
     request: Request,
     espaco_id: str,
     epico_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> JSONResponse:
     espaco_uuid = _parse_espaco_uuid(espaco_id)
     epico_uuid = UUID(epico_id)
 
-    obter_ou_criar = _criar_caso_obter_usuario(request)
-    usuario = await obter_ou_criar.executar(identidade)
+    obter_usuario = _criar_caso_obter_usuario(request)
+    usuario = await obter_usuario.executar(identidade)
     if not usuario.primeiro_acesso_concluido:
         raise PrimeiroAcessoPendenteError()
 
@@ -1287,12 +1278,12 @@ async def criar_reuniao(
     request: Request,
     espaco_id: str,
     body: CriarReuniaoRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> JSONResponse:
     """Agenda uma nova Reunião no Espaço Trabalho (0048)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
-    obter_ou_criar = _criar_caso_obter_usuario(request)
-    usuario = await obter_ou_criar.executar(identidade)
+    obter_usuario = _criar_caso_obter_usuario(request)
+    usuario = await obter_usuario.executar(identidade)
     if not usuario.primeiro_acesso_concluido:
         raise PrimeiroAcessoPendenteError()
 
@@ -1333,14 +1324,14 @@ async def criar_reuniao(
 async def listar_reunioes(
     request: Request,
     espaco_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
     projeto_id: Annotated[str | None, Query()] = None,
     status: Annotated[str | None, Query()] = None,
 ) -> list[ReuniaoResponse]:
     """Lista reuniões agendadas ou realizadas no Espaço (0048)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
-    obter_ou_criar = _criar_caso_obter_usuario(request)
-    usuario = await obter_ou_criar.executar(identidade)
+    obter_usuario = _criar_caso_obter_usuario(request)
+    usuario = await obter_usuario.executar(identidade)
     if not usuario.primeiro_acesso_concluido:
         raise PrimeiroAcessoPendenteError()
 
@@ -1368,14 +1359,14 @@ async def obter_reuniao(
     request: Request,
     espaco_id: str,
     reuniao_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> ReuniaoResponse:
     """Recupera detalhes de uma Reunião específica (0048)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
     reuniao_uuid = _parse_reuniao_uuid(reuniao_id)
 
-    obter_ou_criar = _criar_caso_obter_usuario(request)
-    usuario = await obter_ou_criar.executar(identidade)
+    obter_usuario = _criar_caso_obter_usuario(request)
+    usuario = await obter_usuario.executar(identidade)
     if not usuario.primeiro_acesso_concluido:
         raise PrimeiroAcessoPendenteError()
 
@@ -1404,14 +1395,14 @@ async def editar_reuniao(
     espaco_id: str,
     reuniao_id: str,
     body: EditarReuniaoRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> ReuniaoResponse:
     """Edita dados cadastrais de uma Reunião (0048)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
     reuniao_uuid = _parse_reuniao_uuid(reuniao_id)
 
-    obter_ou_criar = _criar_caso_obter_usuario(request)
-    usuario = await obter_ou_criar.executar(identidade)
+    obter_usuario = _criar_caso_obter_usuario(request)
+    usuario = await obter_usuario.executar(identidade)
     if not usuario.primeiro_acesso_concluido:
         raise PrimeiroAcessoPendenteError()
 
@@ -1453,14 +1444,14 @@ async def alterar_status_reuniao(
     espaco_id: str,
     reuniao_id: str,
     body: AlterarStatusReuniaoRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> ReuniaoResponse:
     """Altera o status de uma Reunião (marcar realizada, cancelar ou reabrir) (0048)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
     reuniao_uuid = _parse_reuniao_uuid(reuniao_id)
 
-    obter_ou_criar = _criar_caso_obter_usuario(request)
-    usuario = await obter_ou_criar.executar(identidade)
+    obter_usuario = _criar_caso_obter_usuario(request)
+    usuario = await obter_usuario.executar(identidade)
     if not usuario.primeiro_acesso_concluido:
         raise PrimeiroAcessoPendenteError()
 
@@ -1490,14 +1481,14 @@ async def excluir_reuniao(
     request: Request,
     espaco_id: str,
     reuniao_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> JSONResponse:
     """Exclui permanentemente uma Reunião (0048)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
     reuniao_uuid = _parse_reuniao_uuid(reuniao_id)
 
-    obter_ou_criar = _criar_caso_obter_usuario(request)
-    usuario = await obter_ou_criar.executar(identidade)
+    obter_usuario = _criar_caso_obter_usuario(request)
+    usuario = await obter_usuario.executar(identidade)
     if not usuario.primeiro_acesso_concluido:
         raise PrimeiroAcessoPendenteError()
 
@@ -1523,7 +1514,7 @@ def _casos_orcamento(request: Request) -> dict[str, Any]:
         "leitor_projetos": cast(
             LeitorDeProjetosParaOrcamentos, request.app.state.leitor_projetos_orcamentos
         ),
-        "obter_ou_criar": _criar_caso_obter_usuario(request),
+        "obter_usuario": _criar_caso_obter_usuario(request),
     }
 
 
@@ -1590,7 +1581,7 @@ async def criar_lancamento(
     request: Request,
     espaco_id: str,
     body: LancamentoRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> LancamentoResponse:
     """Cria uma receita ou despesa no Espaco Trabalho (0050)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
@@ -1608,7 +1599,7 @@ async def criar_lancamento(
 async def listar_lancamentos(
     request: Request,
     espaco_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
     tipo: Annotated[str | None, Query()] = None,
     projeto_id: Annotated[str | None, Query()] = None,
     mes: Annotated[str | None, Query()] = None,
@@ -1652,7 +1643,7 @@ async def editar_lancamento(
     espaco_id: str,
     lancamento_id: str,
     body: LancamentoRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> LancamentoResponse:
     """Substitui os dados editaveis de um lancamento (0050)."""
     espaco_uuid = _parse_espaco_uuid(espaco_id)
@@ -1671,7 +1662,7 @@ async def excluir_lancamento(
     request: Request,
     espaco_id: str,
     lancamento_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> Response:
     """Exclui um lancamento (0050)."""
     await ExcluirLancamento(**_casos_orcamento(request)).executar(
@@ -1688,7 +1679,7 @@ async def excluir_lancamento(
 async def obter_resumo_orcamento(
     request: Request,
     espaco_id: str,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
     mes: Annotated[str | None, Query()] = None,
 ) -> ResumoOrcamentoResponse:
     """Resumo do mes, acumulado, por Projeto e evolucao de 6 meses (0050)."""
@@ -1722,7 +1713,7 @@ async def definir_teto_projeto(
     espaco_id: str,
     projeto_id: str,
     body: DefinirTetoRequest,
-    identidade: Annotated[IdentidadeExterna, Depends(obter_identidade_autenticada)],
+    identidade: Annotated[IdentidadeAutenticada, Depends(obter_identidade_autenticada)],
 ) -> TetoProjetoResponse:
     """Define ou remove o teto planejado do Projeto (0050)."""
     projeto_uuid = _parse_projeto_uuid(projeto_id)

@@ -1,6 +1,6 @@
 'use client';
 
-import { useAuth } from '@clerk/nextjs';
+import { useAuth } from '@/features/auth/session';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -9,7 +9,6 @@ import { useSignOut } from '@/features/auth/use-sign-out';
 import { resolverAcaoDeRota } from '@/features/onboarding/routing';
 import { lerBoasVindasPendentes } from '@/features/onboarding/welcome-state';
 import { fetchMe, type ResultadoMe, type UsuarioDTO } from '@/lib/api';
-import { AcessoNaoLiberadoView } from './acesso-nao-liberado-view';
 import { ApiIndisponivelView } from './api-indisponivel-view';
 
 interface UsuarioNeoContextValue {
@@ -112,10 +111,6 @@ export function NeoAccessGuard({ children }: { children: ReactNode }) {
         Verificando acesso ao Neo…
       </div>
     );
-  }
-
-  if (acao.tipo === 'acesso_nao_liberado') {
-    return <AcessoNaoLiberadoView />;
   }
 
   if (acao.tipo === 'api_indisponivel') {

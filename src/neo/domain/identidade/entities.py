@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from enum import StrEnum
 from uuid import UUID, uuid4
 
 from neo.domain.identidade.errors import (
@@ -12,7 +13,6 @@ from neo.domain.identidade.errors import (
 )
 from neo.domain.identidade.value_objects import (
     Email,
-    IdentidadeExterna,
     MetaSemanal,
     NomeDeExibicao,
     NomeDoEspaco,
@@ -34,12 +34,11 @@ class Espaco:
     projetos_ativos: int = 0
 
 
-@dataclass(frozen=True)
-class EmailAutorizado:
-    """Entrada da Lista de permissao autorizando criacao de Usuario."""
+class FinalidadeDoToken(StrEnum):
+    """Para que serve um Token de conta."""
 
-    email: Email
-    criado_em: datetime
+    CONFIRMAR_EMAIL = "confirmar_email"
+    REDEFINIR_SENHA = "redefinir_senha"
 
 
 @dataclass
@@ -47,12 +46,18 @@ class Usuario:
     """Raiz de agregado representando uma pessoa registrada no Neo."""
 
     id: UUID
-    identidade: IdentidadeExterna
     email: Email
+    senha_hash: str = field(repr=False)
+    email_confirmado_em: datetime | None = None
     nome_exibicao: NomeDeExibicao | None = None
     primeiro_acesso_em: datetime | None = None
     criado_em: datetime = field(default_factory=lambda: datetime.now(UTC))
     espacos: list[Espaco] = field(default_factory=list)
+
+    @property
+    def email_confirmado(self) -> bool:
+        """Indica se o dono do e-mail ja confirmou a conta."""
+        return self.email_confirmado_em is not None
 
     @property
     def primeiro_acesso_concluido(self) -> bool:
@@ -62,16 +67,16 @@ class Usuario:
     @classmethod
     def registrar(
         cls,
-        identidade: IdentidadeExterna,
         email: Email,
+        senha_hash: str,
         agora: datetime | None = None,
     ) -> Usuario:
         """Cria um novo Usuario com Primeiro acesso pendente."""
         ts = agora or datetime.now(UTC)
         return cls(
             id=uuid4(),
-            identidade=identidade,
             email=email,
+            senha_hash=senha_hash,
             nome_exibicao=None,
             primeiro_acesso_em=None,
             criado_em=ts,

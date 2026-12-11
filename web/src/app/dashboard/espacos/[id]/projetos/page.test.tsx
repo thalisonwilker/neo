@@ -12,19 +12,14 @@ const mocks = vi.hoisted(() => ({
   usuario: null as UsuarioDTO | null
 }));
 
-vi.mock('@clerk/nextjs', () => ({
+vi.mock('@/features/auth/session', () => ({
   useAuth: () => ({ getToken: mocks.getToken }),
-  useClerk: () => ({ signOut: vi.fn() }),
   useUser: () => ({
     user: { fullName: 'Thalyson', imageUrl: '', emailAddresses: [{ emailAddress: 'd@neo.app' }] }
   })
 }));
 
-vi.mock('@clerk/nextjs/server', () => ({
-  auth: {
-    protect: mocks.protect
-  }
-}));
+vi.mock('@/features/auth/server-session', () => ({ exigirSessao: mocks.protect }));
 
 vi.mock('next/navigation', () => ({
   usePathname: () => mocks.pathname,
@@ -116,7 +111,7 @@ describe('0045 AC-1, AC-8: Página /dashboard/espacos/[id]/projetos', () => {
     ).toBeInTheDocument();
   });
 
-  it('AC-1: componente de página server protege rota com auth.protect e resolve params', async () => {
+  it('AC-1: componente de página server protege rota com exigirSessao e resolve params', async () => {
     const pageJsx = await ProjetosEspacoPage({
       params: Promise.resolve({ id: 't1' })
     });

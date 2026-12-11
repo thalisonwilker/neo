@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from neo.application.identidade.obter_ou_criar_usuario import ObterOuCriarUsuario
-from neo.domain.identidade import IdentidadeExterna, PrimeiroAcessoPendenteError
+from neo.application.identidade.obter_usuario import ObterUsuario
+from neo.domain.identidade import IdentidadeAutenticada, PrimeiroAcessoPendenteError
 from neo.domain.projetos import (
     EspacoNaoEncontradoError,
     LeitorDeEspacoParaProjetos,
@@ -26,21 +26,21 @@ class ObterIndicadoresTarefas:
         tarefas: RepositorioDeTarefas,
         leitor_espaco: LeitorDeEspacoParaProjetos,
         leitor_projetos: LeitorDeProjetosParaTarefas,
-        obter_ou_criar: ObterOuCriarUsuario,
+        obter_usuario: ObterUsuario,
     ) -> None:
         self._tarefas = tarefas
         self._leitor_espaco = leitor_espaco
         self._leitor_projetos = leitor_projetos
-        self._obter_ou_criar = obter_ou_criar
+        self._obter_usuario = obter_usuario
 
     async def executar(
         self,
-        identidade: IdentidadeExterna,
+        identidade: IdentidadeAutenticada,
         espaco_id: UUID,
         projeto_id: UUID | None = None,
     ) -> IndicadoresTarefas:
         """Executa o calculo de indicadores."""
-        usuario = await self._obter_ou_criar.executar(identidade)
+        usuario = await self._obter_usuario.executar(identidade)
         if not usuario.primeiro_acesso_concluido:
             raise PrimeiroAcessoPendenteError()
 

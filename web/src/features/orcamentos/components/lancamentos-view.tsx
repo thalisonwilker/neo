@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useAuth } from '@clerk/nextjs';
+import { useAuth } from '@/features/auth/session';
 import { IconEdit, IconLoader2, IconPlus, IconSearch, IconTrash } from '@tabler/icons-react';
 import {
   AlertDialog,

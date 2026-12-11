@@ -17,7 +17,6 @@ async function chamar<T>(
   init: { method: string; body?: unknown }
 ): Promise<ResultadoApi<T>> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
   try {
     const res = await fetch(`${getNeoApiBaseUrl()}${caminho}`, {
       method: init.method,

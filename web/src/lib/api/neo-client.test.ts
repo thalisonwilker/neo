@@ -24,7 +24,7 @@ const resposta = (status: number, corpo: unknown) =>
   });
 
 describe('0040 AC-10 e AC-11: cliente criarEspaco', () => {
-  it('envia POST /v1/espacos com o token e devolve o Espaço criado', async () => {
+  it('envia POST /v1/espacos e devolve o Espaço criado', async () => {
     const espaco = { id: 'e2', ...payload, criado_em: '2026-11-22T13:00:00Z' };
     const fetchImpl = vi.fn().mockResolvedValue(resposta(201, espaco));
 
@@ -32,9 +32,8 @@ describe('0040 AC-10 e AC-11: cliente criarEspaco', () => {
 
     expect(resultado).toEqual({ ok: true, status: 201, espaco });
     const [url, init] = fetchImpl.mock.calls[0];
-    expect(url).toBe('http://localhost:8000/v1/espacos');
+    expect(url).toBe('/api/neo/v1/espacos');
     expect(init.method).toBe('POST');
-    expect(init.headers.Authorization).toBe('Bearer tok');
     expect(JSON.parse(init.body)).toEqual(payload);
   });
 
@@ -109,7 +108,7 @@ describe('0044 AC-5 e AC-7: cliente Projetos (criarProjeto, fetchProjeto, fetchC
 
     const r1 = await criarProjeto('tok', 'e1', { nome: 'Neo ERP' }, 'chave-1', fetchImpl);
     expect(r1).toEqual({ ok: true, status: 201, projeto: projetoMock });
-    expect(fetchImpl.mock.calls[0][0]).toBe('http://localhost:8000/v1/espacos/e1/projetos');
+    expect(fetchImpl.mock.calls[0][0]).toBe('/api/neo/v1/espacos/e1/projetos');
     expect(fetchImpl.mock.calls[0][1].headers['Idempotency-Key']).toBe('chave-1');
 
     const r2 = await criarProjeto('tok', 'e1', { nome: 'Neo ERP' }, 'chave-1', fetchImpl);
@@ -227,10 +226,9 @@ describe('0044 AC-5 e AC-7: cliente Projetos (criarProjeto, fetchProjeto, fetchC
 
     expect(fetchImpl).toHaveBeenNthCalledWith(
       1,
-      'http://localhost:8000/v1/espacos/e1/projetos?busca=portal&status=em_andamento&tipo=desenvolvimento_software&ordenar_por=nome&ordem=asc&pagina=2&tamanho_pagina=10',
+      '/api/neo/v1/espacos/e1/projetos?busca=portal&status=em_andamento&tipo=desenvolvimento_software&ordenar_por=nome&ordem=asc&pagina=2&tamanho_pagina=10',
       expect.objectContaining({
-        method: 'GET',
-        headers: { Authorization: 'Bearer tok' }
+        method: 'GET'
       })
     );
     expect(resSucesso).toEqual({
@@ -291,8 +289,8 @@ describe('0046 AC-1, AC-4, AC-9: cliente fetchConfiguracaoProjetosEspaco', () =>
     const res = await fetchConfiguracaoProjetosEspaco('tok', 'e1', fetchImpl);
     expect(res).toEqual({ ok: true, status: 200, configuracao: mock });
     expect(fetchImpl).toHaveBeenCalledWith(
-      'http://localhost:8000/v1/espacos/e1/projetos/configuracoes',
-      expect.objectContaining({ method: 'GET', headers: { Authorization: 'Bearer tok' } })
+      '/api/neo/v1/espacos/e1/projetos/configuracoes',
+      expect.objectContaining({ method: 'GET' })
     );
   });
 
@@ -377,7 +375,7 @@ describe('0046 AC-2, AC-3, AC-6, AC-7, AC-8: cliente atualizarConfiguracaoProjet
     expect(res).toEqual({ ok: true, status: 200, configuracao: respostaMock });
 
     const [url, init] = fetchImpl.mock.calls[0];
-    expect(url).toBe('http://localhost:8000/v1/espacos/e1/projetos/configuracoes');
+    expect(url).toBe('/api/neo/v1/espacos/e1/projetos/configuracoes');
     expect(init.method).toBe('PUT');
     expect(init.headers['Content-Type']).toBe('application/json');
     expect(JSON.parse(init.body)).toEqual(payloadAtualizar);

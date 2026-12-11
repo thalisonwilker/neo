@@ -1,8 +1,7 @@
 import { resolveRootDestination } from '@/features/auth/access';
-import { auth } from '@clerk/nextjs/server';
+import { temSessao } from '@/features/auth/server-session';
 import { redirect } from 'next/navigation';
 
 export default async function Dashboard() {
-  const { userId } = await auth();
-  redirect(resolveRootDestination(Boolean(userId)));
+  redirect(resolveRootDestination(await temSessao()));
 }

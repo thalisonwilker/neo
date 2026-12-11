@@ -20,7 +20,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 import neo.infrastructure.db.models  # noqa: F401
 from neo.domain.identidade import (
     Email,
-    IdentidadeExterna,
     NomeDeExibicao,
     NomeDoEspaco,
     TipoEspaco,
@@ -90,7 +89,7 @@ async def db_tarefas_engine(
         await conn.execute(
             text(
                 "TRUNCATE TABLE tarefas, espaco_projetos_configuracoes, projeto_configuracoes, "
-                "projetos, espacos, usuarios, emails_autorizados CASCADE"
+                "projetos, espacos, usuarios, tentativas CASCADE"
             )
         )
     try:
@@ -131,10 +130,8 @@ async def _criar_usuario_espaco_projeto(session_factory):
     repo_u = RepositorioDeUsuariosSQLAlchemy(session_factory)
     repo_p = RepositorioDeProjetosSQLAlchemy(session_factory)
 
-    identidade = IdentidadeExterna(f"clerk_tarefas_{uuid4().hex[:8]}")
-    usuario, _ = await repo_u.criar_ou_obter_existente(
-        Usuario.registrar(identidade, Email(f"{identidade.clerk_user_id}@neo.app"))
-    )
+    email = Email(f"tarefas_{uuid4().hex[:8]}@neo.app")
+    usuario, _ = await repo_u.criar_ou_obter_existente(Usuario.registrar(email, "hash"))
     espaco = usuario.concluir_primeiro_acesso(
         NomeDeExibicao("Dev"),
         NomeDoEspaco("Espaço Trabalho"),

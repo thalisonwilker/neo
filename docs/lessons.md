@@ -53,3 +53,4 @@ alwaysApply: false
 - 2026-11-05 · Bitbucket Cloud · A criação de repositórios no Bitbucket requer a propriedade `key` do projeto no payload (`{"project": {"key": "<KEY>"}}`); enviar o UUID `{...}` causa erro 400 da API · Usar e persistir sempre a `key` do projeto retornada pela API.
 - 2026-12-01: `NEXT_PUBLIC_*` do Next.js são fixadas no build; a URL da API do painel precisa ser `build arg` da imagem web. Dependências da API estão no extra `api` do `pyproject` (`uv sync --extra api`), não no grupo padrão. Migrations SQLite dos testes exigem `batch_alter_table`.
 - 2026-12-01: o painel chamava `GET /v1/espacos/{id}/tarefas/projetos-elegiveis`, que nunca existiu na API (testes com fakes não pegaram). Conferir no navegador contra a API real antes de dar uma feature de painel como validada.
+- 2026-12-10: o `README.md` tem limite de 130 linhas cobrado por `tests/unit/test_pypi_package.py`; rode `pytest tests/unit` mesmo em commit só de documentação.

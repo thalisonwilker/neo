@@ -27,13 +27,6 @@ class TokenInvalidoError(ErroDeDominio):
         super().__init__("token_invalido", mensagem)
 
 
-class AcessoNaoLiberadoError(ErroDeDominio):
-    """Identidade valida cujo e-mail nao consta na Lista de permissao."""
-
-    def __init__(self, mensagem: str = "Este e-mail não está autorizado a acessar o Neo.") -> None:
-        super().__init__("acesso_nao_liberado", mensagem)
-
-
 class PrimeiroAcessoJaConcluidoError(ErroDeDominio):
     """Tentativa de repetir o Primeiro acesso de um Usuario que ja o concluiu."""
 
@@ -50,17 +43,33 @@ class PrimeiroAcessoPendenteError(ErroDeDominio):
         super().__init__("primeiro_acesso_pendente", mensagem)
 
 
-class ClerkIndisponivelError(ErroDeDominio):
-    """Falha ao consultar o provedor externo de identidade."""
+class CredenciaisInvalidasError(ErroDeDominio):
+    """E-mail ou senha incorretos, sem revelar qual."""
+
+    def __init__(self, mensagem: str = "E-mail ou senha incorretos.") -> None:
+        super().__init__("credenciais_invalidas", mensagem)
+
+
+class EmailNaoConfirmadoError(ErroDeDominio):
+    """Senha correta, mas o e-mail ainda nao foi confirmado."""
 
     def __init__(
-        self, mensagem: str = "Não foi possível consultar o provedor de identidade agora."
+        self, mensagem: str = "Confirme seu e-mail. Enviamos um novo link para você."
     ) -> None:
-        super().__init__("clerk_indisponivel", mensagem)
+        super().__init__("email_nao_confirmado", mensagem)
 
 
-class EmailAutorizadoNaoEncontradoError(ErroDeDominio):
-    """E-mail nao localizado na Lista de permissao."""
+class MuitasTentativasError(ErroDeDominio):
+    """Limite de tentativas de entrada excedido."""
 
-    def __init__(self, mensagem: str = "E-mail não encontrado na lista de permissão.") -> None:
-        super().__init__("email_nao_encontrado", mensagem)
+    def __init__(
+        self, mensagem: str = "Muitas tentativas. Aguarde alguns minutos e tente de novo."
+    ) -> None:
+        super().__init__("muitas_tentativas", mensagem)
+
+
+class LinkInvalidoError(ErroDeDominio):
+    """Token de conta inexistente, expirado ou ja usado."""
+
+    def __init__(self, mensagem: str = "Este link é inválido ou já expirou.") -> None:
+        super().__init__("link_invalido", mensagem)

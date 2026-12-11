@@ -48,9 +48,6 @@ function getHeaders(token: string | null, idempotencyKey?: string): HeadersInit 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json'
   };
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
   if (idempotencyKey) {
     headers['Idempotency-Key'] = idempotencyKey;
   }

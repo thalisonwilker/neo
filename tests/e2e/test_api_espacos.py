@@ -9,11 +9,8 @@ import pytest
 # O fixture `api_harness` (app real, SQLite async, JWKS em memoria) vem do conftest.py.
 from test_api_identidade import _ApiTestHarness
 
-from neo.domain.identidade import Email
-
 
 async def _usuario_pronto(h: _ApiTestHarness, concluir: bool = True) -> dict[str, str]:
-    await h.repo_lista.adicionar(Email("thalyson@gmail.com"))
     headers = h.headers(h.assinar())
     if concluir:
         res = await h.client.post(
@@ -141,7 +138,6 @@ async def test_0040_AC_5_me_devolve_meta_e_agentes(api_harness: _ApiTestHarness)
 async def test_0040_AC_6_primeiro_acesso_aceita_nome_ate_100(
     api_harness: _ApiTestHarness,
 ) -> None:
-    await api_harness.repo_lista.adicionar(Email("thalyson@gmail.com"))
     headers = api_harness.headers(api_harness.assinar())
 
     longo = await api_harness.client.post(

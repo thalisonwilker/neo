@@ -9,19 +9,14 @@ const mocks = vi.hoisted(() => ({
   usuario: null as UsuarioDTO | null
 }));
 
-vi.mock('@clerk/nextjs', () => ({
+vi.mock('@/features/auth/session', () => ({
   useAuth: () => ({ getToken: mocks.getToken }),
-  useClerk: () => ({ signOut: vi.fn() }),
   useUser: () => ({
     user: { fullName: 'Thalyson', imageUrl: '', emailAddresses: [{ emailAddress: 'd@neo.app' }] }
   })
 }));
 
-vi.mock('@clerk/nextjs/server', () => ({
-  auth: {
-    protect: mocks.protect
-  }
-}));
+vi.mock('@/features/auth/server-session', () => ({ exigirSessao: mocks.protect }));
 
 vi.mock('@/features/onboarding/components/neo-access-guard', () => ({
   useUsuarioNeo: () => (mocks.usuario ? { usuario: mocks.usuario, recarregar: vi.fn() } : null)
@@ -54,7 +49,7 @@ describe('0046 AC-1: ConfiguracoesProjetosPage', () => {
     vi.clearAllMocks();
   });
 
-  it('exige autenticacao via auth.protect()', async () => {
+  it('exige autenticacao via exigirSessao()', async () => {
     mocks.usuario = {
       id: 'u1',
       nome_exibicao: 'Thalyson',

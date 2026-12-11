@@ -1,4 +1,4 @@
-import { auth } from '@clerk/nextjs/server';
+import { exigirSessao } from '@/features/auth/server-session';
 import type { Metadata } from 'next';
 
 import { NeoAccessGuard } from '@/features/onboarding/components/neo-access-guard';
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PrimeiroAcessoPage() {
-  await auth.protect();
+  await exigirSessao();
   return (
     <NeoAccessGuard>
       <PrimeiroAcessoView />

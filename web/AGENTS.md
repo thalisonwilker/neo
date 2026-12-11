@@ -1,3 +1,5 @@
+> **Neo:** this file describes the original starter template. Authentication is Neo's own (spec 0052); ignore every Clerk, Organizations and Billing instruction below.
+
 # AGENTS.md - AI Coding Agent Reference
 
 This file provides essential information for AI coding agents working on this project. It contains project-specific details, conventions, and guidelines that complement the README.

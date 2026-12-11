@@ -8,9 +8,12 @@ const mocks = vi.hoisted(() => ({
   submitPrimeiroAcesso: vi.fn()
 }));
 
-vi.mock('@clerk/nextjs', () => ({
-  useAuth: () => ({ getToken: mocks.getToken }),
-  useClerk: () => ({ signOut: mocks.signOut })
+vi.mock('@/features/auth/session', () => ({
+  useAuth: () => ({ getToken: mocks.getToken })
+}));
+vi.mock('@/features/auth/use-sign-out', () => ({
+  SIGN_OUT_LABEL: 'Sair',
+  useSignOut: () => () => mocks.signOut()
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: mocks.replace })

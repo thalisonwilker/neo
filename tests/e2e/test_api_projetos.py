@@ -9,8 +9,6 @@ from uuid import uuid4
 import pytest
 from test_api_identidade import _ApiTestHarness
 
-from neo.domain.identidade import Email
-
 
 async def _preparar_usuario(
     h: _ApiTestHarness,
@@ -20,7 +18,6 @@ async def _preparar_usuario(
     concluir_primeiro_acesso: bool = True,
     tipo_espaco: str = "trabalho",
 ) -> tuple[dict[str, str], str]:
-    await h.repo_lista.adicionar(Email(email))
     headers = h.headers(h.assinar(sub=sub))
     if not concluir_primeiro_acesso:
         assert (await h.client.get("/v1/me", headers=headers)).status_code == 200
@@ -227,15 +224,6 @@ async def test_0044_AC_1_AC_6_seguranca_isolamento_e_diferenciacao_404(
     res_401 = await api_harness.client.post(f"/v1/espacos/{uuid4()}/projetos", json={"nome": "X"})
     assert res_401.status_code == 401
 
-    # 403 fora da lista de permissao
-    token_nao_autorizado = api_harness.assinar(sub="user_dup")
-    res_403 = await api_harness.client.post(
-        f"/v1/espacos/{uuid4()}/projetos",
-        json={"nome": "X"},
-        headers=api_harness.headers(token_nao_autorizado),
-    )
-    assert res_403.status_code == 403
-
     # 409 primeiro acesso pendente
     headers_pendente, _ = await _preparar_usuario(
         api_harness,
@@ -302,7 +290,6 @@ async def test_0044_AC_1_AC_6_seguranca_isolamento_e_diferenciacao_404(
     assert res_proj_invalido.json()["erro"] == "projeto_nao_encontrado"
 
     # Espaco de terceiro ou UUID invalido -> 404 espaco_nao_encontrado
-    api_harness.leitor_email.mapa["user_b"] = "b@example.com"
     headers_b, _ = await _preparar_usuario(api_harness, sub="user_b", email="b@example.com")
 
     res_terceiro_post = await api_harness.client.post(
@@ -347,8 +334,6 @@ async def test_0045_AC_2_AC_4_listar_projetos_seguranca_e_paginacao_invalida(
 
     # 409: primeiro acesso pendente
     headers_pendente = api_harness.headers(api_harness.assinar(sub="pendente_0045"))
-    await api_harness.repo_lista.adicionar(Email("pendente_0045@neo.app"))
-    api_harness.leitor_email.mapa["pendente_0045"] = "pendente_0045@neo.app"
     await api_harness.client.get("/v1/me", headers=headers_pendente)
     res_409 = await api_harness.client.get(
         f"/v1/espacos/{espaco_id}/projetos",
@@ -358,7 +343,6 @@ async def test_0045_AC_2_AC_4_listar_projetos_seguranca_e_paginacao_invalida(
     assert res_409.json()["erro"] == "primeiro_acesso_pendente"
 
     # 422: espaco do tipo estudos (sem Projetos)
-    api_harness.leitor_email.mapa["u_estudos"] = "estudos@neo.app"
     headers_estudos, espaco_estudos = await _preparar_usuario(
         api_harness,
         sub="u_estudos",
@@ -389,7 +373,6 @@ async def test_0045_AC_2_AC_4_listar_projetos_seguranca_e_paginacao_invalida(
 async def test_0045_AC_2_AC_3_AC_7_listar_projetos_filtros_e_contadores(
     api_harness: _ApiTestHarness,
 ) -> None:
-    api_harness.leitor_email.mapa["u_filtro_0045"] = "filtro@neo.app"
     headers, espaco_id = await _preparar_usuario(
         api_harness, sub="u_filtro_0045", email="filtro@neo.app"
     )

@@ -21,7 +21,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 import neo.infrastructure.db.models  # noqa: F401
 from neo.domain.identidade import (
     Email,
-    IdentidadeExterna,
     NomeDeExibicao,
     NomeDoEspaco,
     TipoEspaco,
@@ -88,7 +87,7 @@ async def db_projetos_engine(
         await conn.execute(
             text(
                 "TRUNCATE TABLE projeto_configuracoes, projetos, espacos, usuarios, "
-                "emails_autorizados CASCADE"
+                "tentativas CASCADE"
             )
         )
     try:
@@ -134,7 +133,7 @@ async def test_0044_AC_5_AC_8_persiste_atomico_rollback_e_contagem_real(
     leitor = LeitorDeEspacoSQLAlchemy(session_factory)
 
     usuario, _ = await repo_u.criar_ou_obter_existente(
-        Usuario.registrar(IdentidadeExterna("u_proj"), Email("proj@neo.app"))
+        Usuario.registrar(Email("proj@neo.app"), "hash")
     )
     espaco = usuario.concluir_primeiro_acesso(
         NomeDeExibicao("Ana"),
@@ -162,7 +161,7 @@ async def test_0044_AC_5_AC_8_persiste_atomico_rollback_e_contagem_real(
     lido = await repo_p.buscar_por_id_no_espaco(espaco.id, p1.id)
     assert lido is not None and lido.configuracao.tarefas is True
 
-    usuario_atualizado = await repo_u.buscar_por_identidade(IdentidadeExterna("u_proj"))
+    usuario_atualizado = await repo_u.buscar_por_id(usuario.id)
     assert usuario_atualizado is not None
     assert usuario_atualizado.espacos[0].projetos_ativos == 1
 
@@ -223,7 +222,7 @@ async def test_0044_AC_5_constraints_sql_e_cascade(
     repo_p = RepositorioDeProjetosSQLAlchemy(session_factory)
 
     usuario, _ = await repo_u.criar_ou_obter_existente(
-        Usuario.registrar(IdentidadeExterna("u_sql"), Email("sql@neo.app"))
+        Usuario.registrar(Email("sql@neo.app"), "hash")
     )
     espaco = usuario.concluir_primeiro_acesso(
         NomeDeExibicao("Ana"),
@@ -277,7 +276,7 @@ async def test_0045_AC_2_AC_3_AC_8_listar_por_espaco_repositorio_sqlalchemy(
 
     # 1. Cria usuario e espaco A (trabalho)
     u_a, _ = await repo_u.criar_ou_obter_existente(
-        Usuario.registrar(IdentidadeExterna(f"u_list_{uuid4().hex[:6]}"), Email("list_a@neo.app"))
+        Usuario.registrar(Email("list_a@neo.app"), "hash")
     )
     espaco_a = u_a.concluir_primeiro_acesso(
         NomeDeExibicao("User A"),
@@ -288,7 +287,7 @@ async def test_0045_AC_2_AC_3_AC_8_listar_por_espaco_repositorio_sqlalchemy(
 
     # 2. Cria espaco B para testar isolamento multi-tenant
     u_b, _ = await repo_u.criar_ou_obter_existente(
-        Usuario.registrar(IdentidadeExterna(f"u_b_{uuid4().hex[:6]}"), Email("list_b@neo.app"))
+        Usuario.registrar(Email("list_b@neo.app"), "hash")
     )
     espaco_b = u_b.concluir_primeiro_acesso(
         NomeDeExibicao("User B"),

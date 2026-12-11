@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
-from neo.application.identidade.obter_ou_criar_usuario import ObterOuCriarUsuario
-from neo.domain.identidade import IdentidadeExterna, PrimeiroAcessoPendenteError
+from neo.application.identidade.obter_usuario import ObterUsuario
+from neo.domain.identidade import IdentidadeAutenticada, PrimeiroAcessoPendenteError
 from neo.domain.projetos import (
     EspacoNaoEncontradoError,
     LeitorDeEspacoParaProjetos,
@@ -23,13 +23,13 @@ class ContextoDeAcesso:
 
 
 async def resolver_acesso(
-    obter_ou_criar: ObterOuCriarUsuario,
+    obter_usuario: ObterUsuario,
     leitor_espaco: LeitorDeEspacoParaProjetos,
-    identidade: IdentidadeExterna,
+    identidade: IdentidadeAutenticada,
     espaco_id: UUID,
 ) -> ContextoDeAcesso:
     """Valida primeiro acesso, propriedade do Espaco (404 neutro) e tipo Trabalho (422)."""
-    usuario = await obter_ou_criar.executar(identidade)
+    usuario = await obter_usuario.executar(identidade)
     if not usuario.primeiro_acesso_concluido:
         raise PrimeiroAcessoPendenteError()
     espaco = await leitor_espaco.obter_espaco_do_usuario(espaco_id, usuario.id)

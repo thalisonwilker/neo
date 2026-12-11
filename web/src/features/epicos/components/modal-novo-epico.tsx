@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useAuth } from '@clerk/nextjs';
+import { useAuth } from '@/features/auth/session';
 import { IconLoader2, IconStack2 } from '@tabler/icons-react';
 import {
   Dialog,

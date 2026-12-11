@@ -2,8 +2,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_POST_LOGIN_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from './access';
-
 // Os testes rodam a partir de web/ (`npm run test`), então o diretório atual é a raiz do painel.
 const fromWebRoot = (relative: string) => resolve(process.cwd(), relative);
 
@@ -20,14 +18,10 @@ function parseEnvFile(path: string): Record<string, string> {
 describe('AC-7: configuração coerente e rotas únicas', () => {
   const env = parseEnvFile(fromWebRoot('env.example.txt'));
 
-  it('AC-7: env.example.txt aponta a entrada e o cadastro para /auth/...', () => {
-    expect(env.NEXT_PUBLIC_CLERK_SIGN_IN_URL).toBe(SIGN_IN_PATH);
-    expect(env.NEXT_PUBLIC_CLERK_SIGN_UP_URL).toBe(SIGN_UP_PATH);
-  });
-
-  it('AC-7: env.example.txt leva a /dashboard/overview depois de entrar ou cadastrar', () => {
-    expect(env.NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL).toBe(DEFAULT_POST_LOGIN_PATH);
-    expect(env.NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL).toBe(DEFAULT_POST_LOGIN_PATH);
+  it('0052 AC-13/AC-14: env.example.txt não tem Clerk e usa o endereço de execução da API', () => {
+    expect(Object.keys(env).filter((chave) => chave.includes('CLERK'))).toEqual([]);
+    expect(env.NEO_API_INTERNAL_URL).toBeTruthy();
+    expect(env.NEXT_PUBLIC_NEO_API_URL).toBeUndefined();
   });
 
   it('AC-7: as rotas oficiais /auth/sign-in e /auth/sign-up existem', () => {

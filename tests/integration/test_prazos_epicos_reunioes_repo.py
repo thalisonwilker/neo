@@ -86,7 +86,7 @@ async def test_repositorio_epicos_crud_e_listagem(session_factory):
     async with session_factory() as session, session.begin():
         u = UsuarioORM(
             id=usuario_id,
-            clerk_user_id="user_test",
+            senha_hash="hash",
             email="user@test.com",
             criado_em=agora,
         )
@@ -157,7 +157,7 @@ async def test_repositorio_reunioes_crud_e_listagem(session_factory):
     async with session_factory() as session, session.begin():
         u = UsuarioORM(
             id=usuario_id,
-            clerk_user_id="user_test_2",
+            senha_hash="hash",
             email="user2@test.com",
             criado_em=agora,
         )

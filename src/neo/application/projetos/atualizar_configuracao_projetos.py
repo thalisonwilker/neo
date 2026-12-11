@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
 
-from neo.application.identidade.obter_ou_criar_usuario import ObterOuCriarUsuario
+from neo.application.identidade.obter_usuario import ObterUsuario
 from neo.application.projetos.obter_configuracao_projetos import calcular_balanco_carga_horaria
-from neo.domain.identidade import IdentidadeExterna, PrimeiroAcessoPendenteError
+from neo.domain.identidade import IdentidadeAutenticada, PrimeiroAcessoPendenteError
 from neo.domain.projetos import (
     TIPOS_ESPACO_COM_PROJETOS,
     BalancoCargaHorariaEspaco,
@@ -46,19 +46,19 @@ class AtualizarConfiguracaoProjetosEspaco:
         self,
         repo_configuracao: RepositorioDeConfiguracaoProjetosEspaco,
         leitor_espaco: LeitorDeEspacoParaProjetos,
-        obter_ou_criar: ObterOuCriarUsuario,
+        obter_usuario: ObterUsuario,
     ) -> None:
         self._repo_configuracao = repo_configuracao
         self._leitor_espaco = leitor_espaco
-        self._obter_ou_criar = obter_ou_criar
+        self._obter_usuario = obter_usuario
 
     async def executar(
         self,
-        identidade: IdentidadeExterna,
+        identidade: IdentidadeAutenticada,
         entrada: EntradaAtualizarConfiguracaoProjetos,
     ) -> tuple[ConfiguracaoDeProjetosDoEspaco, BalancoCargaHorariaEspaco]:
         """Aplica atualizacao idempotente na configuracao sem alterar projetos existentes."""
-        usuario = await self._obter_ou_criar.executar(identidade)
+        usuario = await self._obter_usuario.executar(identidade)
         if not usuario.primeiro_acesso_concluido:
             raise PrimeiroAcessoPendenteError()
 

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import logging
 
-from neo.application.identidade.obter_ou_criar_usuario import ObterOuCriarUsuario
+from neo.application.identidade.obter_usuario import ObterUsuario
 from neo.domain.identidade import (
-    IdentidadeExterna,
+    IdentidadeAutenticada,
     NomeDeExibicao,
     NomeDoEspaco,
     PrimeiroAcessoJaConcluidoError,
@@ -24,20 +24,20 @@ class ConcluirPrimeiroAcesso:
     def __init__(
         self,
         usuarios: RepositorioDeUsuarios,
-        obter_ou_criar: ObterOuCriarUsuario,
+        obter_usuario: ObterUsuario,
     ) -> None:
         self._usuarios = usuarios
-        self._obter_ou_criar = obter_ou_criar
+        self._obter_usuario = obter_usuario
 
     async def executar(
         self,
-        identidade: IdentidadeExterna,
+        identidade: IdentidadeAutenticada,
         nome_exibicao_bruto: str,
         nome_espaco_bruto: str,
         tipo_espaco_bruto: str,
     ) -> Usuario:
         """Valida entrada, conclui Primeiro acesso uma unica vez e persiste Usuario + Espaco."""
-        usuario = await self._obter_ou_criar.executar(identidade)
+        usuario = await self._obter_usuario.executar(identidade)
         if usuario.primeiro_acesso_concluido:
             raise PrimeiroAcessoJaConcluidoError()
 

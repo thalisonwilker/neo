@@ -1,4 +1,4 @@
-import { auth } from '@clerk/nextjs/server';
+import { exigirSessao } from '@/features/auth/server-session';
 import type { Metadata } from 'next';
 
 import { BoasVindasView } from '@/features/onboarding/components/boas-vindas-view';
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function BoasVindasPage() {
-  await auth.protect();
+  await exigirSessao();
   return (
     <NeoAccessGuard>
       <BoasVindasView />

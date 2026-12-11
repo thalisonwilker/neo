@@ -36,12 +36,11 @@ alwaysApply: false
 | **Balance / Balanço** | Saldo líquido apurado por conta e patrimônio consolidado | Limite de crédito ou orçamento futuro | `Personal Finance` |
 | **Monthly Summary / Resumo Mensal** | Apuração consolidada de entradas, saídas e resultado líquido de um mês com detalhamento por categoria | Extrato bancário de conta individual | `Personal Finance` |
 | **Painel** | Aplicação web do Neo em `web/` | A CLI `neo` | `Painel Web (Acesso)` |
-| **Sessão do painel** | Estado autenticado do usuário no painel, mantido pelo Clerk | Sessão de terminal ou credencial da CLI no Keyring | `Painel Web (Acesso)` |
+| **Sessão** | Entrada válida de um Usuário no painel, emitida pela API e revogável | Sessão de terminal ou credencial da CLI no Keyring | `Identidade` |
 | **Rota protegida** | Rota do painel que só responde com sessão válida | Rota pública de entrada ou cadastro | `Painel Web (Acesso)` |
-| **Método de entrada** | Forma de provar identidade no painel: Google, e-mail e senha ou link mágico | Provedor Git do Neo (`github` e `bitbucket`) | `Painel Web (Acesso)` |
-| **Usuário** | Pessoa registrada no Neo, ligada a uma única identidade do Clerk | Conta do Clerk sem registro no Neo · Account financeira | `Identidade` |
-| **Lista de permissão** | E-mails autorizados a virar Usuário, editada por `neo api permitir` | Lista de permissão do Clerk (complementar, configurada à mão) | `Identidade` |
-| **Primeiro acesso** | Etapa única em que o Usuário informa o nome de exibição e cria o primeiro Espaço | Primeiro login no Clerk | `Identidade` |
+| **Usuário** | Pessoa com conta no Neo, identificada por e-mail único | Account financeira | `Identidade` |
+| **Token de conta** | Segredo de uso único enviado por e-mail, para confirmar o e-mail ou redefinir a senha | Token de Sessão | `Identidade` |
+| **Primeiro acesso** | Etapa única em que o Usuário informa o nome de exibição e cria o primeiro Espaço | Confirmação do e-mail | `Identidade` |
 | **Espaço** | Agrupador da vida do Usuário no painel, de tipo `trabalho`, `estudos`, `hobbies` ou `pessoal`, com nome (até 100 caracteres), Meta semanal e a preferência de Agentes sugeridos | **Workspace** do provedor Git | `Identidade` |
 | **Meta semanal** | Horas por semana (inteiro de 1 a 168) que o Usuário quer dedicar a um Espaço | Horas lançadas | `Identidade` |
 | **Meta sugerida** | Meta semanal proposta pelo tipo do Espaço: trabalho 30 h, estudos 10 h, hobbies 8 h, pessoal 8 h | Meta semanal escolhida | `Identidade` |

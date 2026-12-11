@@ -10,14 +10,13 @@ import pytest
 from neo.domain.identidade import (
     DadosInvalidosError,
     Email,
-    IdentidadeExterna,
     MetaSemanal,
     NomeDeExibicao,
     NomeDoEspaco,
     PrimeiroAcessoJaConcluidoError,
     PrimeiroAcessoPendenteError,
+    Senha,
     TipoEspaco,
-    TokenInvalidoError,
     Usuario,
 )
 
@@ -72,14 +71,14 @@ def test_AC_3_email_normaliza_mascara_e_rejeita_invalidos() -> None:
         Email(muito_longo)
 
 
-def test_AC_4_identidade_externa_rejeita_vazia() -> None:
-    """AC-4: IdentidadeExterna exige identificador nao vazio apos strip."""
-    identidade = IdentidadeExterna("  user_2abc  ")
-    assert identidade.clerk_user_id == "user_2abc"
-
-    for invalida in ("", "   "):
-        with pytest.raises(TokenInvalidoError):
-            IdentidadeExterna(invalida)
+def test_0052_AC_1_senha_de_10_a_128_sem_aparecer_no_repr() -> None:
+    assert Senha("x" * 10).valor == "x" * 10
+    assert Senha("x" * 128)
+    for invalida in ("", "x" * 9, "x" * 129):
+        with pytest.raises(DadosInvalidosError) as exc_info:
+            Senha(invalida)
+        assert exc_info.value.campo == "senha"
+    assert "segredo-longo" not in repr(Senha("segredo-longo"))
 
 
 def test_AC_7_limites_nome_exibicao_nome_espaco_e_tipos() -> None:
@@ -109,10 +108,7 @@ def test_AC_7_limites_nome_exibicao_nome_espaco_e_tipos() -> None:
 
 def test_AC_6_e_AC_8_ciclo_primeiro_acesso_usuario() -> None:
     """AC-6 e AC-8: registrar nasce pendente, conclui uma vez com 1 Espaco e bloqueia repeticao."""
-    usuario = Usuario.registrar(
-        identidade=IdentidadeExterna("user_123"),
-        email=Email("Thalyson@Example.com"),
-    )
+    usuario = Usuario.registrar(email=Email("Thalyson@Example.com"), senha_hash="hash")
     assert usuario.primeiro_acesso_concluido is False
     assert usuario.nome_exibicao is None
     assert usuario.espacos == []
@@ -143,7 +139,7 @@ def test_AC_6_e_AC_8_ciclo_primeiro_acesso_usuario() -> None:
 
 
 def _usuario_com_primeiro_acesso() -> Usuario:
-    usuario = Usuario.registrar(IdentidadeExterna("user_0040"), Email("dev@neo.app"))
+    usuario = Usuario.registrar(Email("dev@neo.app"), "hash")
     usuario.concluir_primeiro_acesso(
         nome_exibicao=NomeDeExibicao("Thalyson"),
         nome_espaco=NomeDoEspaco("Neo"),
@@ -217,7 +213,7 @@ def test_0040_nomes_repetidos_sao_permitidos() -> None:
 
 
 def test_0040_AC_4_criar_espaco_exige_primeiro_acesso() -> None:
-    usuario = Usuario.registrar(IdentidadeExterna("user_pendente"), Email("p@neo.app"))
+    usuario = Usuario.registrar(Email("p@neo.app"), "hash")
     with pytest.raises(PrimeiroAcessoPendenteError) as exc_info:
         usuario.criar_espaco(nome=NomeDoEspaco("X"), tipo=TipoEspaco.PESSOAL)
     assert exc_info.value.codigo == "primeiro_acesso_pendente"
@@ -225,7 +221,7 @@ def test_0040_AC_4_criar_espaco_exige_primeiro_acesso() -> None:
 
 
 def test_0040_AC_6_espaco_do_primeiro_acesso_nasce_com_meta_sugerida() -> None:
-    usuario = Usuario.registrar(IdentidadeExterna("user_pa"), Email("pa@neo.app"))
+    usuario = Usuario.registrar(Email("pa@neo.app"), "hash")
     espaco = usuario.concluir_primeiro_acesso(
         nome_exibicao=NomeDeExibicao("Ana"),
         nome_espaco=NomeDoEspaco("e" * 100),

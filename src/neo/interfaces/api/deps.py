@@ -6,19 +6,23 @@ from typing import cast
 
 from fastapi import Request
 
-from neo.domain.identidade import IdentidadeExterna, TokenInvalidoError, VerificadorDeToken
+from neo.application.identidade import Contas
+from neo.domain.identidade import IdentidadeAutenticada, TokenInvalidoError
+
+COOKIE_DE_SESSAO = "neo_sessao"
 
 
-async def obter_identidade_autenticada(request: Request) -> IdentidadeExterna:
-    """Extrai o Bearer token do cabecalho Authorization e valida via VerificadorDeToken."""
-    auth_header = request.headers.get("Authorization")
-    if not auth_header:
+def obter_contas(request: Request) -> Contas:
+    """Casos de uso de contas montados no estado da aplicacao."""
+    return cast(Contas, request.app.state.contas)
+
+
+async def obter_identidade_autenticada(request: Request) -> IdentidadeAutenticada:
+    """Resolve o Usuario a partir do cookie de Sessao (0052 AC-6)."""
+    token = request.cookies.get(COOKIE_DE_SESSAO)
+    if not token:
         raise TokenInvalidoError()
-
-    esquema, separador, token = auth_header.strip().partition(" ")
-    if separador != " " or esquema.lower() != "bearer" or not token.strip():
+    usuario_id = await obter_contas(request).usuario_da_sessao(token)
+    if usuario_id is None:
         raise TokenInvalidoError()
-
-    verificador = cast(VerificadorDeToken, request.app.state.verificador_de_token)
-    resultado = await verificador.verificar(token.strip())
-    return resultado.identidade
+    return IdentidadeAutenticada(usuario_id)

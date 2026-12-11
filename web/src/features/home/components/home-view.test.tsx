@@ -7,9 +7,8 @@ const mocks = vi.hoisted(() => ({
   usuario: null as UsuarioDTO | null
 }));
 
-vi.mock('@clerk/nextjs', () => ({
-  useAuth: () => ({ getToken: vi.fn() }),
-  useClerk: () => ({ signOut: vi.fn() })
+vi.mock('@/features/auth/session', () => ({
+  useAuth: () => ({ getToken: vi.fn() })
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() })

@@ -1,7 +1,7 @@
 """Testes unitarios dos casos de uso de Tarefas (0047)."""
 
 from datetime import date
-from uuid import UUID, uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 import pytest
 
@@ -22,7 +22,7 @@ from neo.application.tarefas.transferir_tarefa import TransferirTarefa
 from neo.domain.identidade import (
     Email,
     Espaco,
-    IdentidadeExterna,
+    IdentidadeAutenticada,
     NomeDeExibicao,
     NomeDoEspaco,
     TipoEspaco,
@@ -49,11 +49,21 @@ from neo.domain.tarefas.value_objects import (
 )
 
 
-class FakeObterOuCriarUsuario:
+def _identidade(nome: str) -> IdentidadeAutenticada:
+    return IdentidadeAutenticada(uuid5(NAMESPACE_URL, nome))
+
+
+def _usuario(identidade: IdentidadeAutenticada, email: Email) -> Usuario:
+    usuario = Usuario.registrar(email=email, senha_hash="hash")
+    usuario.id = identidade.usuario_id
+    return usuario
+
+
+class FakeObterUsuario:
     def __init__(self, usuario: Usuario) -> None:
         self.usuario = usuario
 
-    async def executar(self, identidade: IdentidadeExterna) -> Usuario:
+    async def executar(self, identidade: IdentidadeAutenticada) -> Usuario:
         return self.usuario
 
 
@@ -162,8 +172,8 @@ class InMemoryRepositorioDeTarefas(RepositorioDeTarefas):
 
 @pytest.fixture
 def ambiente():
-    identidade = IdentidadeExterna(clerk_user_id="user_123")
-    user = Usuario.registrar(identidade, Email("dev@neo.local"))
+    identidade = _identidade("user_123")
+    user = _usuario(identidade, Email("dev@neo.local"))
     espaco = user.concluir_primeiro_acesso(
         NomeDeExibicao("Dev"),
         NomeDoEspaco("Espaço Dev"),
@@ -201,8 +211,8 @@ def ambiente():
     repo = InMemoryRepositorioDeTarefas()
     leitor_espaco = FakeLeitorDeEspacoParaProjetos(espaco)
     leitor_proj = FakeLeitorDeProjetos([proj1, proj_desabilitado, proj_concluido, proj2])
-    obter_ou_criar = FakeObterOuCriarUsuario(user)
-    identidade = IdentidadeExterna("user_123")
+    obter_usuario = FakeObterUsuario(user)
+    identidade = _identidade("user_123")
 
     return {
         "user": user,
@@ -214,7 +224,7 @@ def ambiente():
         "repo": repo,
         "leitor_espaco": leitor_espaco,
         "leitor_proj": leitor_proj,
-        "obter_ou_criar": obter_ou_criar,
+        "obter_usuario": obter_usuario,
         "identidade": identidade,
     }
 
@@ -225,7 +235,7 @@ async def test_criar_tarefa_sucesso_e_idempotencia(ambiente) -> None:
         tarefas=ambiente["repo"],
         leitor_espaco=ambiente["leitor_espaco"],
         leitor_projetos=ambiente["leitor_proj"],
-        obter_ou_criar=ambiente["obter_ou_criar"],
+        obter_usuario=ambiente["obter_usuario"],
     )
 
     entrada = EntradaCriarTarefa(
@@ -265,7 +275,7 @@ async def test_criar_tarefa_rejeita_projeto_desabilitado_ou_concluido(ambiente) 
         tarefas=ambiente["repo"],
         leitor_espaco=ambiente["leitor_espaco"],
         leitor_projetos=ambiente["leitor_proj"],
-        obter_ou_criar=ambiente["obter_ou_criar"],
+        obter_usuario=ambiente["obter_usuario"],
     )
 
     # Recurso desabilitado
@@ -297,7 +307,7 @@ async def test_listar_tarefas_e_indicadores(ambiente) -> None:
         tarefas=ambiente["repo"],
         leitor_espaco=ambiente["leitor_espaco"],
         leitor_projetos=ambiente["leitor_proj"],
-        obter_ou_criar=ambiente["obter_ou_criar"],
+        obter_usuario=ambiente["obter_usuario"],
     )
     await criar.executar(
         ambiente["identidade"],
@@ -322,7 +332,7 @@ async def test_listar_tarefas_e_indicadores(ambiente) -> None:
         tarefas=ambiente["repo"],
         leitor_espaco=ambiente["leitor_espaco"],
         leitor_projetos=ambiente["leitor_proj"],
-        obter_ou_criar=ambiente["obter_ou_criar"],
+        obter_usuario=ambiente["obter_usuario"],
     )
     res = await listar.executar(
         ambiente["identidade"],
@@ -341,7 +351,7 @@ async def test_alterar_status_e_editar(ambiente) -> None:
         tarefas=ambiente["repo"],
         leitor_espaco=ambiente["leitor_espaco"],
         leitor_projetos=ambiente["leitor_proj"],
-        obter_ou_criar=ambiente["obter_ou_criar"],
+        obter_usuario=ambiente["obter_usuario"],
     )
     tarefa, _ = await criar.executar(
         ambiente["identidade"],
@@ -356,7 +366,7 @@ async def test_alterar_status_e_editar(ambiente) -> None:
     alterar_status = AlterarStatusTarefa(
         tarefas=ambiente["repo"],
         leitor_espaco=ambiente["leitor_espaco"],
-        obter_ou_criar=ambiente["obter_ou_criar"],
+        obter_usuario=ambiente["obter_usuario"],
     )
     res_status = await alterar_status.executar(
         ambiente["identidade"],
@@ -372,7 +382,7 @@ async def test_alterar_status_e_editar(ambiente) -> None:
     editar = EditarTarefa(
         tarefas=ambiente["repo"],
         leitor_espaco=ambiente["leitor_espaco"],
-        obter_ou_criar=ambiente["obter_ou_criar"],
+        obter_usuario=ambiente["obter_usuario"],
     )
     res_edit = await editar.executar(
         ambiente["identidade"],
@@ -395,7 +405,7 @@ async def test_transferir_tarefa(ambiente) -> None:
         tarefas=ambiente["repo"],
         leitor_espaco=ambiente["leitor_espaco"],
         leitor_projetos=ambiente["leitor_proj"],
-        obter_ou_criar=ambiente["obter_ou_criar"],
+        obter_usuario=ambiente["obter_usuario"],
     )
     tarefa, _ = await criar.executar(
         ambiente["identidade"],
@@ -410,7 +420,7 @@ async def test_transferir_tarefa(ambiente) -> None:
         tarefas=ambiente["repo"],
         leitor_espaco=ambiente["leitor_espaco"],
         leitor_projetos=ambiente["leitor_proj"],
-        obter_ou_criar=ambiente["obter_ou_criar"],
+        obter_usuario=ambiente["obter_usuario"],
     )
 
     # Rejeita mesmo projeto
@@ -453,7 +463,7 @@ async def test_excluir_tarefa(ambiente) -> None:
         tarefas=ambiente["repo"],
         leitor_espaco=ambiente["leitor_espaco"],
         leitor_projetos=ambiente["leitor_proj"],
-        obter_ou_criar=ambiente["obter_ou_criar"],
+        obter_usuario=ambiente["obter_usuario"],
     )
     tarefa, _ = await criar.executar(
         ambiente["identidade"],
@@ -467,14 +477,14 @@ async def test_excluir_tarefa(ambiente) -> None:
     excluir = ExcluirTarefa(
         tarefas=ambiente["repo"],
         leitor_espaco=ambiente["leitor_espaco"],
-        obter_ou_criar=ambiente["obter_ou_criar"],
+        obter_usuario=ambiente["obter_usuario"],
     )
     await excluir.executar(ambiente["identidade"], ambiente["espaco"].id, tarefa.id)
 
     obter = ObterTarefa(
         tarefas=ambiente["repo"],
         leitor_espaco=ambiente["leitor_espaco"],
-        obter_ou_criar=ambiente["obter_ou_criar"],
+        obter_usuario=ambiente["obter_usuario"],
     )
     with pytest.raises(TarefaNaoEncontradaError):
         await obter.executar(ambiente["identidade"], ambiente["espaco"].id, tarefa.id)

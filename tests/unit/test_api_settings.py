@@ -1,4 +1,4 @@
-"""Testes unitarios para ApiSettings (0037 tarefa 1, AC-1 e AC-9)."""
+"""Testes unitarios para ApiSettings (0052)."""
 
 from __future__ import annotations
 
@@ -6,59 +6,40 @@ from pathlib import Path
 
 import pytest
 
-from neo.infrastructure.api_settings import ApiSettings, obter_api_settings
+from neo.infrastructure.api_settings import ApiSettings
+
+_VARIAVEIS = (
+    "NEO_DATABASE_URL",
+    "NEO_PAINEL_URL",
+    "NEO_COOKIE_SECURE",
+    "NEO_SMTP_HOST",
+    "NEO_EMAIL_CONSOLE",
+)
 
 
-def test_AC_1_e_AC_9_settings_defaults_sem_env(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """AC-1 e AC-9: defaults seguros com Postgres local e CORS restrito ao painel."""
+def test_0052_defaults_seguros(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Cookie Secure ligado e nenhum link impresso sem pedir."""
     monkeypatch.chdir(tmp_path)
-    for var in (
-        "NEO_DATABASE_URL",
-        "NEO_API_CORS_ORIGINS",
-        "CLERK_JWKS_URL",
-        "CLERK_ISSUER",
-        "CLERK_AUTHORIZED_PARTIES",
-        "CLERK_SECRET_KEY",
-        "CLERK_API_BASE_URL",
-    ):
+    for var in _VARIAVEIS:
         monkeypatch.delenv(var, raising=False)
-
-    settings = obter_api_settings()
-
-    assert settings.neo_database_url == "postgresql+asyncpg://neo:neo@localhost:5432/neo"
-    assert settings.cors_origins == ["http://localhost:3100"]
-    assert settings.clerk_authorized_parties == ("http://localhost:3100",)
-    assert settings.clerk_api_base_url == "https://api.clerk.com"
-
-
-def test_AC_9_settings_multiplas_origens_e_override_env(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """AC-9: interpreta listas separadas por virgula e sobrescritas via ambiente."""
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("NEO_DATABASE_URL", "postgresql+asyncpg://user:pwd@db:5432/custom")
-    monkeypatch.setenv(
-        "NEO_API_CORS_ORIGINS",
-        "http://localhost:3100 , https://painel.neo.dev , ",
-    )
-    monkeypatch.setenv(
-        "CLERK_AUTHORIZED_PARTIES",
-        "http://localhost:3100, https://painel.neo.dev",
-    )
-    monkeypatch.setenv("CLERK_JWKS_URL", "https://clerk.example/.well-known/jwks.json")
-    monkeypatch.setenv("CLERK_ISSUER", "https://clerk.example")
-    monkeypatch.setenv("CLERK_SECRET_KEY", "sk_test_fake")
 
     settings = ApiSettings()
 
-    assert settings.neo_database_url == "postgresql+asyncpg://user:pwd@db:5432/custom"
-    assert settings.cors_origins == ["http://localhost:3100", "https://painel.neo.dev"]
-    assert settings.clerk_authorized_parties == (
-        "http://localhost:3100",
-        "https://painel.neo.dev",
-    )
-    assert settings.clerk_jwks_url == "https://clerk.example/.well-known/jwks.json"
-    assert settings.clerk_issuer == "https://clerk.example"
-    assert settings.clerk_secret_key == "sk_test_fake"
+    assert settings.neo_database_url == "postgresql+asyncpg://neo:neo@localhost:5432/neo"
+    assert settings.painel_url == "http://localhost:3100"
+    assert settings.neo_cookie_secure is True
+    assert settings.neo_email_console is False
+    assert settings.neo_smtp_host == ""
+
+
+def test_0052_override_por_ambiente(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("NEO_PAINEL_URL", "https://neo.exemplo.dev/")
+    monkeypatch.setenv("NEO_COOKIE_SECURE", "false")
+    monkeypatch.setenv("NEO_SMTP_SENHA", "segredo")
+
+    settings = ApiSettings()
+
+    assert settings.painel_url == "https://neo.exemplo.dev"
+    assert settings.neo_cookie_secure is False
+    assert "segredo" not in repr(settings)

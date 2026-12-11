@@ -14,9 +14,8 @@ const mocks = vi.hoisted(() => ({
   usuario: null as UsuarioDTO | null
 }));
 
-vi.mock('@clerk/nextjs', () => ({
+vi.mock('@/features/auth/session', () => ({
   useAuth: () => ({ getToken: mocks.getToken }),
-  useClerk: () => ({ signOut: vi.fn() }),
   useUser: () => ({
     user: { fullName: 'Thalyson', imageUrl: '', emailAddresses: [{ emailAddress: 'd@neo.app' }] }
   })

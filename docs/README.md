@@ -38,6 +38,7 @@ alwaysApply: false
   - [ADR-0010: Painel web em Next.js com autenticação via Clerk](architecture/adr/0010-painel-web-nextjs-com-clerk.md)
   - [ADR-0011: API do Neo em FastAPI com PostgreSQL](architecture/adr/0011-api-fastapi-com-postgresql.md)
   - [ADR-0012: Bounded Context Projetos, Configuração 1:1 e Idempotência](architecture/adr/0012-bounded-context-projetos-e-configuracao-modular.md)
+  - [ADR-0017: Autenticação própria no lugar do Clerk](architecture/adr/0017-autenticacao-propria.md) (substitui o Clerk do ADR-0010 e do ADR-0011)
 
 ## 🛠️ Engenharia — como construímos
 - **Testes e quality gates** (comandos e Definition of Done) → [engineering/TESTING.md](engineering/TESTING.md)

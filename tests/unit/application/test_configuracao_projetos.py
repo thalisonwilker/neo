@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from uuid import UUID, uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 import pytest
 
-from neo.application.identidade.obter_ou_criar_usuario import ObterOuCriarUsuario
+from neo.application.identidade.obter_usuario import ObterUsuario
 from neo.application.projetos import (
     AtualizarConfiguracaoProjetosEspaco,
     CriarProjeto,
@@ -17,7 +17,7 @@ from neo.application.projetos import (
 )
 from neo.domain.identidade import (
     Email,
-    IdentidadeExterna,
+    IdentidadeAutenticada,
     MetaSemanal,
     NomeDeExibicao,
     NomeDoEspaco,
@@ -48,28 +48,28 @@ from neo.domain.projetos import (
 )
 
 
-class _LeitorEmailFake:
-    async def obter_email_principal(self, identidade: IdentidadeExterna) -> Email:
-        return Email(f"{identidade.clerk_user_id}@neo.app")
+def _identidade(nome: str) -> IdentidadeAutenticada:
+    return IdentidadeAutenticada(uuid5(NAMESPACE_URL, nome))
 
 
-class _ListaPermissaoAbertaFake:
-    async def esta_autorizado(self, email: Email) -> bool:
-        return True
+def _usuario(identidade: IdentidadeAutenticada, email: Email) -> Usuario:
+    usuario = Usuario.registrar(email=email, senha_hash="hash")
+    usuario.id = identidade.usuario_id
+    return usuario
 
 
 class _RepoUsuariosMemoria:
     def __init__(self) -> None:
-        self.por_identidade: dict[str, Usuario] = {}
+        self.por_identidade: dict[UUID, Usuario] = {}
 
-    async def buscar_por_identidade(self, identidade: IdentidadeExterna) -> Usuario | None:
-        return self.por_identidade.get(identidade.clerk_user_id)
+    async def buscar_por_id(self, usuario_id: UUID) -> Usuario | None:
+        return self.por_identidade.get(usuario_id)
 
     async def criar_ou_obter_existente(self, usuario: Usuario) -> tuple[Usuario, bool]:
-        existente = self.por_identidade.get(usuario.identidade.clerk_user_id)
+        existente = self.por_identidade.get(usuario.id)
         if existente is not None:
             return existente, False
-        self.por_identidade[usuario.identidade.clerk_user_id] = usuario
+        self.por_identidade[usuario.id] = usuario
         return usuario, True
 
 
@@ -167,24 +167,20 @@ class _RepoConfiguracaoProjetosMemoria:
 
 def _setup_ambiente():
     repo_u = _RepoUsuariosMemoria()
-    obter_ou_criar = ObterOuCriarUsuario(
-        usuarios=repo_u,
-        lista_permissao=_ListaPermissaoAbertaFake(),
-        leitor_email=_LeitorEmailFake(),
-    )
+    obter_usuario = ObterUsuario(usuarios=repo_u)
     leitor_espaco = _LeitorEspacoMemoria(repo_u)
     repo_cfg = _RepoConfiguracaoProjetosMemoria()
     repo_proj = _RepoProjetosMemoria()
-    return repo_u, obter_ou_criar, leitor_espaco, repo_cfg, repo_proj
+    return repo_u, obter_usuario, leitor_espaco, repo_cfg, repo_proj
 
 
 @pytest.mark.asyncio
 async def test_obter_configuracao_primeiro_acesso_pendente_rejeita() -> None:
-    repo_u, obter_ou_criar, leitor, repo_cfg, _ = _setup_ambiente()
-    caso = ObterConfiguracaoProjetosEspaco(repo_cfg, leitor, obter_ou_criar)
+    repo_u, obter_usuario, leitor, repo_cfg, _ = _setup_ambiente()
+    caso = ObterConfiguracaoProjetosEspaco(repo_cfg, leitor, obter_usuario)
 
-    identidade = IdentidadeExterna("usr_pendente")
-    usr = Usuario.registrar(identidade, Email("pendente@neo.app"))
+    identidade = _identidade("usr_pendente")
+    usr = _usuario(identidade, Email("pendente@neo.app"))
     await repo_u.criar_ou_obter_existente(usr)
 
     with pytest.raises(PrimeiroAcessoPendenteError):
@@ -193,11 +189,11 @@ async def test_obter_configuracao_primeiro_acesso_pendente_rejeita() -> None:
 
 @pytest.mark.asyncio
 async def test_obter_configuracao_espaco_inexistente_ou_terceiro_rejeita_404() -> None:
-    repo_u, obter_ou_criar, leitor, repo_cfg, _ = _setup_ambiente()
-    caso = ObterConfiguracaoProjetosEspaco(repo_cfg, leitor, obter_ou_criar)
+    repo_u, obter_usuario, leitor, repo_cfg, _ = _setup_ambiente()
+    caso = ObterConfiguracaoProjetosEspaco(repo_cfg, leitor, obter_usuario)
 
-    identidade = IdentidadeExterna("usr_ok")
-    usr = Usuario.registrar(identidade, Email("ok@neo.app"))
+    identidade = _identidade("usr_ok")
+    usr = _usuario(identidade, Email("ok@neo.app"))
     usr.concluir_primeiro_acesso(
         NomeDeExibicao("User"), NomeDoEspaco("Trab"), TipoEspaco.TRABALHO, MetaSemanal(30)
     )
@@ -209,11 +205,11 @@ async def test_obter_configuracao_espaco_inexistente_ou_terceiro_rejeita_404() -
 
 @pytest.mark.asyncio
 async def test_obter_configuracao_espaco_sem_projetos_rejeita_422() -> None:
-    repo_u, obter_ou_criar, leitor, repo_cfg, _ = _setup_ambiente()
-    caso = ObterConfiguracaoProjetosEspaco(repo_cfg, leitor, obter_ou_criar)
+    repo_u, obter_usuario, leitor, repo_cfg, _ = _setup_ambiente()
+    caso = ObterConfiguracaoProjetosEspaco(repo_cfg, leitor, obter_usuario)
 
-    identidade = IdentidadeExterna("usr_estudos")
-    usr = Usuario.registrar(identidade, Email("estudos@neo.app"))
+    identidade = _identidade("usr_estudos")
+    usr = _usuario(identidade, Email("estudos@neo.app"))
     espaco = usr.concluir_primeiro_acesso(
         NomeDeExibicao("User"), NomeDoEspaco("Estudos"), TipoEspaco.ESTUDOS, MetaSemanal(10)
     )
@@ -225,11 +221,11 @@ async def test_obter_configuracao_espaco_sem_projetos_rejeita_422() -> None:
 
 @pytest.mark.asyncio
 async def test_obter_configuracao_sucesso_calcula_balanco() -> None:
-    repo_u, obter_ou_criar, leitor, repo_cfg, _ = _setup_ambiente()
-    caso = ObterConfiguracaoProjetosEspaco(repo_cfg, leitor, obter_ou_criar)
+    repo_u, obter_usuario, leitor, repo_cfg, _ = _setup_ambiente()
+    caso = ObterConfiguracaoProjetosEspaco(repo_cfg, leitor, obter_usuario)
 
-    identidade = IdentidadeExterna("usr_trab")
-    usr = Usuario.registrar(identidade, Email("trab@neo.app"))
+    identidade = _identidade("usr_trab")
+    usr = _usuario(identidade, Email("trab@neo.app"))
     espaco = usr.concluir_primeiro_acesso(
         NomeDeExibicao("User"), NomeDoEspaco("Trabalho"), TipoEspaco.TRABALHO, MetaSemanal(30)
     )
@@ -252,11 +248,11 @@ async def test_obter_configuracao_sucesso_calcula_balanco() -> None:
 
 @pytest.mark.asyncio
 async def test_atualizar_configuracao_sucesso() -> None:
-    repo_u, obter_ou_criar, leitor, repo_cfg, _ = _setup_ambiente()
-    caso_atualizar = AtualizarConfiguracaoProjetosEspaco(repo_cfg, leitor, obter_ou_criar)
+    repo_u, obter_usuario, leitor, repo_cfg, _ = _setup_ambiente()
+    caso_atualizar = AtualizarConfiguracaoProjetosEspaco(repo_cfg, leitor, obter_usuario)
 
-    identidade = IdentidadeExterna("usr_upd")
-    usr = Usuario.registrar(identidade, Email("upd@neo.app"))
+    identidade = _identidade("usr_upd")
+    usr = _usuario(identidade, Email("upd@neo.app"))
     espaco = usr.concluir_primeiro_acesso(
         NomeDeExibicao("User"), NomeDoEspaco("Trabalho"), TipoEspaco.TRABALHO, MetaSemanal(40)
     )
@@ -309,16 +305,16 @@ async def test_atualizar_configuracao_sucesso() -> None:
 
 @pytest.mark.asyncio
 async def test_criar_projeto_politica_restritiva_bloqueia_sobrecarga() -> None:
-    repo_u, obter_ou_criar, leitor, repo_cfg, repo_proj = _setup_ambiente()
+    repo_u, obter_usuario, leitor, repo_cfg, repo_proj = _setup_ambiente()
     caso_criar = CriarProjeto(
         projetos=repo_proj,
         leitor_espaco=leitor,
-        obter_ou_criar=obter_ou_criar,
+        obter_usuario=obter_usuario,
         repo_configuracao=repo_cfg,
     )
 
-    identidade = IdentidadeExterna("usr_restr")
-    usr = Usuario.registrar(identidade, Email("restr@neo.app"))
+    identidade = _identidade("usr_restr")
+    usr = _usuario(identidade, Email("restr@neo.app"))
     espaco = usr.concluir_primeiro_acesso(
         NomeDeExibicao("User"), NomeDoEspaco("Trabalho"), TipoEspaco.TRABALHO, MetaSemanal(30)
     )
@@ -363,16 +359,16 @@ async def test_criar_projeto_politica_restritiva_bloqueia_sobrecarga() -> None:
 
 @pytest.mark.asyncio
 async def test_criar_projeto_politica_alerta_permite_sobrecarga() -> None:
-    repo_u, obter_ou_criar, leitor, repo_cfg, repo_proj = _setup_ambiente()
+    repo_u, obter_usuario, leitor, repo_cfg, repo_proj = _setup_ambiente()
     caso_criar = CriarProjeto(
         projetos=repo_proj,
         leitor_espaco=leitor,
-        obter_ou_criar=obter_ou_criar,
+        obter_usuario=obter_usuario,
         repo_configuracao=repo_cfg,
     )
 
-    identidade = IdentidadeExterna("usr_alerta")
-    usr = Usuario.registrar(identidade, Email("alerta@neo.app"))
+    identidade = _identidade("usr_alerta")
+    usr = _usuario(identidade, Email("alerta@neo.app"))
     espaco = usr.concluir_primeiro_acesso(
         NomeDeExibicao("User"), NomeDoEspaco("Trabalho"), TipoEspaco.TRABALHO, MetaSemanal(30)
     )

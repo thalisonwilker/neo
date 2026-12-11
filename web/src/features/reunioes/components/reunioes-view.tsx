@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { useAuth } from '@clerk/nextjs';
+import { useAuth } from '@/features/auth/session';
 import { IconCalendar, IconHistory, IconLoader2, IconPlus } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import {

@@ -1,39 +1,19 @@
-import { clerkMiddleware } from '@clerk/nextjs/server';
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 
 import { buildSignInUrl, isProtectedPath } from '@/features/auth/access';
-
-const isApiPath = (pathname: string) => pathname === '/api' || pathname.startsWith('/api/');
+import { COOKIE_DE_SESSAO } from '@/features/auth/session';
 
 /**
- * Primeira camada de proteção do painel (spec 0036, AC-1 e AC-2). O layout do /dashboard
- * continua exigindo sessão por conta própria (segunda camada).
- *
- * O proxy decide por conta própria, em vez de delegar ao `auth.protect()`: para uma
- * requisição que não é página, o `auth.protect()` do Clerk responde 404, e o redirecionamento
- * dele usa um formato de `redirect_url` diferente do que a spec define.
+ * Primeira camada de proteção do painel: sem o cookie de Sessão, volta para a entrada.
+ * Quem valida a Sessão é a API; `/api/neo` fica de fora porque a própria API responde 401.
  */
-export default clerkMiddleware(async (auth, req) => {
+export default function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
-  if (!isProtectedPath(pathname)) return;
-
-  const { userId } = await auth();
-  if (userId) return;
-
-  // A API não redireciona: responde 401 sem dados.
-  if (isApiPath(pathname)) {
-    return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
-  }
+  if (!isProtectedPath(pathname) || req.cookies.has(COOKIE_DE_SESSAO)) return NextResponse.next();
 
   return NextResponse.redirect(new URL(buildSignInUrl(pathname, search), req.url));
-});
+}
 
 export const config = {
-  matcher: [
-    // Não execute o handshake do Clerk em rotas públicas (ex.: /auth/sign-in).
-    '/dashboard/:path*',
-    '/api/:path*',
-    '/primeiro-acesso/:path*',
-    '/boas-vindas/:path*'
-  ]
+  matcher: ['/dashboard/:path*', '/primeiro-acesso/:path*', '/boas-vindas/:path*']
 };

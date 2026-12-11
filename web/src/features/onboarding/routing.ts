@@ -7,7 +7,6 @@ export type AcaoDeRota =
   | { tipo: 'permitir' }
   | { tipo: 'redirecionar'; destino: string }
   | { tipo: 'encerrar_sessao' }
-  | { tipo: 'acesso_nao_liberado' }
   | { tipo: 'api_indisponivel' };
 
 const isUnder = (pathname: string, base: string): boolean =>
@@ -25,7 +24,6 @@ export function resolverAcaoDeRota(params: {
 
   if (!resultadoMe.ok) {
     if (resultadoMe.status === 401) return { tipo: 'encerrar_sessao' };
-    if (resultadoMe.status === 403) return { tipo: 'acesso_nao_liberado' };
     return { tipo: 'api_indisponivel' };
   }
 

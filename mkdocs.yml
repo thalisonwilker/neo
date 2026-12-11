@@ -93,6 +93,7 @@ exclude_docs: |
 nav:
   - Home: index.md
   - Começando: getting-started.md
+  - Subir o backend: guias/backend.md
   - Configuração:
       - Visão geral: config/index.md
       - Git:

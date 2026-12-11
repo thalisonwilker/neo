@@ -35,13 +35,12 @@ class UsuarioORM(Base):
     __tablename__ = "usuarios"
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
-    clerk_user_id: Mapped[str] = mapped_column(
-        String(255),
-        unique=True,
-        index=True,
-        nullable=False,
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True, nullable=False)
+    senha_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    email_confirmado_em: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
     )
-    email: Mapped[str] = mapped_column(String(254), nullable=False)
     nome_exibicao: Mapped[str | None] = mapped_column(String(60), nullable=True)
     primeiro_acesso_em: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
@@ -82,13 +81,39 @@ class EspacoORM(Base):
     usuario: Mapped[UsuarioORM] = relationship(back_populates="espacos")
 
 
-class EmailAutorizadoORM(Base):
-    """Tabela `emails_autorizados` da Lista de permissao."""
+class SessaoORM(Base):
+    """Tabela `sessoes`: so o hash do token e guardado."""
 
-    __tablename__ = "emails_autorizados"
+    __tablename__ = "sessoes"
 
-    email: Mapped[str] = mapped_column(String(254), primary_key=True)
-    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    usuario_id: Mapped[UUID] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class TokenDeContaORM(Base):
+    """Tabela `tokens_de_conta`: links de uso unico enviados por e-mail."""
+
+    __tablename__ = "tokens_de_conta"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    usuario_id: Mapped[UUID] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    finalidade: Mapped[str] = mapped_column(String(20), nullable=False)
+    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class TentativaORM(Base):
+    """Tabela `tentativas`: contador do limite de entradas e de envios."""
+
+    __tablename__ = "tentativas"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
+    chave: Mapped[str] = mapped_column(String(270), index=True, nullable=False)
+    em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class ProjetoORM(Base):

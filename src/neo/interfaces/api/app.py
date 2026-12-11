@@ -6,15 +6,11 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from neo.application.identidade import Contas
 from neo.domain.epicos import RepositorioDeEpicos
-from neo.domain.identidade import (
-    LeitorDeEmailExterno,
-    RepositorioDeListaDePermissao,
-    RepositorioDeUsuarios,
-    VerificadorDeToken,
-)
+from neo.domain.identidade import EnviadorDeEmail, RepositorioDeUsuarios
 from neo.domain.projetos import (
     LeitorDeEspacoParaProjetos,
     RepositorioDeConfiguracaoProjetosEspaco,
@@ -26,35 +22,37 @@ from neo.domain.tarefas import (
     RepositorioDeTarefas,
 )
 from neo.infrastructure.api_settings import ApiSettings, obter_api_settings
-from neo.infrastructure.clerk import LeitorDeEmailClerk, VerificadorDeTokenClerk
 from neo.infrastructure.db import (
     LeitorDeEspacoSQLAlchemy,
     LeitorDeProjetosOrcamentosSQLAlchemy,
     LeitorDeProjetosSQLAlchemy,
     RepositorioDeConfiguracaoProjetosEspacoSQLAlchemy,
     RepositorioDeEpicosSQLAlchemy,
-    RepositorioDeListaDePermissaoSQLAlchemy,
     RepositorioDeOrcamentosSQLAlchemy,
     RepositorioDeProjetosSQLAlchemy,
     RepositorioDeReunioesSQLAlchemy,
+    RepositorioDeSessoesSQLAlchemy,
     RepositorioDeTarefasSQLAlchemy,
+    RepositorioDeTentativasSQLAlchemy,
+    RepositorioDeTokensDeContaSQLAlchemy,
     RepositorioDeUsuariosSQLAlchemy,
     criar_engine,
     criar_session_factory,
     verificar_conexao_banco,
 )
+from neo.infrastructure.email import EnviadorDeEmailSMTP
+from neo.infrastructure.senha import HasherArgon2
+from neo.interfaces.api.auth_routes import router_auth
 from neo.interfaces.api.error_handlers import registrar_error_handlers
-from neo.interfaces.api.middleware import ObservabilidadeMiddleware
+from neo.interfaces.api.middleware import ObservabilidadeMiddleware, OrigemMiddleware
 from neo.interfaces.api.routes import router_raiz, router_v1
 
 
 def create_app(
     settings: ApiSettings | None = None,
     *,
-    verificador_de_token: VerificadorDeToken | None = None,
-    leitor_de_email: LeitorDeEmailExterno | None = None,
+    enviador_de_email: EnviadorDeEmail | None = None,
     repo_usuarios: RepositorioDeUsuarios | None = None,
-    repo_lista_permissao: RepositorioDeListaDePermissao | None = None,
     repo_projetos: RepositorioDeProjetos | None = None,
     repo_configuracao_projetos: RepositorioDeConfiguracaoProjetosEspaco | None = None,
     leitor_espaco_projetos: LeitorDeEspacoParaProjetos | None = None,
@@ -64,7 +62,7 @@ def create_app(
     repo_reunioes: RepositorioDeReunioes | None = None,
     health_check: Callable[[], Awaitable[bool]] | None = None,
 ) -> FastAPI:
-    """Constroi a instancia FastAPI com CORS, observabilidade, erros e rotas v1."""
+    """Constroi a instancia FastAPI com checagem de origem, observabilidade, erros e rotas v1."""
     cfg = settings or obter_api_settings()
 
     @asynccontextmanager
@@ -81,20 +79,11 @@ def create_app(
                 and not hasattr(fastapi_app.state, "leitor_espaco_projetos")
             )
         )
-        if (
-            repo_usuarios is None
-            or repo_lista_permissao is None
-            or health_check is None
-            or precisa_projetos_db
-        ):
+        if repo_usuarios is None or health_check is None or precisa_projetos_db:
             engine = criar_engine(cfg.neo_database_url)
             session_factory = criar_session_factory(engine)
             if repo_usuarios is None:
                 fastapi_app.state.repo_usuarios = RepositorioDeUsuariosSQLAlchemy(session_factory)
-            if repo_lista_permissao is None:
-                fastapi_app.state.repo_lista_permissao = RepositorioDeListaDePermissaoSQLAlchemy(
-                    session_factory
-                )
             if repo_projetos is None and not hasattr(fastapi_app.state, "repo_projetos"):
                 fastapi_app.state.repo_projetos = RepositorioDeProjetosSQLAlchemy(session_factory)
             if repo_configuracao_projetos is None and not hasattr(
@@ -129,17 +118,10 @@ def create_app(
             if health_check is None:
                 fastapi_app.state.health_check = lambda: verificar_conexao_banco(engine)
 
-        if verificador_de_token is None:
-            fastapi_app.state.verificador_de_token = VerificadorDeTokenClerk(
-                jwks_url=cfg.clerk_jwks_url,
-                issuer=cfg.clerk_issuer,
-                authorized_parties=cfg.clerk_authorized_parties,
-            )
-        if leitor_de_email is None:
-            fastapi_app.state.leitor_de_email = LeitorDeEmailClerk(
-                secret_key=cfg.clerk_secret_key,
-                base_url=cfg.clerk_api_base_url,
-            )
+        if not hasattr(fastapi_app.state, "contas"):
+            if engine is None:
+                engine = criar_engine(cfg.neo_database_url)
+            _montar_contas(fastapi_app, criar_session_factory(engine))
 
         try:
             yield
@@ -154,14 +136,24 @@ def create_app(
         lifespan=lifespan,
     )
     fastapi_app.state.metricas_recusas = {"401": 0, "403": 0}
-    if verificador_de_token is not None:
-        fastapi_app.state.verificador_de_token = verificador_de_token
-    if leitor_de_email is not None:
-        fastapi_app.state.leitor_de_email = leitor_de_email
+
+    def _montar_contas(app_: FastAPI, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        app_.state.contas = Contas(
+            usuarios=app_.state.repo_usuarios,
+            sessoes=RepositorioDeSessoesSQLAlchemy(session_factory),
+            tokens=RepositorioDeTokensDeContaSQLAlchemy(session_factory),
+            tentativas=RepositorioDeTentativasSQLAlchemy(session_factory),
+            hasher=HasherArgon2(),
+            email=enviador_de_email or EnviadorDeEmailSMTP(cfg),
+            url_do_painel=cfg.painel_url,
+        )
+
+    fastapi_app.state.cookie_secure = cfg.neo_cookie_secure
     if repo_usuarios is not None:
         fastapi_app.state.repo_usuarios = repo_usuarios
         if isinstance(repo_usuarios, RepositorioDeUsuariosSQLAlchemy):
             sf = repo_usuarios._session_factory
+            _montar_contas(fastapi_app, sf)
             if repo_projetos is None:
                 fastapi_app.state.repo_projetos = RepositorioDeProjetosSQLAlchemy(sf)
             if repo_configuracao_projetos is None:
@@ -180,8 +172,6 @@ def create_app(
                 fastapi_app.state.repo_reunioes = RepositorioDeReunioesSQLAlchemy(sf)
             fastapi_app.state.repo_orcamentos = RepositorioDeOrcamentosSQLAlchemy(sf)
             fastapi_app.state.leitor_projetos_orcamentos = LeitorDeProjetosOrcamentosSQLAlchemy(sf)
-    if repo_lista_permissao is not None:
-        fastapi_app.state.repo_lista_permissao = repo_lista_permissao
     if repo_projetos is not None:
         fastapi_app.state.repo_projetos = repo_projetos
     if repo_configuracao_projetos is not None:
@@ -199,16 +189,12 @@ def create_app(
     if health_check is not None:
         fastapi_app.state.health_check = health_check
 
+    # A observabilidade fica por fora, para registrar tambem as recusas de origem.
+    fastapi_app.add_middleware(OrigemMiddleware, origem_permitida=cfg.painel_url)
     fastapi_app.add_middleware(ObservabilidadeMiddleware)
-    fastapi_app.add_middleware(
-        CORSMiddleware,
-        allow_origins=cfg.cors_origins,
-        allow_credentials=False,
-        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
-    )
     registrar_error_handlers(fastapi_app)
     fastapi_app.include_router(router_raiz)
+    fastapi_app.include_router(router_auth)
     fastapi_app.include_router(router_v1)
     return fastapi_app
 

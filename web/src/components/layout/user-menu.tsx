@@ -1,6 +1,5 @@
 'use client';
 
-import { useUser } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 
 import { Icons } from '@/components/icons';
@@ -18,6 +17,7 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui
 import { UserAvatarProfile } from '@/components/user-avatar-profile';
 import { MINHA_CONTA_PATH } from '@/config/nav-config';
 import { SIGN_OUT_LABEL, useSignOut } from '@/features/auth/use-sign-out';
+import { useUsuarioNeo } from '@/features/onboarding/components/neo-access-guard';
 
 /** 0039 AC-3, 0041 AC-2 e 0043 AC-1: menu do usuário reutilizável para o cabeçalho global e o topo da sidebar. */
 export function UserMenu({
@@ -27,7 +27,10 @@ export function UserMenu({
   variante: 'sidebar' | 'header';
   aoNavegar?: () => void;
 }) {
-  const { user } = useUser();
+  const usuario = useUsuarioNeo()?.usuario;
+  const user = usuario
+    ? { fullName: usuario.nome_exibicao, emailAddresses: [{ emailAddress: usuario.email }] }
+    : null;
   const signOut = useSignOut();
   const router = useRouter();
 

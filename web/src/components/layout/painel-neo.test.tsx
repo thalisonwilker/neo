@@ -13,18 +13,14 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // Clerk e Next simulados: nenhuma chamada externa real.
-vi.mock('@clerk/nextjs', () => ({
-  useAuth: () => ({ getToken: vi.fn() }),
-  useUser: () => ({
-    user: {
-      fullName: 'Thalyson Wilker',
-      imageUrl: '',
-      emailAddresses: [{ emailAddress: 'dev@neo.app' }]
-    }
-  }),
-  useClerk: () => ({ signOut: mocks.signOut })
+vi.mock('@/features/auth/session', () => ({
+  useAuth: () => ({ isLoaded: true, getToken: vi.fn() })
 }));
-vi.mock('@clerk/nextjs/server', () => ({ auth: { protect: vi.fn() } }));
+vi.mock('@/features/auth/use-sign-out', () => ({
+  SIGN_OUT_LABEL: 'Sair',
+  useSignOut: () => () => mocks.signOut()
+}));
+vi.mock('@/features/auth/server-session', () => ({ exigirSessao: vi.fn() }));
 vi.mock('@/components/themes/font.config', () => ({ fontVariables: '' }));
 vi.mock('next/navigation', () => ({
   usePathname: () => mocks.pathname,
@@ -45,7 +41,7 @@ import Header from './header';
 const usuarioPadrao: UsuarioDTO = {
   id: 'u1',
   email: 'dev@neo.app',
-  nome_exibicao: 'Thalyson',
+  nome_exibicao: 'Thalyson Wilker',
   primeiro_acesso_concluido: true,
   espacos: [
     {
@@ -96,7 +92,8 @@ describe('0039 AC-1: páginas e APIs de exemplo deixam de existir', () => {
     'app/dashboard/billing',
     'app/dashboard/notifications',
     'app/dashboard/workspaces',
-    'app/api'
+    'app/api/products',
+    'app/api/users'
   ])('a rota %s não existe', (rota) => {
     expect(existsSync(src(rota))).toBe(false);
   });

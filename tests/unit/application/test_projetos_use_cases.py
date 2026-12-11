@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from uuid import UUID, uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 import pytest
 
-from neo.application.identidade.obter_ou_criar_usuario import ObterOuCriarUsuario
+from neo.application.identidade.obter_usuario import ObterUsuario
 from neo.application.projetos import CriarProjeto, EntradaCriarProjeto, ObterProjeto
 from neo.domain.identidade import (
     Email,
-    IdentidadeExterna,
+    IdentidadeAutenticada,
     NomeDeExibicao,
     NomeDoEspaco,
     PrimeiroAcessoPendenteError,
@@ -32,37 +32,28 @@ from neo.domain.projetos import (
 )
 
 
-class _LeitorEmailFake:
-    async def obter_email_principal(self, identidade: IdentidadeExterna) -> Email:
-        return Email(f"{identidade.clerk_user_id}@neo.app")
+def _identidade(nome: str) -> IdentidadeAutenticada:
+    return IdentidadeAutenticada(uuid5(NAMESPACE_URL, nome))
 
 
-class _ListaPermissaoAbertaFake:
-    async def esta_autorizado(self, email: Email) -> bool:
-        return True
-
-    async def adicionar(self, email: Email):  # type: ignore[no-untyped-def]
-        raise NotImplementedError
-
-    async def listar(self):  # type: ignore[no-untyped-def]
-        return []
-
-    async def remover(self, email: Email) -> bool:
-        return False
+def _usuario(identidade: IdentidadeAutenticada, email: Email) -> Usuario:
+    usuario = Usuario.registrar(email=email, senha_hash="hash")
+    usuario.id = identidade.usuario_id
+    return usuario
 
 
 class _RepoUsuariosMemoria:
     def __init__(self) -> None:
-        self.por_identidade: dict[str, Usuario] = {}
+        self.por_identidade: dict[UUID, Usuario] = {}
 
-    async def buscar_por_identidade(self, identidade: IdentidadeExterna) -> Usuario | None:
-        return self.por_identidade.get(identidade.clerk_user_id)
+    async def buscar_por_id(self, usuario_id: UUID) -> Usuario | None:
+        return self.por_identidade.get(usuario_id)
 
     async def criar_ou_obter_existente(self, usuario: Usuario) -> tuple[Usuario, bool]:
-        existente = self.por_identidade.get(usuario.identidade.clerk_user_id)
+        existente = self.por_identidade.get(usuario.id)
         if existente is not None:
             return existente, False
-        self.por_identidade[usuario.identidade.clerk_user_id] = usuario
+        self.por_identidade[usuario.id] = usuario
         return usuario, True
 
     async def salvar_primeiro_acesso(self, usuario: Usuario, espaco):  # type: ignore[no-untyped-def]
@@ -139,30 +130,26 @@ def _setup() -> tuple[_RepoUsuariosMemoria, _RepoProjetosMemoria, CriarProjeto, 
     repo_u = _RepoUsuariosMemoria()
     repo_p = _RepoProjetosMemoria()
     leitor_e = _LeitorEspacoMemoria(repo_u)
-    obter_ou_criar = ObterOuCriarUsuario(
-        usuarios=repo_u,
-        lista_permissao=_ListaPermissaoAbertaFake(),
-        leitor_email=_LeitorEmailFake(),
-    )
+    obter_usuario = ObterUsuario(usuarios=repo_u)
     return (
         repo_u,
         repo_p,
-        CriarProjeto(repo_p, leitor_e, obter_ou_criar),
-        ObterProjeto(repo_p, leitor_e, obter_ou_criar),
+        CriarProjeto(repo_p, leitor_e, obter_usuario),
+        ObterProjeto(repo_p, leitor_e, obter_usuario),
     )
 
 
 def _registrar_usuario_com_espaco(
     repo_u: _RepoUsuariosMemoria, clerk_id: str, tipo: TipoEspaco
-) -> tuple[IdentidadeExterna, UUID]:
-    identidade = IdentidadeExterna(clerk_id)
-    usuario = Usuario.registrar(identidade, Email(f"{clerk_id}@neo.app"))
+) -> tuple[IdentidadeAutenticada, UUID]:
+    identidade = _identidade(clerk_id)
+    usuario = _usuario(identidade, Email(f"{clerk_id}@neo.app"))
     espaco = usuario.concluir_primeiro_acesso(
         NomeDeExibicao("User"),
         NomeDoEspaco(f"Espaco {tipo.value}"),
         tipo,
     )
-    repo_u.por_identidade[clerk_id] = usuario
+    repo_u.por_identidade[identidade.usuario_id] = usuario
     return identidade, espaco.id
 
 
@@ -204,8 +191,8 @@ async def test_0044_AC_2_AC_3_AC_5_criar_com_apenas_nome_e_idempotencia() -> Non
 async def test_0044_AC_1_AC_6_isolamento_e_validacao_espaco() -> None:
     repo_u, _, criar, obter = _setup()
     # Primeiro acesso pendente
-    id_pendente = IdentidadeExterna("pendente")
-    repo_u.por_identidade["pendente"] = Usuario.registrar(id_pendente, Email("p@neo.app"))
+    id_pendente = _identidade("pendente")
+    repo_u.por_identidade[id_pendente.usuario_id] = _usuario(id_pendente, Email("p@neo.app"))
     with pytest.raises(PrimeiroAcessoPendenteError):
         await criar.executar(id_pendente, EntradaCriarProjeto(espaco_id=uuid4(), nome="X"))
 

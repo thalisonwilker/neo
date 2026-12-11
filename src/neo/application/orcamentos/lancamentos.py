@@ -8,9 +8,9 @@ from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
-from neo.application.identidade.obter_ou_criar_usuario import ObterOuCriarUsuario
+from neo.application.identidade.obter_usuario import ObterUsuario
 from neo.application.orcamentos.acesso import resolver_acesso
-from neo.domain.identidade import IdentidadeExterna
+from neo.domain.identidade import IdentidadeAutenticada
 from neo.domain.orcamentos import (
     CriteriosListagemLancamentos,
     Lancamento,
@@ -69,12 +69,12 @@ class _CasoBase:
         repositorio: RepositorioDeOrcamentos,
         leitor_espaco: LeitorDeEspacoParaProjetos,
         leitor_projetos: LeitorDeProjetosParaOrcamentos,
-        obter_ou_criar: ObterOuCriarUsuario,
+        obter_usuario: ObterUsuario,
     ) -> None:
         self._repo = repositorio
         self._leitor_espaco = leitor_espaco
         self._leitor_projetos = leitor_projetos
-        self._obter_ou_criar = obter_ou_criar
+        self._obter_usuario = obter_usuario
 
     async def _nome_do_projeto(self, espaco_id: UUID, projeto_id: UUID | None) -> str | None:
         if projeto_id is None:
@@ -89,10 +89,10 @@ class CriarLancamento(_CasoBase):
     """Cria um Lancamento no Espaco Trabalho."""
 
     async def executar(
-        self, identidade: IdentidadeExterna, entrada: EntradaLancamento
+        self, identidade: IdentidadeAutenticada, entrada: EntradaLancamento
     ) -> Lancamento:
         acesso = await resolver_acesso(
-            self._obter_ou_criar, self._leitor_espaco, identidade, entrada.espaco_id
+            self._obter_usuario, self._leitor_espaco, identidade, entrada.espaco_id
         )
         nome = await self._nome_do_projeto(entrada.espaco_id, entrada.projeto_id)
         lancamento = Lancamento.criar(
@@ -121,12 +121,12 @@ class EditarLancamento(_CasoBase):
 
     async def executar(
         self,
-        identidade: IdentidadeExterna,
+        identidade: IdentidadeAutenticada,
         lancamento_id: UUID,
         entrada: EntradaLancamento,
     ) -> Lancamento:
         await resolver_acesso(
-            self._obter_ou_criar, self._leitor_espaco, identidade, entrada.espaco_id
+            self._obter_usuario, self._leitor_espaco, identidade, entrada.espaco_id
         )
         lancamento = await self._repo.obter_por_id(entrada.espaco_id, lancamento_id)
         if lancamento is None:
@@ -148,9 +148,9 @@ class ExcluirLancamento(_CasoBase):
     """Remove um Lancamento."""
 
     async def executar(
-        self, identidade: IdentidadeExterna, espaco_id: UUID, lancamento_id: UUID
+        self, identidade: IdentidadeAutenticada, espaco_id: UUID, lancamento_id: UUID
     ) -> None:
-        await resolver_acesso(self._obter_ou_criar, self._leitor_espaco, identidade, espaco_id)
+        await resolver_acesso(self._obter_usuario, self._leitor_espaco, identidade, espaco_id)
         if await self._repo.obter_por_id(espaco_id, lancamento_id) is None:
             raise LancamentoNaoEncontradoError()
         await self._repo.excluir(espaco_id, lancamento_id)
@@ -160,10 +160,10 @@ class ListarLancamentos(_CasoBase):
     """Lista Lancamentos com filtros, paginacao e totais."""
 
     async def executar(
-        self, identidade: IdentidadeExterna, entrada: EntradaListarLancamentos
+        self, identidade: IdentidadeAutenticada, entrada: EntradaListarLancamentos
     ) -> ListaLancamentos:
         await resolver_acesso(
-            self._obter_ou_criar, self._leitor_espaco, identidade, entrada.espaco_id
+            self._obter_usuario, self._leitor_espaco, identidade, entrada.espaco_id
         )
         if entrada.projeto_id is not None:
             await self._nome_do_projeto(entrada.espaco_id, entrada.projeto_id)

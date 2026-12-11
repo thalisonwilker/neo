@@ -14,17 +14,13 @@ const mocks = vi.hoisted(() => ({
   usuario: null as UsuarioDTO | null
 }));
 
-// Clerk, Next e API simulados: nenhuma chamada externa real.
-vi.mock('@clerk/nextjs', () => ({
-  useAuth: () => ({ getToken: mocks.getToken }),
-  useUser: () => ({
-    user: {
-      fullName: 'Thalyson Wilker',
-      imageUrl: '',
-      emailAddresses: [{ emailAddress: 'dev@neo.app' }]
-    }
-  }),
-  useClerk: () => ({ signOut: mocks.signOut })
+// Sessão, Next e API simulados: nenhuma chamada externa real.
+vi.mock('@/features/auth/session', () => ({
+  useAuth: () => ({ getToken: mocks.getToken })
+}));
+vi.mock('@/features/auth/use-sign-out', () => ({
+  SIGN_OUT_LABEL: 'Sair',
+  useSignOut: () => () => mocks.signOut()
 }));
 vi.mock('next/navigation', () => ({
   usePathname: () => mocks.pathname,
@@ -94,7 +90,7 @@ const espacoPessoal: EspacoDTO = {
 const usuarioMultiEspacos: UsuarioDTO = {
   id: 'u1',
   email: 'dev@neo.app',
-  nome_exibicao: 'Thalyson',
+  nome_exibicao: 'Thalyson Wilker',
   primeiro_acesso_concluido: true,
   espacos: [espacoTrabalho1, espacoTrabalho2, espacoEstudos, espacoHobbies, espacoPessoal]
 };
