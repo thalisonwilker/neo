@@ -1,0 +1,7 @@
+# Plano técnico
+**Apps**: novo `apps/epics` (Epic, EpicStatus, EpicCriterion, EpicDependency, Milestone, services/selectors/views). `tasks` ganha campos, `TaskDependency`, `TaskComment` e `tasks/services.py` (dependências). `projects.Project` ganha `epics_enabled`, nomenclatura, método de progresso e unidade de esforço. `core.Activity` ganha `ref_type/ref_id` (histórico por épico). `notes.Note` ganha `epic`. Dependências: epics → tasks/projects/core; tasks referencia epics só por string FK.
+**Dados**: `Epic(project, number)` único; `CheckConstraint` contra autodependência; índices (project,status), (project,due_date), (epic,position). Número sequencial em transação atômica.
+**Services** (`apps/epics/services.py`): `ensure_statuses`, `epic_stats` (bulk, sem N+1), `progress`, `change_status`, `move_task`, `reorder_task`, `add_dependency` (ciclos via `core/graph.py`), `convert_task_to_epic`, `duplicate_epic`, `roadmap`. `tasks/services.py`: `pending_dependencies`, `blocked_task_ids`, `add_dependency`.
+**Módulos**: `Module` ganha `flag` (atributo booleano do projeto) e rótulo dinâmico.
+**UI**: rotas `projetos/<project_pk>/epicos/…` (workspace contextual detectado por `project_pk`), parciais HTMX, Kanban reutiliza o drag & drop existente, Roadmap em CSS grid.
+**Fases**: 1 modelos → 2 CRUD/detalhe → 3 subtarefas/progresso → 4 menu/dashboards → 5 dependências → 6 kanban/roadmap/marcos → 7 métricas/testes.

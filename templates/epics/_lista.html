@@ -1,0 +1,23 @@
+{% load neo %}
+<div class="neo-card">
+  <div class="neo-epic-head neo-epic-cols"><span></span><span>{{ project.epic_singular }}</span><span>Status</span><span>Prioridade</span><span>Progresso</span><span>Tarefas</span><span>Próximo prazo</span><span></span></div>
+  {% for e in epics %}
+  <div class="neo-epic {% if e.archived %}is-archived{% endif %}">
+    <div class="neo-epic-row neo-epic-cols">
+      <button type="button" class="neo-twisty" data-bs-toggle="collapse" data-bs-target="#ep-{{ e.pk }}" aria-label="Expandir {{ e.name }}"><i class="ti ti-chevron-down"></i></button>
+      <span class="d-flex align-items-center gap-2" style="min-width:0"><span class="neo-icon-box neo-epic-icon" style="--c:{{ e.color|hex_rgb }};color:{{ e.color }}"><i class="ti ti-{{ e.icon }}"></i></span>
+        <span style="min-width:0"><a class="neo-task-title" href="{{ e.get_absolute_url }}"><small class="text-secondary me-1">{{ e.code }}</small>{{ e.name }}</a></span></span>
+      <span><span class="neo-pill" style="--c:{{ e.status.color|hex_rgb }};color:{{ e.status.color }}">{{ e.status.name }}</span></span>
+      <span><span class="neo-prio neo-prio-{{ e.priority }}">{{ e.priority|prio_label }}</span></span>
+      <span>{% include "components/epic_progress.html" %}</span>
+      <span class="small text-secondary">{{ e.stats.done }} concl. · {{ e.stats.pending }} pend.</span>
+      <span class="small {% if e.is_late %}text-danger{% else %}text-secondary{% endif %}">{{ e.due_date|due_label }}</span>
+      <span>{% if e.flags.manual %}<i class="ti ti-hand-stop text-danger" title="Bloqueio manual"></i>{% endif %}{% if e.flags.by_dependency %}<i class="ti ti-lock text-warning" title="Bloqueado por dependência"></i>{% endif %}{% if e.stats.blocked %}<i class="ti ti-alert-triangle text-warning" title="{{ e.stats.blocked }} tarefa(s) bloqueada(s)"></i>{% endif %}</span>
+    </div>
+    <div class="collapse neo-epic-body" id="ep-{{ e.pk }}">
+      {% for t in e.tree %}{% include "epics/_task_node.html" with epic=e %}{% empty %}<div class="neo-empty py-3">Sem tarefas. <a href="{{ e.get_absolute_url }}?aba=tarefas">Adicionar</a></div>{% endfor %}
+    </div>
+  </div>
+  {% empty %}{% url 'epics:create' project.pk as new_url %}{% include "components/empty_state.html" with icon="stack-2" text="Nenhum item ainda. Projetos simples não precisam de épicos — use quando quiser agrupar tarefas." url=new_url action="Criar o primeiro" %}{% endfor %}
+  <div class="neo-epic-foot"><a href="{% url 'dashboard:project_tasks' project.pk %}"><i class="ti ti-list-check me-1"></i>{{ loose_tasks }} tarefa{{ loose_tasks|pluralize }} aberta{{ loose_tasks|pluralize }} direto no projeto (sem {{ project.epic_singular|lower }})</a></div>
+</div>

@@ -7,11 +7,21 @@ PROJECT_LAYOUT = "layouts/project_workspace.html"
 
 def _workspace_project_pk(request):
     rm = getattr(request, "resolver_match", None)
-    if not rm or "pk" not in rm.kwargs:
+    if not rm:
+        return None
+    if rm.namespace == "epics" and "project_pk" in rm.kwargs:
+        return rm.kwargs["project_pk"]
+    if "pk" not in rm.kwargs:
         return None
     ok = (rm.namespace == "projects" and rm.url_name in {"detail", "update"}) or \
          (rm.namespace == "dashboard" and rm.url_name.startswith("project_"))
     return rm.kwargs["pk"] if ok else None
+
+
+def _module_item(m, project, path):
+    url = m.url(project)
+    active = path == url or (m.key == "epics" and path.startswith(url) and "/roadmap/" not in path)
+    return {"key": m.key, "label": m.label_for(project), "icon": m.icon, "url": url, "active": active}
 
 
 def workspace(request):
@@ -29,8 +39,7 @@ def workspace(request):
     if project:
         ctx.update(
             layout_template=PROJECT_LAYOUT, ws_project=project,
-            ws_modules=[{"key": m.key, "label": m.label, "icon": m.icon, "url": m.url(project)}
-                        for m in modules_for(project)],
+            ws_modules=[_module_item(m, project, request.path) for m in modules_for(project)],
             ws_projects=list(Project.objects.for_user(user).filter(status__in=["active", "planned", "paused"])
                              .select_related("type").order_by("name")[:30]),
         )
@@ -42,7 +51,7 @@ def workspace(request):
             .annotate(active_count=Count("projects", filter=Q(projects__status="active")),
                       total_count=Count("projects"))
             .filter(Q(total_count__gt=0) | ~Q(name__in=defaults)))
-    open_tasks = Task.objects.for_user(user).exclude(status="done")
+    open_tasks = Task.objects.for_user(user).exclude(status__in=("done", "canceled"))
     ctx["nav_inbox_count"] = open_tasks.filter(project__isnull=True, parent__isnull=True).count()
     overdue = open_tasks.filter(due_date__lt=timezone.localdate())
     ctx["nav_overdue_count"] = overdue.count()

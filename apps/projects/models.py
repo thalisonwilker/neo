@@ -66,6 +66,15 @@ class Project(OwnedModel):
     due_date = models.DateField("prazo", null=True, blank=True)
     ongoing = models.BooleanField("evolução contínua (sem prazo)", default=False)
     tags = models.ManyToManyField(Tag, blank=True, related_name="projects")
+    # --- épicos / macros ---
+    epics_enabled = models.BooleanField("usar épicos/macros", default=True)
+    epic_label = models.CharField("nome (singular)", max_length=40, blank=True,
+                                  help_text="Ex.: Épico, Macroentrega, Iniciativa. Vazio = padrão do tipo.")
+    epic_label_plural = models.CharField("nome (plural)", max_length=40, blank=True)
+    progress_method = models.CharField("cálculo de progresso dos épicos", max_length=8, default="count",
+                                       choices=[("count", "Por quantidade de tarefas"), ("effort", "Por esforço estimado")])
+    effort_unit = models.CharField("unidade de esforço", max_length=8, default="hours",
+                                   choices=[("hours", "Horas"), ("points", "Pontos")])
 
     class Meta:
         ordering = ["-created_at"]
@@ -79,8 +88,29 @@ class Project(OwnedModel):
 
     @property
     def progress(self):
-        qs = self.tasks.filter(parent__isnull=True)
+        """Todas as tarefas válidas (principais, não canceladas), com ou sem épico."""
+        qs = self.tasks.filter(parent__isnull=True).exclude(status="canceled")
         total = qs.count()
         if not total:
             return 100 if self.status == self.Status.DONE else 0
         return round(qs.filter(status="done").count() * 100 / total)
+
+    @property
+    def epic_names(self):
+        from .modules import default_epic_names
+        default = default_epic_names(self.type.name)
+        return (self.epic_label or default[0], self.epic_label_plural or default[1])
+
+    @property
+    def epic_singular(self):
+        return self.epic_names[0]
+
+    @property
+    def epic_plural(self):
+        return self.epic_names[1]
+
+    @property
+    def epic_prefix(self):
+        from .modules import normalize
+        letters = "".join(c for c in normalize(self.epic_singular) if c.isalpha())
+        return (letters[:2] or "EP").upper()

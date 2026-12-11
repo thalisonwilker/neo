@@ -13,6 +13,9 @@ urlpatterns = [
     path("<int:pk>/status/", views.set_status, name="set_status"),
     path("<int:pk>/concluir/", views.toggle_done, name="toggle_done"),
     path("<int:pk>/checklist/", views.checklist_add, name="checklist_add"),
+    path("<int:pk>/dependencias/", views.dep_add, name="dep_add"),
+    path("<int:pk>/dependencias/<int:did>/remover/", views.dep_remove, name="dep_remove"),
+    path("<int:pk>/comentarios/", views.comment_add, name="comment_add"),
     path("checklist/<int:pk>/alternar/", views.checklist_toggle, name="checklist_toggle"),
     path("checklist/<int:pk>/excluir/", views.checklist_delete, name="checklist_delete"),
 ]

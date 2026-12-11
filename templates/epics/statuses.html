@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Status{% endblock %}
+{% block content %}<div class="neo-stack" style="max-width:860px">
+  {% include "components/breadcrumbs.html" with crumbs=breadcrumbs %}
+  <div class="neo-page-head" style="padding:0"><h1>Status de {{ project.epic_plural|lower }}</h1></div>
+  <div class="neo-card"><div class="pb-2">
+    {% for s in items %}<form class="neo-task" method="post" action="{% url 'epics:status_update' project.pk s.pk %}">{% csrf_token %}
+      <input type="color" name="color" value="{{ s.color }}" class="form-control form-control-color" style="width:42px" aria-label="Cor">
+      <input class="form-control" name="name" value="{{ s.name }}" aria-label="Nome" style="max-width:240px">
+      <span class="small text-secondary flex-fill">{{ s.get_category_display }} · {{ s.n }} item{{ s.n|pluralize:",ns" }}</span>
+      <button class="btn btn-sm">Salvar</button>
+      <button class="btn btn-sm btn-outline-danger" formaction="{% url 'epics:status_delete' project.pk s.pk %}" {% if s.n %}disabled title="Em uso"{% endif %}>Excluir</button></form>{% endfor %}
+  </div></div>
+  <div class="neo-card"><div class="neo-card-head"><h3>Novo status</h3></div><div class="neo-card-body"><form method="post" class="neo-inline-form">{% csrf_token %}
+    {{ form.name }}{{ form.category }}{{ form.color }}<button class="btn btn-primary">Adicionar</button></form>
+    {% for e in form.name.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+    <div class="form-hint mt-2">A <b>categoria</b> define as regras: transições permitidas, conclusão (exige critérios) e bloqueio.</div></div></div>
+</div>{% endblock %}

@@ -1,0 +1,24 @@
+{% load neo %}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <div class="btn-group">{% for k, label in zooms %}<a class="btn btn-sm {% if road.zoom == k %}active{% endif %}" href="?{% qs_replace zoom=k %}">{{ label }}</a>{% endfor %}</div>
+  <span class="small text-secondary"><span class="neo-legend" style="background:var(--neo-purple)"></span>Progresso <span class="neo-legend late"></span>Atrasado <span class="neo-legend ms"></span>Marco</span>
+  <a class="btn btn-sm ms-auto" href="{% url 'epics:milestones' project.pk %}"><i class="ti ti-flag-3 me-1"></i>Marcos</a>
+</div>
+<div class="neo-card neo-road">
+  <div class="neo-road-row neo-road-headrow"><div class="neo-road-label">{{ project.epic_singular }}</div>
+    <div class="neo-road-track">{% for h in road.header %}<div class="neo-road-tick" style="left:{{ h.left|stringformat:".2f" }}%;width:{{ h.width|stringformat:".2f" }}%">{{ h.label }}</div>{% endfor %}</div></div>
+  {% for r in road.rows %}
+  <div class="neo-road-row">
+    <div class="neo-road-label"><a href="{{ r.epic.get_absolute_url }}" class="neo-task-title"><small class="text-secondary me-1">{{ r.epic.code }}</small>{{ r.epic.name }}</a>
+      {% if r.depends %}<small class="text-secondary d-block"><i class="ti ti-arrow-back-up"></i> depende de {% for d in r.depends %}{{ d.code }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>{% endif %}</div>
+    <div class="neo-road-track">
+      {% if road.today_left is not None %}<span class="neo-road-today" style="left:{{ road.today_left|stringformat:".2f" }}%"></span>{% endif %}
+      {% if r.bar %}<a href="{{ r.epic.get_absolute_url }}" class="neo-bar {% if r.bar.late %}late{% endif %}" style="left:{{ r.bar.left|stringformat:".2f" }}%;width:{{ r.bar.width|stringformat:".2f" }}%;--c:{{ r.epic.color }}" title="{{ r.epic.name }} · {{ r.epic.stats.pct|default_if_none:'sem dados' }}{% if r.epic.stats.pct is not None %}%{% endif %}">
+        <span class="neo-bar-fill" style="width:{{ r.bar.pct }}%"></span><span class="neo-bar-text">{{ r.epic.status.name }}</span></a>
+      {% else %}<span class="neo-bar-none">sem datas neste período</span>{% endif %}
+    </div>
+  </div>
+  {% empty %}{% include "components/empty_state.html" with icon="timeline" text="Nada para exibir no roadmap." %}{% endfor %}
+  {% if road.milestones %}<div class="neo-road-row"><div class="neo-road-label"><i class="ti ti-flag-3 me-1"></i>Marcos</div>
+    <div class="neo-road-track">{% for m in road.milestones %}<span class="neo-ms {% if m.m.status == 'done' %}done{% elif m.m.is_late %}late{% endif %}" style="left:{{ m.left|stringformat:".2f" }}%" title="{{ m.m.name }} · {{ m.m.due_date|date:'d/m/Y' }}"><i></i></span>{% endfor %}</div></div>{% endif %}
+</div>

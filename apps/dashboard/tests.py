@@ -186,7 +186,7 @@ class RedesignTests(TestCase):
         self.assertContains(r, "Voltar ao Workspace Global")
         self.assertContains(r, "Configurações do projeto")
         labels = [m["label"] for m in r.context["ws_modules"]]
-        self.assertEqual(labels, ["Visão geral", "Tarefas", "Kanban", "Calendário", "Anotações", "Metas", "Atividades"])
+        self.assertEqual(labels, ["Visão geral", "Roadmap", "Macroentregas", "Tarefas", "Kanban", "Calendário", "Anotações", "Metas", "Atividades"])
 
     def test_project_pages_use_contextual_layout_and_scope(self):
         other = Project.objects.create(owner=self.a, name="Outro", type=self.type)

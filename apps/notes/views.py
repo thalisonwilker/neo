@@ -49,6 +49,8 @@ class NoteCreate(OwnedFormMixin, CreateView):
             init["project"] = g["projeto"]
         if g.get("tarefa", "").isdigit():
             init["task"] = g["tarefa"]
+        if g.get("epico", "").isdigit():
+            init["epic"] = g["epico"]
         return init
 
 

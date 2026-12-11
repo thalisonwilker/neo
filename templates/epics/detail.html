@@ -1,0 +1,85 @@
+{% extends "base.html" %}{% load neo %}{% block title %}{{ epic.code }} {{ epic.name }}{% endblock %}
+{% block content %}
+<div class="neo-stack">
+  {% include "components/breadcrumbs.html" with crumbs=breadcrumbs %}
+  <section class="neo-card" style="padding:20px 22px">
+    <div class="d-flex flex-wrap gap-3 justify-content-between align-items-start">
+      <div class="d-flex gap-3 align-items-center" style="min-width:0">
+        <span class="neo-icon-box neo-epic-icon" style="--c:{{ epic.color|hex_rgb }};color:{{ epic.color }};width:56px;height:56px;font-size:1.7rem"><i class="ti ti-{{ epic.icon }}"></i></span>
+        <div style="min-width:0">
+          <div class="text-secondary small">{{ epic.code }} · <a href="{{ project.get_absolute_url }}">{{ project.name }}</a>{% if epic.archived %} · <span class="badge bg-dark-lt">Arquivado</span>{% endif %}</div>
+          <h1 class="m-0" style="font-size:1.6rem;font-weight:700">{{ epic.name }}</h1>
+          <div class="d-flex flex-wrap gap-2 align-items-center mt-1">
+            <span class="neo-pill" style="--c:{{ epic.status.color|hex_rgb }};color:{{ epic.status.color }}">{{ epic.status.name }}</span>
+            <span class="neo-prio neo-prio-{{ epic.priority }}">{{ epic.priority|prio_label }}</span>
+            {% if epic.flags.manual %}<span class="neo-flag neo-flag-manual"><i class="ti ti-hand-stop"></i>Bloqueio manual</span>{% endif %}
+            {% if epic.flags.by_dependency %}<span class="neo-flag neo-flag-dep"><i class="ti ti-lock"></i>Bloqueado por dependência</span>{% endif %}
+            {% if epic.due_date %}<span class="small {% if epic.is_late %}text-danger{% else %}text-secondary{% endif %}"><i class="ti ti-calendar-event"></i> {{ epic.due_date|date:"d/m/Y" }}</span>{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="d-flex gap-2 flex-wrap align-items-center">
+        <form method="post" action="{% url 'epics:set_status' project.pk epic.pk %}" class="d-flex">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <select class="neo-select" name="status" onchange="this.form.submit()" aria-label="Alterar status">{% for s in statuses %}<option value="{{ s.pk }}" {% if s.pk == epic.status_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></form>
+        <a class="btn" href="{% url 'epics:update' project.pk epic.pk %}"><i class="ti ti-edit me-1"></i>Editar</a>
+        <form method="post" action="{% url 'epics:duplicate' project.pk epic.pk %}">{% csrf_token %}<button class="btn" title="Duplicar com tarefas"><i class="ti ti-copy"></i></button></form>
+        <form method="post" action="{% url 'epics:archive' project.pk epic.pk %}">{% csrf_token %}<button class="btn" title="{% if epic.archived %}Restaurar{% else %}Arquivar{% endif %}"><i class="ti ti-{% if epic.archived %}archive-off{% else %}archive{% endif %}"></i></button></form>
+      </div>
+    </div>
+    <div class="mt-3">{% include "epics/_indicators.html" %}</div>
+  </section>
+
+  <ul class="neo-tabs" role="tablist">{% for key, label in tabs %}<li><a class="{% if tab == key %}active{% endif %}" href="?aba={{ key }}">{{ label }}</a></li>{% endfor %}</ul>
+
+  {% if tab == "visao" %}
+  <div class="neo-grid">
+    <div class="neo-col-7 neo-stack">
+      <div class="neo-card"><div class="neo-card-head"><h3>Descrição</h3></div><div class="neo-card-body markdown">{{ epic.description|markdown_safe|default:"<span class='text-secondary'>Sem descrição.</span>" }}</div></div>
+      {% if epic.objective or epic.expected_result %}<div class="neo-card"><div class="neo-card-body pt-3">
+        {% if epic.objective %}<h4 class="h5">Objetivo</h4><p>{{ epic.objective|linebreaksbr }}</p>{% endif %}
+        {% if epic.expected_result %}<h4 class="h5">Resultado esperado</h4><p class="mb-0">{{ epic.expected_result|linebreaksbr }}</p>{% endif %}</div></div>{% endif %}
+    </div>
+    <div class="neo-col-5 neo-stack">
+      <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-checklist"></i>Critérios de conclusão</h3></div>
+        <div class="pb-2">{% for c in criteria %}
+          <div class="neo-task {% if c.done %}is-done{% endif %}"><form method="post" action="{% url 'epics:criterion_toggle' project.pk epic.pk c.pk %}">{% csrf_token %}<input type="checkbox" class="neo-check" {% if c.done %}checked{% endif %} onchange="this.form.submit()" aria-label="{{ c.text }}"></form>
+            <div class="neo-task-main"><span class="neo-task-title">{{ c.text }}</span></div>
+            <form method="post" action="{% url 'epics:criterion_delete' project.pk epic.pk c.pk %}">{% csrf_token %}<button class="neo-icon-btn" aria-label="Remover critério"><i class="ti ti-x"></i></button></form></div>
+          {% empty %}<div class="neo-empty py-3">Sem critérios. Sem eles, o {{ project.epic_singular|lower }} pode ser concluído a qualquer momento.</div>{% endfor %}
+          <form class="neo-inline-form px-3 pt-2" method="post" action="{% url 'epics:criterion_add' project.pk epic.pk %}">{% csrf_token %}<input class="form-control form-control-sm" name="text" placeholder="Novo critério…" required><button class="btn btn-sm btn-primary">Adicionar</button></form>
+        </div></div>
+      <div class="neo-card"><div class="neo-card-head"><h3>Detalhes</h3></div><div class="neo-card-body small">
+        <dl class="neo-dl"><dt>Responsável</dt><dd>{{ epic.assignee|default:"—" }}</dd>
+          <dt>Início</dt><dd>{{ epic.start_date|date:"d/m/Y"|default:"—" }}</dd><dt>Prazo</dt><dd>{{ epic.due_date|date:"d/m/Y"|default:"—" }}</dd>
+          <dt>Conclusão</dt><dd>{{ epic.completed_at|date:"d/m/Y"|default:"—" }}</dd>
+          <dt>Estimativa</dt><dd>{% if epic.estimate %}{{ epic.estimate|floatformat:"-1" }} {{ unit|lower }}{% else %}—{% endif %}</dd>
+          <dt>Tags</dt><dd>{% for t in epic.tags.all %}<span class="badge bg-secondary-lt me-1">{{ t.name }}</span>{% empty %}—{% endfor %}</dd></dl></div></div>
+    </div>
+  </div>
+  {% elif tab == "tarefas" %}{% include "epics/_tasks.html" %}
+  {% elif tab == "dependencias" %}{% include "epics/_deps.html" %}
+  {% elif tab == "cronograma" %}
+  <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-timeline"></i>Cronograma</h3></div><div class="table-responsive"><table class="table table-vcenter card-table">
+    <thead><tr><th>Item</th><th>Início</th><th>Prazo</th><th>Status</th></tr></thead><tbody>
+    <tr class="fw-semibold"><td>{{ epic.code }} {{ epic.name }}</td><td>{{ epic.start_date|date:"d/m/Y"|default:"—" }}</td><td>{{ epic.due_date|date:"d/m/Y"|default:"—" }}</td><td>{{ epic.status.name }}</td></tr>
+    {% for t in timeline %}<tr><td class="ps-4"><a href="{{ t.get_absolute_url }}">{{ t.title }}</a></td><td>{{ t.start_date|date:"d/m/Y"|default:"—" }}</td><td class="{% if t.is_overdue %}text-danger{% endif %}">{{ t.due_date|date:"d/m/Y"|default:"—" }}</td><td>{{ t.get_status_display }}</td></tr>{% endfor %}
+    {% for m in milestones %}<tr><td class="ps-4"><i class="ti ti-flag-3 text-warning"></i> {{ m.name }}</td><td>—</td><td>{{ m.due_date|date:"d/m/Y" }}</td><td>{{ m.get_status_display }}</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  {% elif tab == "documentacao" %}
+  <div class="neo-card"><div class="neo-card-body pt-3 markdown">
+    <h3>{{ epic.name }}</h3>{{ epic.description|markdown_safe }}
+    {% if epic.objective %}<h4>Objetivo</h4><p>{{ epic.objective|linebreaksbr }}</p>{% endif %}
+    {% if epic.expected_result %}<h4>Resultado esperado</h4><p>{{ epic.expected_result|linebreaksbr }}</p>{% endif %}
+    {% if criteria %}<h4>Critérios de conclusão</h4><ul>{% for c in criteria %}<li>{% if c.done %}✅{% else %}⬜{% endif %} {{ c.text }}</li>{% endfor %}</ul>{% endif %}
+    <p class="small text-secondary">Documentos anexos ainda não estão disponíveis no Neo.</p></div></div>
+  {% elif tab == "anotacoes" %}
+  <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-notes"></i>Anotações</h3><a class="neo-link" href="{% url 'notes:create' %}?projeto={{ project.pk }}&epico={{ epic.pk }}">Nova anotação</a></div><div class="pb-2">
+    {% for n in notes %}<a class="neo-feed-item" href="{{ n.get_absolute_url }}"><i class="ti ti-note"></i><span><span class="t d-block">{{ n.title }}</span><span class="s">{{ n.updated_at|rel_datetime }}</span></span></a>
+    {% empty %}{% include "components/empty_state.html" with icon="notes-off" text="Nenhuma anotação neste item." %}{% endfor %}</div></div>
+  {% elif tab == "atividades" %}
+  <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-activity"></i>Histórico</h3></div><div class="pb-2">
+    {% for a in activities %}<div class="neo-feed-item"><i class="ti ti-{{ a.description|activity_icon }}"></i><span><span class="t d-block">{{ a.description }}</span><span class="s">{{ a.created_at|rel_datetime }}</span></span></div>
+    {% empty %}{% include "components/empty_state.html" with icon="activity" text="Nada registrado ainda." %}{% endfor %}</div></div>
+  {% endif %}
+</div>
+{% endblock %}

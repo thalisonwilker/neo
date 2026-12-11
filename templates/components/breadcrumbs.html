@@ -1,0 +1,1 @@
+<nav class="neo-breadcrumb" aria-label="Você está em">{% for label, url in crumbs %}{% if url %}<a href="{{ url }}">{{ label }}</a><i class="ti ti-chevron-right"></i>{% else %}<span>{{ label }}</span>{% endif %}{% endfor %}</nav>

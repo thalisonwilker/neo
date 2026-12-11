@@ -34,14 +34,14 @@ def compute(user, period="30", type_id=None):
     due_in_period = tasks.filter(due_date__range=(since, today))
     due_total = due_in_period.count()
     due_done = due_in_period.filter(status="done").count()
-    overdue = tasks.filter(due_date__lt=today).exclude(status="done")
+    overdue = tasks.filter(due_date__lt=today).exclude(status__in=("done", "canceled"))
 
     with_deadline = completed.filter(due_date__isnull=False)
     wd_total = with_deadline.count()
     on_time = with_deadline.filter(completed_at__date__lte=F("due_date")).count()
 
     # por área (tipo de projeto) — tarefas abertas
-    by_area = list(tasks.exclude(status="done").values(name=F("project__type__name"), color=F("project__type__color"))
+    by_area = list(tasks.exclude(status__in=("done", "canceled")).values(name=F("project__type__name"), color=F("project__type__color"))
                    .annotate(total=Count("id")).order_by("-total"))
     for row in by_area:
         row["name"] = row["name"] or "Caixa de entrada"

@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Marcos{% endblock %}
+{% block content %}<div class="neo-stack">
+  {% include "components/breadcrumbs.html" with crumbs=breadcrumbs %}
+  <div class="neo-page-head" style="padding:0"><h1>Marcos e entregas</h1></div>
+  <div class="neo-grid">
+    <div class="neo-col-7"><div class="neo-card"><div class="pb-2">
+      {% for m in items %}<div class="neo-task {% if m.status == 'done' %}is-done{% endif %}">
+        <form method="post" action="{% url 'epics:milestone_toggle' project.pk m.pk %}">{% csrf_token %}<input type="checkbox" class="neo-check" {% if m.status == 'done' %}checked{% endif %} onchange="this.form.submit()" aria-label="Alternar {{ m.name }}"></form>
+        <div class="neo-task-main"><span class="neo-task-title"><i class="ti ti-flag-3 text-warning me-1"></i>{{ m.name }}</span><span class="neo-task-sub">{% if m.epic %}{{ m.epic.code }} · {% endif %}{{ m.description|truncatechars:70 }}</span></div>
+        <span class="neo-due {% if m.is_late %}late{% endif %}" style="width:100px"><i class="ti ti-calendar-event"></i>{{ m.due_date|date:"d/m/Y" }}</span>
+        <a class="neo-icon-btn" href="{% url 'epics:milestone_edit' project.pk m.pk %}" aria-label="Editar"><i class="ti ti-edit"></i></a>
+        <form method="post" action="{% url 'epics:milestone_delete' project.pk m.pk %}" onsubmit="return confirm('Excluir este marco?')">{% csrf_token %}<button class="neo-icon-btn" aria-label="Excluir"><i class="ti ti-trash"></i></button></form></div>
+      {% empty %}{% include "components/empty_state.html" with icon="flag-3" text="Nenhum marco. Use marcos para entregas importantes que não são tarefas." %}{% endfor %}</div></div></div>
+    <div class="neo-col-5"><div class="neo-card"><div class="neo-card-head"><h3>{% if editing %}Editar marco{% else %}Novo marco{% endif %}</h3></div><div class="neo-card-body">
+      <form method="post" novalidate>{% csrf_token %}{{ form.non_field_errors }}
+        {% for f in form %}<div class="mb-2"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
+        <button class="btn btn-primary">Salvar</button>{% if editing %} <a class="btn" href="{% url 'epics:milestones' project.pk %}">Cancelar</a>{% endif %}</form></div></div></div>
+  </div>
+</div>{% endblock %}

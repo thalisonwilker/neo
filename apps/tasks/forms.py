@@ -10,11 +10,13 @@ from .models import ChecklistItem, Task
 class TaskForm(OwnedModelForm):
     class Meta:
         model = Task
-        fields = ("title", "description", "project", "parent", "status", "priority", "due_date",
-                  "recurrence", "recurrence_interval")
+        fields = ("title", "description", "project", "parent", "epic", "milestone", "status", "priority", "start_date",
+                  "due_date", "estimate", "spent", "acceptance_criteria", "recurrence", "recurrence_interval")
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3}),
             "due_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "start_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "acceptance_criteria": forms.Textarea(attrs={"rows": 2}),
         }
 
     def __init__(self, *a, **k):
@@ -22,9 +24,15 @@ class TaskForm(OwnedModelForm):
         self.fields["project"].required = False
         self.fields["project"].empty_label = "Caixa de entrada (sem projeto)"
         self.fields["parent"].required = False
+        self.fields["epic"].required = False
+        self.fields["spent"].required = False
+        self.fields["milestone"].required = False
         # só tarefas que ainda podem ter subtarefas (nível 0 ou 1) e nunca a própria tarefa
         self.fields["parent"].queryset = self.fields["parent"].queryset.filter(
             Q(parent__isnull=True) | Q(parent__parent__isnull=True)).exclude(pk=self.instance.pk)
+
+    def clean_spent(self):
+        return self.cleaned_data.get("spent") or 0
 
     def clean(self):
         data = super().clean()
@@ -38,6 +46,14 @@ class TaskForm(OwnedModelForm):
             elif not parent.can_have_subtasks:
                 self.add_error("parent", "Limite excedido: são permitidos até 2 níveis de subtarefas.")
             data["project"] = parent.project  # subtarefa herda o projeto
+            data["epic"] = parent.epic  # e o épico
+        project = data.get("project")
+        for name in ("epic", "milestone"):
+            obj = data.get(name)
+            if obj and (project is None or obj.project_id != project.pk):
+                self.add_error(name, "Precisa pertencer ao mesmo projeto da tarefa.")
+        if data.get("start_date") and data.get("due_date") and data["due_date"] < data["start_date"]:
+            self.add_error("due_date", "O prazo não pode ser anterior ao início.")
         if data.get("recurrence") != Task.Recurrence.NONE and not data.get("due_date"):
             self.add_error("due_date", "Informe um prazo para tarefas recorrentes.")
         if (data.get("recurrence_interval") or 0) < 1:

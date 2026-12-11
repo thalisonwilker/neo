@@ -1,0 +1,11 @@
+<form class="neo-filters" method="get">
+  <input type="hidden" name="vista" value="{{ mode }}">{% if mode == 'roadmap' %}<input type="hidden" name="zoom" value="{{ road.zoom }}">{% endif %}
+  <select class="neo-select" name="status" aria-label="Status"><option value="">Todos os status</option>{% for s in statuses %}<option value="{{ s.pk }}" {% if request.GET.status == s.pk|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+  <select class="neo-select" name="prioridade" aria-label="Prioridade"><option value="">Prioridade</option>{% for v,l in priorities %}<option value="{{ v }}" {% if request.GET.prioridade == v|stringformat:'s' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select class="neo-select" name="prazo" aria-label="Prazo"><option value="">Qualquer prazo</option>
+    <option value="atrasados" {% if request.GET.prazo == 'atrasados' %}selected{% endif %}>Atrasados</option><option value="30" {% if request.GET.prazo == '30' %}selected{% endif %}>Próximos 30 dias</option><option value="sem" {% if request.GET.prazo == 'sem' %}selected{% endif %}>Sem prazo</option></select>
+  <select class="neo-select" name="responsavel" aria-label="Responsável"><option value="">Responsável</option>{% for a in assignees %}<option {% if request.GET.responsavel == a %}selected{% endif %}>{{ a }}</option>{% endfor %}</select>
+  <select class="neo-select" name="tag" aria-label="Tag"><option value="">Tag</option>{% for t in tag_names %}<option {% if request.GET.tag == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  <label class="form-check m-0"><input class="form-check-input" type="checkbox" name="arquivados" value="1" {% if request.GET.arquivados %}checked{% endif %}><span class="form-check-label small">Arquivados</span></label>
+  <button class="btn btn-sm">Filtrar</button>{% if request.GET.status or request.GET.prioridade or request.GET.prazo or request.GET.responsavel or request.GET.tag %}<a class="btn btn-sm btn-ghost-secondary" href="{{ request.path }}?vista={{ mode }}">Limpar</a>{% endif %}
+</form>

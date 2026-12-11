@@ -12,6 +12,8 @@ class Note(OwnedModel):
                                 on_delete=models.SET_NULL, related_name="notes")
     task = models.ForeignKey("tasks.Task", verbose_name="tarefa", null=True, blank=True,
                              on_delete=models.SET_NULL, related_name="notes")
+    epic = models.ForeignKey("epics.Epic", verbose_name="épico", null=True, blank=True,
+                             on_delete=models.SET_NULL, related_name="notes")
     tags = models.ManyToManyField(Tag, blank=True, related_name="notes")
 
     class Meta:

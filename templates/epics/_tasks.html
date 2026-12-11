@@ -1,0 +1,17 @@
+<div class="neo-card" id="epic-tasks" hx-target="#epic-tasks" hx-swap="outerHTML">
+  <div class="neo-card-head"><h3><i class="ti ti-list-check"></i>Tarefas</h3></div>
+  {% if error %}<div class="alert alert-danger mx-3 mb-2 py-2">{{ error }}</div>{% endif %}
+  {% if warn %}<div class="alert alert-warning mx-3 mb-2 py-2">
+    <b>“{{ warn.task.title }}”</b> depende de tarefa(s) ainda pendente(s): {% for p in warn.pending %}{{ p.title }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+    <button class="btn btn-sm btn-warning ms-2" hx-post="{% url 'epics:task_toggle' project.pk epic.pk warn.task.pk %}" hx-vals='{"force":"1"}'>Concluir mesmo assim</button></div>{% endif %}
+  <form class="neo-inline-form px-3 pb-3" hx-post="{% url 'epics:task_add' project.pk epic.pk %}">
+    <input class="form-control" name="title" placeholder="Nova tarefa em {{ epic.code }}…" required>
+    <input class="form-control" type="date" name="due_date" aria-label="Prazo" style="max-width:160px">
+    <input class="form-control" name="estimate" inputmode="decimal" placeholder="{{ unit }}" aria-label="Estimativa ({{ unit }})" style="max-width:90px">
+    <button class="btn btn-primary"><i class="ti ti-plus"></i></button>
+  </form>
+  <div class="pb-2">
+    {% for t in tree %}{% include "epics/_task_node.html" with editable=True %}
+    {% empty %}{% include "components/empty_state.html" with icon="list-check" text="Nenhuma tarefa ainda. Adicione a primeira acima." %}{% endfor %}
+  </div>
+</div>

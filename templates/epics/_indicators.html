@@ -1,0 +1,16 @@
+<div id="epic-indicators" {% if oob %}hx-swap-oob="true"{% endif %}>
+  <div class="neo-progress mb-3" style="max-width:560px">
+    {% if stats.no_data %}<span class="text-secondary small">Sem {% if stats.method == 'effort' %}estimativas{% else %}tarefas{% endif %} suficientes para calcular o progresso.</span>
+    {% else %}<b>{{ stats.pct }}%</b><span class="track"><span class="fill d-block" style="width:{{ stats.pct }}%;background:{{ epic.color }}"></span></span>{% endif %}
+    <span class="text-secondary small">{{ project.get_progress_method_display }}</span>
+  </div>
+  <div class="neo-mini-grid">
+    <div class="neo-mini"><small>Total de tarefas</small><b>{{ stats.total }}</b></div>
+    <div class="neo-mini"><small>Concluídas</small><b class="text-success">{{ stats.done }}</b></div>
+    <div class="neo-mini"><small>Pendentes</small><b>{{ stats.pending }}</b></div>
+    <div class="neo-mini"><small>Atrasadas</small><b class="{% if stats.overdue %}text-danger{% endif %}">{{ stats.overdue }}</b></div>
+    <div class="neo-mini"><small>Bloqueadas</small><b class="{% if stats.blocked %}text-warning{% endif %}">{{ stats.blocked }}</b></div>
+    <div class="neo-mini"><small>Esforço estimado</small><b>{{ stats.effort_total|floatformat:"-1" }}</b><em>{{ unit }}</em></div>
+    <div class="neo-mini"><small>Esforço realizado</small><b>{{ stats.spent|floatformat:"-1" }}</b><em>horas</em></div>
+  </div>
+</div>

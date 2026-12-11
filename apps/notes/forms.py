@@ -8,7 +8,7 @@ from .models import Note
 class NoteForm(TagsFormMixin, OwnedModelForm):
     class Meta:
         model = Note
-        fields = ("title", "body", "project", "task", "favorite")
+        fields = ("title", "body", "project", "epic", "task", "favorite")
         widgets = {"body": forms.Textarea(attrs={"rows": 12})}
 
     def __init__(self, *a, **k):
@@ -16,6 +16,7 @@ class NoteForm(TagsFormMixin, OwnedModelForm):
         self.init_tags()
         self.fields["project"].required = False
         self.fields["task"].required = False
+        self.fields["epic"].required = False
 
     def save(self, commit=True):
         obj = super().save(commit)

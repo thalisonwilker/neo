@@ -19,7 +19,7 @@
 <nav class="neo-nav">
   <div class="neo-nav-section">Projeto</div>
   {% for m in ws_modules %}
-  <a class="neo-nav-link {% if request.path == m.url %}active{% endif %}" href="{{ m.url }}" title="{{ m.label }}"><i class="ti ti-{{ m.icon }}"></i><span class="neo-label">{{ m.label }}</span></a>
+  <a class="neo-nav-link {% if m.active %}active{% endif %}" href="{{ m.url }}" title="{{ m.label }}"><i class="ti ti-{{ m.icon }}"></i><span class="neo-label">{{ m.label }}</span></a>
   {% endfor %}
 </nav>
 <div class="neo-sidebar-foot">

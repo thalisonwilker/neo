@@ -27,7 +27,8 @@ class ProjectTypeForm(OwnedModelForm):
 class ProjectForm(TagsFormMixin, OwnedModelForm):
     class Meta:
         model = Project
-        fields = ("name", "description", "type", "status", "priority", "start_date", "due_date", "ongoing")
+        fields = ("name", "description", "type", "status", "priority", "start_date", "due_date", "ongoing",
+                  "epics_enabled", "epic_label", "epic_label_plural", "progress_method", "effort_unit")
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3}),
             "start_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
@@ -37,12 +38,20 @@ class ProjectForm(TagsFormMixin, OwnedModelForm):
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
         self.init_tags()
+        for f in ("progress_method", "effort_unit"):
+            self.fields[f].required = False
         types = ProjectType.objects.filter(owner=self.user)
         if self.instance.pk:
             types = types.filter(archived=False) | types.filter(pk=self.instance.type_id)
         else:
             types = types.filter(archived=False)
         self.fields["type"].queryset = types.distinct()
+
+    def clean_progress_method(self):
+        return self.cleaned_data.get("progress_method") or "count"
+
+    def clean_effort_unit(self):
+        return self.cleaned_data.get("effort_unit") or "hours"
 
     def clean(self):
         data = super().clean()

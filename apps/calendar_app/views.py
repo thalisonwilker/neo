@@ -10,6 +10,7 @@ from django.views.generic import CreateView, DeleteView, UpdateView
 
 from apps.core.mixins import OwnedFormMixin, OwnedQuerysetMixin
 from apps.core.models import log_activity
+from apps.epics.models import Epic, Milestone
 from apps.projects.models import Project
 from apps.tasks.models import Task
 
@@ -58,6 +59,19 @@ def feed(request):
     for p in proj_qs:
         out.append({"id": f"p{p.pk}", "title": f"Prazo: {p.name}", "start": p.due_date.isoformat(), "allDay": True,
                     "url": p.get_absolute_url(), "color": p.type.color})
+    # épicos (roxo) e marcos (âmbar), só de projetos com o módulo habilitado
+    epic_qs = Epic.objects.for_user(u).filter(due_date__range=(sd, ed), archived=False, project__epics_enabled=True) \
+        .select_related("project", "status")
+    ms_qs = Milestone.objects.for_user(u).filter(due_date__range=(sd, ed), project__epics_enabled=True)
+    if pid:
+        epic_qs, ms_qs = epic_qs.filter(project_id=pid), ms_qs.filter(project_id=pid)
+    for e in epic_qs:
+        out.append({"id": f"x{e.pk}", "title": f"▣ {e.code} {e.name}", "start": e.due_date.isoformat(), "allDay": True,
+                    "url": e.get_absolute_url(), "color": "#6B7280" if e.status.is_closed else e.color})
+    for m in ms_qs:
+        out.append({"id": f"m{m.pk}", "title": f"◆ {m.name}", "start": m.due_date.isoformat(), "allDay": True,
+                    "url": reverse("epics:milestones", args=[m.project_id]),
+                    "color": "#10B981" if m.status == "done" else "#F59E0B"})
     return JsonResponse(out, safe=False)
 
 

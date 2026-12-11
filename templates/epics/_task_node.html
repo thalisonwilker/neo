@@ -1,0 +1,37 @@
+{% load neo %}{# t = tarefa com .children/.dep_blocked; editable = pode operar (HTMX); depth = nível #}
+<div class="neo-node">
+  <div class="neo-task {% if t.status == 'done' %}is-done{% endif %} {% if t.status == 'canceled' %}is-canceled{% endif %}">
+    {% if t.children %}<button type="button" class="neo-twisty" data-bs-toggle="collapse" data-bs-target="#sub-{{ t.pk }}" aria-label="Expandir ou recolher subtarefas"><i class="ti ti-chevron-down"></i></button>{% else %}<span class="neo-twisty"></span>{% endif %}
+    {% if editable %}
+    <input type="checkbox" class="neo-check" {% if t.status == 'done' %}checked{% endif %} aria-label="Concluir {{ t.title }}"
+           hx-post="{% url 'epics:task_toggle' project.pk epic.pk t.pk %}" hx-trigger="change">
+    {% else %}<i class="ti ti-{% if t.status == 'done' %}circle-check-filled text-success{% else %}circle text-secondary{% endif %}"></i>{% endif %}
+    <div class="neo-task-main">
+      <a class="neo-task-title" href="{{ t.get_absolute_url }}">{{ t.title }}</a>
+      <span class="neo-task-sub">
+        {% if t.status == 'blocked' %}<span class="neo-flag neo-flag-manual" title="Bloqueio manual (status)"><i class="ti ti-hand-stop"></i>Bloqueio manual</span>{% endif %}
+        {% if t.dep_blocked %}<span class="neo-flag neo-flag-dep" title="Depende de tarefa ainda não concluída"><i class="ti ti-lock"></i>Bloqueada por dependência</span>{% endif %}
+        {% if t.children %}<span><i class="ti ti-subtask"></i>{{ t.children|length }}</span>{% endif %}
+        {% if t.estimate %}<span><i class="ti ti-clock"></i>{{ t.estimate|floatformat:"-1" }}</span>{% endif %}
+      </span>
+    </div>
+    <span class="neo-prio neo-prio-{{ t.priority }}">{{ t.priority|prio_label }}</span>
+    <span class="neo-due {% if t.is_overdue %}late{% endif %}"><i class="ti ti-calendar-event"></i>{{ t.due_date|due_label }}</span>
+    {% if editable %}
+    <div class="neo-task-actions">
+      {% if not t.parent_id %}
+      <form hx-post="{% url 'epics:task_move' project.pk epic.pk t.pk %}" hx-trigger="change" class="d-inline">
+        <select name="epic" class="neo-select neo-select-sm" aria-label="Mover para outro {{ project.epic_singular|lower }}" title="Mover para…">
+          <option value="" disabled selected>Mover…</option><option value="">Sem {{ project.epic_singular|lower }}</option>
+          {% for o in targets %}<option value="{{ o.pk }}">{{ o.code }} {{ o.name|truncatechars:24 }}</option>{% endfor %}
+        </select></form>
+      {% endif %}
+      <button class="neo-icon-btn" hx-post="{% url 'epics:task_order' project.pk epic.pk t.pk %}" hx-vals='{"dir":"up"}' aria-label="Subir"><i class="ti ti-arrow-up"></i></button>
+      <button class="neo-icon-btn" hx-post="{% url 'epics:task_order' project.pk epic.pk t.pk %}" hx-vals='{"dir":"down"}' aria-label="Descer"><i class="ti ti-arrow-down"></i></button>
+      {% if t.can_have_subtasks %}<details class="neo-sub-add"><summary class="neo-icon-btn" aria-label="Adicionar subtarefa"><i class="ti ti-subtask"></i></summary>
+        <form hx-post="{% url 'epics:task_add' project.pk epic.pk %}" class="neo-inline-form"><input type="hidden" name="parent" value="{{ t.pk }}"><input class="form-control form-control-sm" name="title" placeholder="Nova subtarefa…" required><button class="btn btn-sm btn-primary">Add</button></form></details>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% if t.children %}<div class="collapse show neo-children" id="sub-{{ t.pk }}">{% for c in t.children %}{% include "epics/_task_node.html" with t=c %}{% endfor %}</div>{% endif %}
+</div>

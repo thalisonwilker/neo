@@ -118,12 +118,12 @@ class ProjectDetail(OwnedQuerysetMixin, DetailView):
         ctx = super().get_context_data(**kw)
         p = self.object
         today = timezone.localdate()
-        tasks = p.tasks.filter(parent__isnull=True)
+        tasks = p.tasks.filter(parent__isnull=True).exclude(status="canceled")
         agg = tasks.aggregate(
             total=Count("id"), done=Count("id", filter=Q(status="done")),
-            overdue=Count("id", filter=Q(due_date__lt=today) & ~Q(status="done")),
-            today=Count("id", filter=Q(due_date=today) & ~Q(status="done")))
-        open_tasks = tasks.exclude(status="done")
+            overdue=Count("id", filter=Q(due_date__lt=today) & ~Q(status__in=("done", "canceled"))),
+            today=Count("id", filter=Q(due_date=today) & ~Q(status__in=("done", "canceled"))))
+        open_tasks = tasks.exclude(status__in=("done", "canceled"))
         ctx.update(
             stats=agg, pct=round(agg["done"] * 100 / agg["total"]) if agg["total"] else (100 if p.status == "done" else 0),
             priority_tasks=list(open_tasks.select_related("project", "project__type").order_by("-priority", "due_date", "id")[:6]),

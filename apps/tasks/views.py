@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -14,8 +15,9 @@ from apps.core.mixins import OwnedFormMixin, OwnedQuerysetMixin
 from apps.core.models import log_activity
 from apps.projects.models import Project, ProjectType
 
+from . import services
 from .forms import ChecklistForm, TaskForm
-from .models import ChecklistItem, Task
+from .models import ChecklistItem, Task, TaskComment, TaskDependency
 
 
 def filter_tasks(request, qs):
@@ -35,7 +37,7 @@ def filter_tasks(request, qs):
     if prazo == "hoje":
         qs = qs.filter(due_date=today)
     elif prazo == "atrasadas":
-        qs = qs.filter(due_date__lt=today).exclude(status="done")
+        qs = qs.filter(due_date__lt=today).exclude(status__in=("done", "canceled"))
     elif prazo == "semana":
         qs = qs.filter(due_date__range=(today, today + timedelta(days=7)))
     elif prazo == "sem":
@@ -64,14 +66,14 @@ class TaskList(OwnedQuerysetMixin, ListView):
         qs = super().get_queryset().select_related("project", "project__type")
         qs = qs.filter(parent__isnull=True)
         if "status" not in self.request.GET and self.request.GET.get("concluidas") != "1":
-            qs = qs.exclude(status="done")
+            qs = qs.exclude(status__in=("done", "canceled"))
         return filter_tasks(self.request, qs)
 
     def get_context_data(self, **kw):
         ctx = super().get_context_data(**kw)
         ctx.update(filter_context(self.request))
         ctx["inbox_count"] = Task.objects.for_user(self.request.user).filter(
-            project__isnull=True, parent__isnull=True).exclude(status="done").count()
+            project__isnull=True, parent__isnull=True).exclude(status__in=("done", "canceled")).count()
         return ctx
 
 
@@ -136,6 +138,16 @@ class TaskDetail(OwnedQuerysetMixin, DetailView):
         ctx["ancestors"] = self.object.ancestors()
         ctx["checklist_form"] = ChecklistForm()
         ctx["notes"] = self.object.notes.all()
+        t = self.object
+        ctx["pending_deps"] = services.pending_dependencies(t)
+        ctx["depends"] = list(t.dependencies.filter(kind="depends").select_related("other"))
+        ctx["blocks"] = list(t.dependents.filter(kind="depends").select_related("task"))
+        ctx["related"] = list(t.dependencies.filter(kind="related").select_related("other")) + \
+            list(t.dependents.filter(kind="related").select_related("task"))
+        ctx["dep_candidates"] = (Task.objects.filter(owner=t.owner, project_id=t.project_id).exclude(pk=t.pk)
+                                 .exclude(status="canceled") if t.project_id else Task.objects.none())
+        ctx["relations"] = services.RELATIONS
+        ctx["comments"] = t.comments.all()
         return ctx
 
 
@@ -147,6 +159,19 @@ class TaskDelete(OwnedQuerysetMixin, DeleteView):
     def form_valid(self, form):
         messages.success(self.request, "Tarefa excluída.")
         return super().form_valid(form)
+
+
+def _dependency_guard(request, task, new_status):
+    """Impede concluir (sem confirmação) tarefa com dependências pendentes. Retorna True se bloqueou."""
+    if new_status != Task.Status.DONE or request.POST.get("force"):
+        return False
+    pending = services.pending_dependencies(task)
+    if pending:
+        names = ", ".join(f"“{p.title}”" for p in pending[:3])
+        messages.warning(request, f"“{task.title}” depende de tarefa(s) pendente(s): {names}. "
+                                  "Conclua-as antes ou confirme na página da tarefa (Concluir mesmo assim).")
+        return True
+    return False
 
 
 def _record_status(request, task, new_status):
@@ -163,7 +188,8 @@ def set_status(request, pk):
     status = request.POST.get("status")
     if status not in Task.Status.values:
         return HttpResponse(status=400)
-    _record_status(request, task, status)
+    if not _dependency_guard(request, task, status):
+        _record_status(request, task, status)
     if request.headers.get("HX-Request"):
         resp = HttpResponse(status=204)
         resp["HX-Refresh"] = "true"
@@ -174,7 +200,9 @@ def set_status(request, pk):
 @require_POST
 def toggle_done(request, pk):
     task = get_object_or_404(Task, pk=pk, owner=request.user)
-    _record_status(request, task, Task.Status.TODO if task.status == Task.Status.DONE else Task.Status.DONE)
+    new = Task.Status.TODO if task.status == Task.Status.DONE else Task.Status.DONE
+    if not _dependency_guard(request, task, new):
+        _record_status(request, task, new)
     if request.headers.get("HX-Request"):
         resp = HttpResponse(status=204)
         resp["HX-Refresh"] = "true"
@@ -213,3 +241,32 @@ def checklist_delete(request, pk):
     task = item.task
     item.delete()
     return _checklist_partial(request, task)
+
+
+@require_POST
+def dep_add(request, pk):
+    task = get_object_or_404(Task, pk=pk, owner=request.user)
+    other = Task.objects.filter(pk=request.POST.get("other", 0), owner=request.user).first()
+    try:
+        if other is None:
+            raise ValidationError("Tarefa inválida.")
+        services.link(task, other, request.POST.get("relation", ""))
+    except ValidationError as e:
+        messages.error(request, " ".join(e.messages))
+    return redirect(task.get_absolute_url())
+
+
+@require_POST
+def dep_remove(request, pk, did):
+    task = get_object_or_404(Task, pk=pk, owner=request.user)
+    TaskDependency.objects.filter(Q(task=task) | Q(other=task), pk=did).delete()
+    return redirect(task.get_absolute_url())
+
+
+@require_POST
+def comment_add(request, pk):
+    task = get_object_or_404(Task, pk=pk, owner=request.user)
+    body = request.POST.get("body", "").strip()
+    if body:
+        TaskComment.objects.create(owner=request.user, task=task, body=body)
+    return redirect(task.get_absolute_url())

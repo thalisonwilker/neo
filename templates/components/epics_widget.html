@@ -1,0 +1,16 @@
+{% load neo %}{# w = services.global_widget; opcional e dispensável (preferência no navegador) #}
+<div class="neo-card" data-widget="epics" id="epics-widget-global">
+  <div class="neo-card-head"><h3><i class="ti ti-stack-2"></i>Épicos e macroentregas</h3>
+    <button class="neo-icon-btn" data-widget-hide="epics" aria-label="Ocultar widget" title="Ocultar"><i class="ti ti-eye-off"></i></button></div>
+  <div class="neo-card-body">
+    <div class="neo-mini-grid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="neo-mini"><small>Em andamento</small><b>{{ w.in_progress|length }}</b></div>
+      <div class="neo-mini"><small>Atrasados</small><b class="{% if w.overdue %}text-danger{% endif %}">{{ w.overdue|length }}</b></div>
+      <div class="neo-mini"><small>Bloqueados</small><b class="{% if w.blocked %}text-warning{% endif %}">{{ w.blocked|length }}</b></div>
+    </div>
+    <div class="small text-secondary mt-3 mb-1">Próximas macroentregas e marcos</div>
+    {% for u in w.upcoming %}<a class="neo-feed-item px-0" href="{{ u.url }}"><i class="ti ti-{% if u.kind == 'milestone' %}flag-3 text-warning{% else %}stack-2{% endif %}"></i>
+      <span class="flex-fill"><span class="t d-block">{{ u.title }}</span></span><span class="small {% if u.late %}text-danger{% else %}text-secondary{% endif %}">{{ u.date|due_label }}</span></a>
+    {% empty %}<div class="neo-empty py-2">Nenhuma entrega com data.</div>{% endfor %}
+  </div>
+</div>

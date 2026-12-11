@@ -18,13 +18,20 @@ class Module:
     url_name: str = ""
     implemented: bool = True
     type_keys: tuple = ()  # vazio => universal; senão, trechos do nome (sem acento) do tipo de projeto
+    flag: str = ""  # atributo booleano do projeto que habilita o módulo (ex.: "epics_enabled")
+    label_attr: str = ""  # atributo do projeto com o rótulo (nomenclatura personalizada)
 
     def url(self, project):
         return reverse(self.url_name, args=[project.pk])
 
+    def label_for(self, project):
+        return getattr(project, self.label_attr) if self.label_attr else self.label
+
 
 UNIVERSAL = [
     Module("overview", "Visão geral", "layout-dashboard", "projects:detail"),
+    Module("roadmap", "Roadmap", "timeline", "epics:roadmap", flag="epics_enabled"),
+    Module("epics", "Épicos e iniciativas", "stack-2", "epics:list", flag="epics_enabled", label_attr="epic_plural"),
     Module("tasks", "Tarefas", "checkbox", "dashboard:project_tasks"),
     Module("kanban", "Kanban", "layout-kanban", "dashboard:project_kanban"),
     Module("calendar", "Calendário", "calendar", "dashboard:project_calendar"),
@@ -82,7 +89,30 @@ def modules_for(project, registry=None):
     for m in registry:
         if not m.implemented:
             continue
+        if m.flag and not getattr(project, m.flag, False):
+            continue
         if m.type_keys and not any(k in type_name for k in m.type_keys):
             continue
         out.append(m)
     return out
+
+
+# ---------- nomenclatura dos épicos por tipo de projeto ----------
+EPIC_NAMES = [
+    (("software",), ("Épico", "Épicos")),
+    (("trabalho",), ("Macroentrega", "Macroentregas")),
+    (("empreendedorismo",), ("Iniciativa", "Iniciativas")),
+    (("pessoal",), ("Objetivo", "Objetivos")),
+    (("estudos",), ("Etapa de aprendizado", "Etapas de aprendizado")),
+    (("viagens",), ("Etapa da viagem", "Etapas da viagem")),
+    (("conteudo",), ("Campanha", "Campanhas")),
+    (("pesquisa",), ("Frente de pesquisa", "Frentes de pesquisa")),
+]
+
+
+def default_epic_names(type_name):
+    n = normalize(type_name)
+    for keys, names in EPIC_NAMES:
+        if any(k in n for k in keys):
+            return names
+    return ("Épico", "Épicos")

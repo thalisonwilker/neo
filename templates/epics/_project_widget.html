@@ -1,0 +1,15 @@
+{% load neo %}
+<div class="neo-card" id="epics-widget">
+  <div class="neo-card-head"><h3><i class="ti ti-stack-2"></i>{{ project.epic_plural }} em andamento</h3><a class="neo-link" href="{% url 'epics:list' project.pk %}">Ver todos</a></div>
+  <div class="pb-2">
+    {% for e in epics %}
+    <a class="neo-project-row" href="{{ e.get_absolute_url }}" style="grid-template-columns:44px minmax(120px,1.2fr) minmax(130px,1fr) 110px 18px">
+      <span class="neo-icon-box neo-epic-icon" style="--c:{{ e.color|hex_rgb }};color:{{ e.color }};width:44px;height:44px"><i class="ti ti-{{ e.icon }}"></i></span>
+      <span style="min-width:0"><span class="name d-block"><small class="text-secondary me-1">{{ e.code }}</small>{{ e.name }}</span><small><span class="neo-pill" style="--c:{{ e.status.color|hex_rgb }};color:{{ e.status.color }}">{{ e.status.name }}</span></small></span>
+      <span>{% include "components/epic_progress.html" %}</span>
+      <span class="neo-project-meta"><span><i class="ti ti-stack-2"></i>{{ e.stats.total }} tarefa{{ e.stats.total|pluralize }}</span><span><i class="ti ti-calendar-event"></i>{{ e.stats.next_due|default:e.due_date|due_label }}</span>
+        {% if e.is_blocked or e.stats.blocked %}<span class="text-warning"><i class="ti ti-lock"></i>Bloqueios</span>{% endif %}</span>
+      <i class="ti ti-chevron-right"></i></a>
+    {% empty %}{% url 'epics:create' project.pk as new_url %}{% include "components/empty_state.html" with icon="stack-2" text="Nenhum item em andamento." url=new_url action="Criar" %}{% endfor %}
+  </div>
+</div>

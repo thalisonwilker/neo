@@ -15,7 +15,7 @@ PRODUCTIVITY_RANGES = {"7": 7, "14": 14, "30": 30}
 
 
 def _tasks(user, project=None):
-    qs = Task.objects.for_user(user).filter(parent__isnull=True)
+    qs = Task.objects.for_user(user).filter(parent__isnull=True).exclude(status="canceled")
     return qs.filter(project=project) if project else qs
 
 
@@ -50,7 +50,7 @@ def global_metrics(user):
 
     def overdue_at(day):  # atrasadas "naquele dia": prazo anterior e ainda não concluídas até então
         return tasks.filter(due_date__lt=day).filter(Q(completed_at__isnull=True) | Q(completed_at__date__gte=day)).count()
-    overdue_now = tasks.filter(due_date__lt=today).exclude(status="done").count()
+    overdue_now = tasks.filter(due_date__lt=today).exclude(status__in=("done", "canceled")).count()
     overdue_before = overdue_at(today - timedelta(days=7))
 
     week_start = today - timedelta(days=6)
@@ -75,7 +75,7 @@ def focus_tasks(user, limit=4):
     """Prioridades do dia: abertas vencidas/de hoje ou de alta prioridade próximas, mais as concluídas hoje."""
     today = timezone.localdate()
     base = _tasks(user).select_related("project", "project__type")
-    open_q = base.exclude(status="done").filter(
+    open_q = base.exclude(status__in=("done", "canceled")).filter(
         Q(due_date__lte=today) | Q(priority__gte=3, due_date__isnull=True) |
         Q(priority__gte=3, due_date__lte=today + timedelta(days=7)))
     opened = list(open_q.order_by("-priority", "due_date", "id")[:limit])
@@ -86,9 +86,9 @@ def focus_tasks(user, limit=4):
 def projects_in_progress(user, limit=5):
     today = timezone.localdate()
     qs = (Project.objects.for_user(user).filter(status="active").select_related("type")
-          .annotate(total_tasks=Count("tasks", filter=Q(tasks__parent__isnull=True)),
+          .annotate(total_tasks=Count("tasks", filter=Q(tasks__parent__isnull=True) & ~Q(tasks__status="canceled")),
                     done_tasks=Count("tasks", filter=Q(tasks__parent__isnull=True, tasks__status="done")),
-                    next_task_due=Min("tasks__due_date", filter=Q(tasks__parent__isnull=True) & ~Q(tasks__status="done")))
+                    next_task_due=Min("tasks__due_date", filter=Q(tasks__parent__isnull=True) & ~Q(tasks__status__in=("done", "canceled"))))
           .order_by("-priority", "due_date", "-created_at")[:limit])
     rows = list(qs)
     for p in rows:

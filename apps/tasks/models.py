@@ -20,6 +20,7 @@ class Task(OwnedModel):
         DOING = "doing", "Em andamento"
         BLOCKED = "blocked", "Bloqueada"
         DONE = "done", "Concluída"
+        CANCELED = "canceled", "Cancelada"
 
     class Recurrence(models.TextChoices):
         NONE = "none", "Não repete"
@@ -42,10 +43,21 @@ class Task(OwnedModel):
     completed_at = models.DateTimeField(null=True, blank=True, editable=False)
     recurrence = models.CharField("repetição", max_length=8, choices=Recurrence.choices, default=Recurrence.NONE)
     recurrence_interval = models.PositiveSmallIntegerField("a cada", default=1)
+    # --- épicos e tarefas complexas ---
+    epic = models.ForeignKey("epics.Epic", verbose_name="épico", null=True, blank=True,
+                             on_delete=models.SET_NULL, related_name="tasks")
+    milestone = models.ForeignKey("epics.Milestone", verbose_name="marco", null=True, blank=True,
+                                  on_delete=models.SET_NULL, related_name="tasks")
+    start_date = models.DateField("início", null=True, blank=True)
+    estimate = models.DecimalField("estimativa de esforço", max_digits=8, decimal_places=2, null=True, blank=True)
+    spent = models.DecimalField("tempo realizado", max_digits=8, decimal_places=2, default=0)
+    acceptance_criteria = models.TextField("critérios de aceitação", blank=True)
+    position = models.PositiveIntegerField("ordem", default=0)
 
     class Meta:
         ordering = ["due_date", "-priority", "id"]
         verbose_name = "tarefa"
+        indexes = [models.Index(fields=["epic", "position"]), models.Index(fields=["project", "status"])]
 
     def __str__(self):
         return self.title
@@ -71,6 +83,11 @@ class Task(OwnedModel):
         return self.depth < self.MAX_DEPTH
 
     def save(self, *args, **kwargs):
+        # integridade: o épico precisa ser do mesmo projeto; subtarefas seguem o épico da tarefa pai
+        if self.parent_id:
+            self.epic_id = self.parent.epic_id
+        elif self.epic_id and self.epic.project_id != self.project_id:
+            self.epic = None
         super().save(*args, **kwargs)
         update_fields = kwargs.get("update_fields")
         if update_fields is None or "project" in update_fields or "project_id" in update_fields:
@@ -80,7 +97,8 @@ class Task(OwnedModel):
         """Subtarefas sempre acompanham o projeto da tarefa pai."""
         level = [self.pk]
         while level:
-            Task.objects.filter(parent_id__in=level).exclude(project_id=self.project_id).update(project_id=self.project_id)
+            Task.objects.filter(parent_id__in=level).exclude(project_id=self.project_id, epic_id=self.epic_id).update(
+                project_id=self.project_id, epic_id=self.epic_id)
             level = list(Task.objects.filter(parent_id__in=level).values_list("pk", flat=True))
 
     def height(self):
@@ -140,7 +158,8 @@ class Task(OwnedModel):
             if self.recurrence != self.Recurrence.NONE and not was_done:
                 new = Task.objects.create(
                     owner=self.owner, title=self.title, description=self.description, project=self.project,
-                    parent=self.parent, priority=self.priority, due_date=self.next_due(),
+                    parent=self.parent, priority=self.priority, due_date=self.next_due(), epic=self.epic,
+                    estimate=self.estimate, position=self.position,
                     recurrence=self.recurrence, recurrence_interval=self.recurrence_interval)
                 for item in self.checklist.all():
                     new.checklist.create(text=item.text, position=item.position)
@@ -158,3 +177,30 @@ class ChecklistItem(models.Model):
 
     class Meta:
         ordering = ["position", "id"]
+
+
+class TaskDependency(models.Model):
+    """`task` depende de `other` (kind=depends) ou está relacionada a ela (kind=related).
+    "A bloqueia B" é armazenado como "B depende de A"."""
+
+    class Kind(models.TextChoices):
+        DEPENDS = "depends", "Depende de"
+        RELATED = "related", "Relacionado a"
+
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="dependencies")
+    other = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="dependents")
+    kind = models.CharField(max_length=8, choices=Kind.choices, default=Kind.DEPENDS)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["task", "other", "kind"], name="task_dep_unica"),
+            models.CheckConstraint(condition=~models.Q(task=models.F("other")), name="task_dep_sem_autorreferencia"),
+        ]
+
+
+class TaskComment(OwnedModel):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="comments")
+    body = models.TextField("comentário")
+
+    class Meta:
+        ordering = ["created_at", "id"]

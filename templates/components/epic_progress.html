@@ -1,0 +1,3 @@
+{# e = épico anotado (services.annotate) #}
+{% if e.stats.no_data %}<span class="text-secondary small" title="Sem {% if e.stats.method == 'effort' %}estimativas{% else %}tarefas{% endif %} suficientes para calcular">—</span>
+{% else %}<span class="neo-progress"><b>{{ e.stats.pct }}%</b><span class="track"><span class="fill d-block" style="width:{{ e.stats.pct }}%;background:{{ e.color }}"></span></span></span>{% endif %}

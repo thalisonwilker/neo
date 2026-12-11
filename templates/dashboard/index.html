@@ -14,6 +14,7 @@
     <div class="neo-col-6 neo-stack">
       {% include "dashboard/_focus.html" %}
       {% include "dashboard/_projects.html" %}
+      {% if epics_widget %}{% include "components/epics_widget.html" with w=epics_widget %}{% endif %}
     </div>
     <div class="neo-col-6 neo-stack">
       {% include "components/weekly_calendar.html" %}
@@ -24,6 +25,7 @@
       </div>
     </div>
   </div>
+  <a id="widgets-restore" href="#" hidden class="small text-secondary">Mostrar widgets ocultos</a>
 </div>
 {% endblock %}
 {% block scripts %}{% include "components/productivity_chart.js.html" %}{% endblock %}

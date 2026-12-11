@@ -1,3 +1,4 @@
+import json
 from datetime import date, timedelta
 
 from django.http import HttpResponse, JsonResponse
@@ -6,8 +7,10 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.models import Activity
+from apps.epics import services as epic_services
 from apps.notes.models import Note
 from apps.projects.models import Project
+from apps.tasks import services as tasks_services
 from apps.tasks.models import Task
 from apps.tasks.views import _record_status
 
@@ -27,6 +30,7 @@ def home(request):
         "productivity": svc.productivity(u, 7),
         "recent_notes": Note.objects.for_user(u).order_by("-updated_at")[:3],
         "activities": Activity.objects.for_user(u).select_related("project")[:4],
+        "epics_widget": epic_services.global_widget(u),
     }
     return render(request, "dashboard/index.html", ctx)
 
@@ -35,9 +39,16 @@ def home(request):
 def toggle_task(request, pk):
     """Conclui/reabre uma tarefa pelo dashboard e devolve foco + indicadores + projetos (HTMX)."""
     task = get_object_or_404(Task, pk=pk, owner=request.user)
-    _record_status(request, task, Task.Status.TODO if task.status == Task.Status.DONE else Task.Status.DONE)
+    new = Task.Status.TODO if task.status == Task.Status.DONE else Task.Status.DONE
+    pending = tasks_services.pending_dependencies(task) if new == Task.Status.DONE else []
+    if not pending:
+        _record_status(request, task, new)
     resp = render(request, "dashboard/_focus_response.html", _focus_ctx(request.user))
-    resp["HX-Trigger"] = "neo:tasks-changed"
+    if pending:
+        names = ", ".join(f"“{p.title}”" for p in pending[:3])
+        resp["HX-Trigger"] = json.dumps({"neo:toast": f"“{task.title}” depende de tarefa(s) pendente(s): {names}."}, ensure_ascii=True)
+    else:
+        resp["HX-Trigger"] = "neo:tasks-changed"
     return resp
 
 

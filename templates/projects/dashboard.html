@@ -32,6 +32,7 @@
         <div class="pb-2">{% for t in priority_tasks %}{% include "components/task_row.html" %}
           {% empty %}{% include "components/empty_state.html" with icon="confetti" text="Nenhuma tarefa aberta neste projeto." %}{% endfor %}</div>
       </div>
+      {% if object.epics_enabled %}<div hx-get="{% url 'epics:widget' object.pk %}" hx-trigger="load" hx-swap="outerHTML"><div class="neo-card neo-loading"><div class="neo-empty">Carregando…</div></div></div>{% endif %}
       <div class="neo-card">
         <div class="neo-card-head"><h3><i class="ti ti-flag"></i>Próximas entregas</h3><a class="neo-link" href="{% url 'dashboard:project_tasks' object.pk %}">Ver tarefas</a></div>
         <div class="pb-2">{% for t in upcoming %}

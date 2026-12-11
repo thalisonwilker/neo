@@ -1,0 +1,23 @@
+<div class="neo-grid">
+  <div class="neo-col-7 neo-stack">
+    <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-arrow-back-up"></i>Depende de</h3></div><div class="pb-2">
+      {% for d in depends %}<div class="neo-feed-item"><i class="ti ti-{% if d.other.status.is_done %}circle-check-filled text-success{% else %}clock text-warning{% endif %}"></i>
+        <span class="flex-fill"><a class="t" href="{{ d.other.get_absolute_url }}">{{ d.other.code }} {{ d.other.name }}</a><span class="s d-block">{{ d.other.status.name }}</span></span>
+        <form method="post" action="{% url 'epics:dep_remove' project.pk epic.pk d.pk %}">{% csrf_token %}<button class="neo-icon-btn" aria-label="Remover"><i class="ti ti-x"></i></button></form></div>
+      {% empty %}<div class="neo-empty py-3">Não depende de nenhum item.</div>{% endfor %}</div></div>
+    <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-lock"></i>Bloqueia</h3></div><div class="pb-2">
+      {% for d in blocks %}<div class="neo-feed-item"><i class="ti ti-stack-2"></i><span class="flex-fill"><a class="t" href="{{ d.epic.get_absolute_url }}">{{ d.epic.code }} {{ d.epic.name }}</a><span class="s d-block">{{ d.epic.status.name }}</span></span>
+        <form method="post" action="{% url 'epics:dep_remove' project.pk epic.pk d.pk %}">{% csrf_token %}<button class="neo-icon-btn" aria-label="Remover"><i class="ti ti-x"></i></button></form></div>
+      {% empty %}<div class="neo-empty py-3">Não bloqueia nenhum item.</div>{% endfor %}</div></div>
+    <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-link"></i>Relacionados</h3></div><div class="pb-2">
+      {% for d in related %}<div class="neo-feed-item"><i class="ti ti-link"></i><span class="flex-fill">{% with o=d.other|default:d.epic %}<a class="t" href="{{ o.get_absolute_url }}">{{ o.code }} {{ o.name }}</a>{% endwith %}</span>
+        <form method="post" action="{% url 'epics:dep_remove' project.pk epic.pk d.pk %}">{% csrf_token %}<button class="neo-icon-btn" aria-label="Remover"><i class="ti ti-x"></i></button></form></div>
+      {% empty %}<div class="neo-empty py-3">Nenhum relacionamento.</div>{% endfor %}</div></div>
+  </div>
+  <div class="neo-col-5"><div class="neo-card"><div class="neo-card-head"><h3>Adicionar vínculo</h3></div><div class="neo-card-body">
+    <form method="post" action="{% url 'epics:dep_add' project.pk epic.pk %}" class="d-grid gap-2">{% csrf_token %}
+      <select class="form-select" name="relation" aria-label="Relação">{% for k, label in relations.items %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+      <select class="form-select" name="other" required aria-label="Item"><option value="">Escolha…</option>{% for c in candidates %}<option value="{{ c.pk }}">{{ c.code }} {{ c.name }}</option>{% endfor %}</select>
+      <button class="btn btn-primary">Vincular</button>
+      <div class="form-hint">Ciclos e vínculos entre projetos diferentes são recusados.</div></form></div></div></div>
+</div>
