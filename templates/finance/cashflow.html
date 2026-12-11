@@ -1,0 +1,29 @@
+{% extends "finance/base.html" %}{% load finance_tags %}
+{% block fin_doc_title %}Fluxo de caixa{% endblock %}{% block fin_title %}Fluxo de caixa{% endblock %}
+{% block fin %}
+<form class="neo-filters" method="get"><select class="neo-select" name="granularidade" aria-label="Granularidade">{% for k, l in grans %}<option value="{{ k }}" {% if gran == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <input class="neo-select" type="date" name="de" value="{{ start|date:'Y-m-d' }}" aria-label="De"><input class="neo-select" type="date" name="ate" value="{{ end|date:'Y-m-d' }}" aria-label="Até"><button class="btn btn-sm">Aplicar</button></form>
+<div class="fin-kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+  <div class="fin-kpi tone-blue"><small>Saldo inicial</small><b>{{ cf.opening|money:cur }}</b></div>
+  <div class="fin-kpi tone-green"><small>Entradas realizadas</small><b>{{ cf.in_real|money:cur }}</b></div>
+  <div class="fin-kpi tone-red"><small>Saídas realizadas</small><b>{{ cf.out_real|money:cur }}</b></div>
+  <div class="fin-kpi tone-blue"><small>Saldo final</small><b class="{{ cf.closing|tone }}">{{ cf.closing|money:cur }}</b></div>
+  <div class="fin-kpi tone-yellow"><small>Entradas previstas</small><b>{{ cf.in_plan|money:cur }}</b></div>
+  <div class="fin-kpi tone-yellow"><small>Saídas previstas</small><b>{{ cf.out_plan|money:cur }}</b></div>
+  <div class="fin-kpi tone-blue"><small>Saldo projetado</small><b class="{{ cf.projected|tone }}">{{ cf.projected|money:cur }}</b></div></div>
+<div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-chart-line"></i>Saldo realizado × projetado</h3></div><div class="neo-chart-box"><canvas id="ch-cashflow" role="img" aria-label="Fluxo de caixa"></canvas></div></div>
+<div class="neo-card"><div class="table-responsive"><table class="table card-table fin-table"><thead><tr><th>Período</th><th class="text-end">Saldo inicial</th><th class="text-end">Entradas</th><th class="text-end">Saídas</th><th class="text-end">Saldo final</th><th class="text-end fin-plan">Entradas prev.</th><th class="text-end fin-plan">Saídas prev.</th><th class="text-end fin-plan">Projetado</th></tr></thead>
+  <tbody>{% for r in cf.rows %}<tr><td>{{ r.label }}</td><td class="text-end">{{ r.opening|money:cur }}</td><td class="text-end text-success">{{ r.in_real|money:cur }}</td><td class="text-end text-danger">{{ r.out_real|money:cur }}</td><td class="text-end"><b>{{ r.closing|money:cur }}</b></td>
+    <td class="text-end fin-plan">{{ r.in_plan|money:cur }}</td><td class="text-end fin-plan">{{ r.out_plan|money:cur }}</td><td class="text-end fin-plan">{{ r.projected|money:cur }}</td></tr>{% endfor %}</tbody></table></div>
+  <div class="neo-card-body small text-secondary">Regime de caixa: só entram valores efetivamente liquidados. Valores previstos (em amarelo) são movimentações em aberto pelo vencimento. Transferências entre contas não aparecem.</div></div>
+{{ chart|json_script:"fin-cashflow" }}
+{% endblock %}
+{% block fin_scripts %}<script>
+(function () { var el = document.getElementById('fin-cashflow'); if (!el || !window.Chart) return; var d = JSON.parse(JSON.parse(el.textContent));
+  function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); } var muted = css('--neo-muted'), grid = css('--neo-border');
+  new Chart(document.getElementById('ch-cashflow'), { type: 'line', data: { labels: d.labels, datasets: [
+    { label: 'Saldo realizado', data: d.closing, borderColor: '#3B82F6', backgroundColor: 'rgba(59,130,246,.15)', fill: true, tension: .25 },
+    { label: 'Saldo projetado', data: d.projected, borderColor: '#F59E0B', borderDash: [6, 4], fill: false, tension: .25 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: muted, usePointStyle: true } } },
+      scales: { y: { ticks: { color: muted }, grid: { color: grid } }, x: { ticks: { color: muted }, grid: { display: false } } } } }); })();
+</script>{% endblock %}

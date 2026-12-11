@@ -15,6 +15,7 @@
       {% include "dashboard/_focus.html" %}
       {% include "dashboard/_projects.html" %}
       {% if epics_widget %}{% include "components/epics_widget.html" with w=epics_widget %}{% endif %}
+      {% if fin_widget %}{% include "components/finance_widget.html" with w=fin_widget %}{% endif %}
     </div>
     <div class="neo-col-6 neo-stack">
       {% include "components/weekly_calendar.html" %}

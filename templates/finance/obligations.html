@@ -1,0 +1,17 @@
+{% extends "finance/base.html" %}{% load finance_tags %}
+{% block fin_doc_title %}{{ title }}{% endblock %}{% block fin_title %}{{ title }}{% endblock %}
+{% block fin %}
+<form class="neo-filters" method="get"><select class="neo-select" name="filtro" aria-label="Filtro" onchange="this.form.submit()">{% for k, l in filters %}<option value="{{ k }}" {% if flt == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <span class="text-secondary small">Restante nesta lista: <b>{{ total_remaining|money:cur }}</b></span></form>
+<div class="neo-card"><div class="table-responsive"><table class="table table-vcenter card-table fin-table">
+  <thead><tr><th>Descrição</th><th>Categoria</th><th>{% if inflow %}Pagador{% else %}Favorecido{% endif %}</th><th>Vencimento</th><th class="text-end">Total</th><th class="text-end">Liquidado</th><th class="text-end">Restante</th><th>Situação</th><th>{% if inflow %}Receber{% else %}Pagar{% endif %}</th></tr></thead>
+  <tbody>{% for t in items %}{% with st=t.display_status %}<tr>
+    <td><a href="{{ t.get_absolute_url }}"><b>{{ t.title }}</b></a></td><td>{{ t.category.name|default:"—" }}</td><td>{{ t.counterparty|default:"—" }}</td>
+    <td class="{% if t.is_overdue %}text-danger{% endif %}">{{ t.due_date|date:"d/m/Y"|default:"—" }}</td>
+    <td class="text-end">{{ t.planned_amount|money:t.currency }}</td><td class="text-end">{{ t.settled_amount|money:t.currency }}</td><td class="text-end"><b>{{ t.remaining|money:t.currency }}</b></td>
+    <td><span class="neo-pill tone-{{ st.1 }}">{{ st.0 }}</span></td>
+    <td>{% if t.remaining > 0 %}<form class="d-flex gap-1" method="post" action="{% url 'finance:tx_settle' project.pk t.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="date" value="{{ today|date:'Y-m-d' }}">
+      <input class="form-control form-control-sm" style="width:96px" name="amount" value="{{ t.remaining|floatformat:'2u' }}" aria-label="Valor" inputmode="decimal">
+      <button class="btn btn-sm" title="Registrar {% if inflow %}recebimento{% else %}pagamento{% endif %}"><i class="ti ti-check"></i></button></form>{% endif %}</td></tr>{% endwith %}
+  {% empty %}<tr><td colspan="9"><div class="neo-empty">Nada nesta visão.</div></td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

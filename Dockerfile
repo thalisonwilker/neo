@@ -9,7 +9,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
-RUN useradd -m neo && chmod +x docker/entrypoint.sh && chown -R neo /app
+RUN useradd -m neo && mkdir -p /app/media && chmod +x docker/entrypoint.sh && chown -R neo /app
 USER neo
 
 EXPOSE 8000

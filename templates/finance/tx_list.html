@@ -1,0 +1,22 @@
+{% extends "finance/base.html" %}{% load finance_tags %}
+{% block fin_doc_title %}Movimentações{% endblock %}
+{% block fin_title %}{% if group == "incomes" %}Receitas{% elif group == "expenses" %}Despesas{% else %}Movimentações{% endif %}{% endblock %}
+{% block fin %}
+{% include "finance/_filters.html" %}
+<div class="neo-card">
+  <div class="table-responsive"><table class="table table-vcenter card-table fin-table">
+    <thead><tr><th>Título</th><th>Tipo</th><th>Categoria</th><th>Vencimento</th><th class="text-end">Previsto</th><th class="text-end">Realizado</th><th>Situação</th><th></th></tr></thead>
+    <tbody>{% for t in items %}{% with st=t.display_status %}<tr class="{% if t.is_canceled %}fin-canceled{% endif %}">
+      <td><a href="{{ t.get_absolute_url }}"><b>{{ t.title }}</b></a>{% if t.epic %}<small class="d-block text-secondary"><i class="ti ti-stack-2"></i> {{ t.epic.code }}</small>{% endif %}</td>
+      <td><span class="fin-kind k-{{ t.kind }}">{{ t.get_kind_display }}</span></td>
+      <td>{{ t.category.name|default:"—" }}</td>
+      <td>{{ t.due_date|date:"d/m/Y"|default:"—" }}</td>
+      <td class="text-end">{{ t.planned_amount|money:t.currency }}</td>
+      <td class="text-end">{{ t.settled_amount|money:t.currency }}</td>
+      <td><span class="neo-pill tone-{{ st.1 }}">{{ st.0 }}</span></td>
+      <td class="text-end"><a class="neo-icon-btn" href="{% url 'finance:tx_edit' project.pk t.pk %}" aria-label="Editar"><i class="ti ti-edit"></i></a></td></tr>{% endwith %}
+    {% empty %}<tr><td colspan="8"><div class="neo-empty">Nenhuma movimentação no período. Registre a primeira usando os botões acima.</div></td></tr>{% endfor %}</tbody>
+    {% if items %}<tfoot><tr><td colspan="4" class="text-end text-secondary">Total previsto (exceto cancelados)</td><td class="text-end"><b>{{ total|money:cur }}</b></td><td colspan="3"></td></tr></tfoot>{% endif %}
+  </table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "finance/base.html" %}
+{% block fin_doc_title %}Categorias{% endblock %}{% block fin_title %}Categorias{% endblock %}
+{% block fin_actions %}<a class="btn btn-primary" href="{% url 'finance:category_create' project.pk %}"><i class="ti ti-plus me-1"></i>Nova categoria</a>{% endblock %}
+{% block fin %}<div class="neo-card">
+  {% for c in items %}<div class="fin-row {% if not c.active %}fin-canceled{% endif %}"><span><span class="neo-icon-box" style="width:34px;height:34px;color:{{ c.color }};background:{{ c.color }}22"><i class="ti ti-{{ c.icon }}"></i></span>
+    <span class="ms-2">{% if c.parent %}<small class="text-secondary">{{ c.parent.name }} ›</small> {% endif %}<b>{{ c.name }}</b> <small class="text-secondary">· {{ c.get_kind_display }}{% if not c.active %} · arquivada{% endif %}</small></span></span>
+    <span class="d-flex gap-1"><a class="neo-icon-btn" href="{% url 'finance:category_edit' project.pk c.pk %}" aria-label="Editar"><i class="ti ti-edit"></i></a>
+    <form method="post" action="{% url 'finance:category_toggle' project.pk c.pk %}">{% csrf_token %}<button class="neo-icon-btn" title="{% if c.active %}Arquivar{% else %}Reativar{% endif %}" aria-label="Arquivar ou reativar"><i class="ti ti-{% if c.active %}archive{% else %}arrow-back-up{% endif %}"></i></button></form></span></div>
+  {% empty %}<div class="neo-empty">Nenhuma categoria.</div>{% endfor %}</div>{% endblock %}

@@ -1,0 +1,8 @@
+<form class="neo-filters" method="get">
+  <select class="neo-select" name="periodo" aria-label="Período">{% for k, l in periods %}<option value="{{ k }}" {% if sel_period == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  {% if not group or group == "all" %}<select class="neo-select" name="tipo" aria-label="Tipo"><option value="">Todos os tipos</option>{% for k, l in kinds %}<option value="{{ k }}" {% if request.GET.tipo == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>{% endif %}
+  <select class="neo-select" name="status" aria-label="Status"><option value="">Todos os status</option>{% for k, l in statuses %}<option value="{{ k }}" {% if request.GET.status == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  {% if categories is not None %}<select class="neo-select" name="categoria" aria-label="Categoria"><option value="">Categoria</option>{% for c in categories %}<option value="{{ c.pk }}" {% if request.GET.categoria == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>{% endif %}
+  <select class="neo-select" name="epico" aria-label="Épico"><option value="">{{ project.epic_singular }}</option>{% for e in epics %}<option value="{{ e.pk }}" {% if request.GET.epico == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.code }} {{ e.name|truncatechars:24 }}</option>{% endfor %}</select>
+  <button class="btn btn-sm">Filtrar</button>
+</form>

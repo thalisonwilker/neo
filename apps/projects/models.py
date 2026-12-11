@@ -66,6 +66,12 @@ class Project(OwnedModel):
     due_date = models.DateField("prazo", null=True, blank=True)
     ongoing = models.BooleanField("evolução contínua (sem prazo)", default=False)
     tags = models.ManyToManyField(Tag, blank=True, related_name="projects")
+    # --- financeiro (opcional) ---
+    finance_enabled = models.BooleanField("usar gestão financeira", default=False)
+    finance_currency = models.CharField("moeda padrão", max_length=3, default="BRL",
+                                        choices=[("BRL", "Real (R$)"), ("USD", "Dólar (US$)"), ("EUR", "Euro (€)")])
+    finance_opening_balance = models.DecimalField("saldo inicial do projeto", max_digits=14, decimal_places=2, default=0,
+                                                  help_text="Dinheiro já atribuído ao projeto antes dos registros.")
     # --- épicos / macros ---
     epics_enabled = models.BooleanField("usar épicos/macros", default=True)
     epic_label = models.CharField("nome (singular)", max_length=40, blank=True,

@@ -1,0 +1,41 @@
+{% extends "finance/base.html" %}{% load finance_tags %}
+{% block fin_doc_title %}Visão financeira{% endblock %}{% block fin_title %}Visão financeira{% endblock %}
+{% block fin %}
+{% include "finance/_filters.html" with group="" %}
+<div class="fin-kpis">
+  <div class="fin-kpi tone-green"><small><i class="ti ti-arrow-down-circle"></i> Receitas recebidas</small><b>{{ ind.received|money:cur }}</b></div>
+  <div class="fin-kpi tone-red"><small><i class="ti ti-arrow-up-circle"></i> Despesas pagas</small><b>{{ ind.paid|money:cur }}</b></div>
+  <div class="fin-kpi tone-blue"><small><i class="ti ti-wallet"></i> Saldo realizado</small><b class="{{ ind.balance|tone }}">{{ ind.balance|money:cur }}</b><em>projetado {{ ind.projected_balance|money:cur }}</em></div>
+  <div class="fin-kpi tone-yellow"><small><i class="ti ti-clock"></i> A receber</small><b>{{ ind.receivable|money:cur }}</b></div>
+  <div class="fin-kpi tone-yellow"><small><i class="ti ti-clock-pause"></i> A pagar</small><b>{{ ind.payable|money:cur }}</b></div>
+  <div class="fin-kpi tone-red"><small><i class="ti ti-alert-triangle"></i> Atrasados</small><b>{{ ind.overdue_total|money:cur }}</b><em>{{ ind.overdue_receivable|money:cur }} a receber · {{ ind.overdue_payable|money:cur }} a pagar</em></div>
+  <div class="fin-kpi tone-blue"><small><i class="ti ti-chart-pie"></i> Orçamento disponível</small><b>{% if ind.budget_available is None %}—{% else %}{{ ind.budget_available|money:cur }}{% endif %}</b><em>{% if ind.budget_available is None %}sem orçamento do projeto{% else %}projetado {{ ind.budget_available_projected|money:cur }}{% endif %}</em></div>
+  <div class="fin-kpi tone-blue"><small><i class="ti ti-scale"></i> Resultado do período</small><b class="{{ ind.result|tone }}">{{ ind.result|money:cur }}</b><em>aportes {{ ind.contributions|money:cur }} · retiradas {{ ind.withdrawals|money:cur }}</em></div>
+</div>
+{% if alerts %}<div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-bell-ringing"></i>Alertas de orçamento</h3></div><div class="neo-card-body">
+  {% for a in alerts %}<div class="fin-alert {% if a.exceeded %}bad{% else %}warn{% endif %}"><i class="ti ti-{% if a.exceeded %}alert-octagon{% else %}alert-triangle{% endif %}"></i> <b>{{ a.budget.name }}</b>: {% if a.exceeded %}orçamento excedido{% else %}atingiu {{ a.level }}%{% endif %} — {{ a.pct }}% utilizado ({{ a.realized|money:cur }} de {{ a.amount|money:cur }})</div>{% endfor %}</div></div>{% endif %}
+<div class="neo-grid">
+  <div class="neo-col-6"><div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-chart-bar"></i>Receitas × despesas (6 meses)</h3></div><div class="neo-chart-box"><canvas id="ch-monthly" role="img" aria-label="Receitas e despesas por mês"></canvas></div></div></div>
+  <div class="neo-col-6"><div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-chart-line"></i>Evolução do saldo</h3></div><div class="neo-chart-box"><canvas id="ch-balance" role="img" aria-label="Evolução do saldo"></canvas></div></div></div>
+  <div class="neo-col-6"><div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-timeline"></i>Fluxo de caixa: previsto × realizado</h3></div><div class="neo-chart-box"><canvas id="ch-flow" role="img" aria-label="Fluxo de caixa previsto e realizado"></canvas></div></div></div>
+  <div class="neo-col-6"><div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-chart-pie"></i>Orçamento: previsto × realizado</h3></div><div class="neo-chart-box"><canvas id="ch-budget" role="img" aria-label="Orçamento previsto e realizado"></canvas></div>{% if not budgets %}<div class="neo-empty">Nenhum orçamento ativo. <a href="{% url 'finance:budget_create' project.pk %}">Criar orçamento</a></div>{% endif %}</div></div>
+  <div class="neo-col-6"><div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-chart-donut"></i>Despesas por categoria</h3></div><div class="neo-chart-box"><canvas id="ch-expcat" role="img" aria-label="Despesas por categoria"></canvas></div></div></div>
+  <div class="neo-col-6"><div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-chart-donut-3"></i>Receitas por categoria</h3></div><div class="neo-chart-box"><canvas id="ch-inccat" role="img" aria-label="Receitas por categoria"></canvas></div></div></div>
+</div>
+<div class="neo-grid">
+  <div class="neo-col-6"><div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-history"></i>Movimentações recentes</h3><a class="neo-link" href="{% url 'finance:tx_list' project.pk %}">Ver todas</a></div>
+    {% include "finance/_tx_rows.html" with items=recent compact=True %}</div></div>
+  <div class="neo-col-6"><div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-calendar-due"></i>Próximos vencimentos</h3></div>
+    {% include "finance/_tx_rows.html" with items=upcoming compact=True due=True %}</div></div>
+  <div class="neo-col-6"><div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-alert-triangle text-danger"></i>Contas atrasadas</h3></div>
+    {% include "finance/_tx_rows.html" with items=overdue compact=True due=True %}</div></div>
+  <div class="neo-col-6"><div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-repeat"></i>Despesas recorrentes</h3><a class="neo-link" href="{% url 'finance:recurrences' project.pk %}">Gerenciar</a></div>
+    {% for r in recurring %}<div class="fin-row"><span><i class="ti ti-repeat me-1"></i>{{ r.title }}{% if r.is_subscription %} <span class="neo-pill" style="--c:167,139,250;color:#A78BFA">assinatura</span>{% endif %}<small class="d-block text-secondary">{{ r.get_frequency_display }}</small></span><b>{{ r.amount|money:r.currency }}</b></div>
+    {% empty %}<div class="neo-empty">Nenhuma recorrência ativa.</div>{% endfor %}</div></div>
+  <div class="neo-col-12"><div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-stack-2"></i>Custo por {{ project.epic_singular|lower }}</h3></div>
+    {% for c in epic_costs %}<a class="fin-row" href="{{ c.epic.get_absolute_url }}?aba=financeiro"><span><small class="text-secondary me-1">{{ c.epic.code }}</small>{{ c.epic.name }}</span><span><b class="text-danger">{{ c.cost|money:cur }}</b> <small class="text-secondary">+ {{ c.committed|money:cur }} comprometido</small></span></a>
+    {% empty %}<div class="neo-empty">Nenhum custo vinculado a {{ project.epic_plural|lower }} ainda.</div>{% endfor %}</div></div>
+</div>
+{{ charts|json_script:"fin-charts" }}
+{% endblock %}
+{% block fin_scripts %}{% include "finance/_charts.js.html" %}{% endblock %}

@@ -21,6 +21,8 @@ services:
     env_file: .env
     environment:
       POSTGRES_HOST: db
+    volumes:
+      - media:/app/media
     ports:
       - "${WEB_PORT:-8000}:8000"
     depends_on:
@@ -29,3 +31,4 @@ services:
 
 volumes:
   pgdata:
+  media:

@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load finance_tags %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>{% endblock %}
+{% block title %}{% block fin_doc_title %}Financeiro{% endblock %}{% endblock %}
+{% block content %}
+<div class="neo-stack">
+  {% include "components/breadcrumbs.html" with crumbs=breadcrumbs %}
+  <div class="neo-page-head" style="padding:0">
+    <h1>{% block fin_title %}Financeiro{% endblock %}</h1>
+    <div class="d-flex gap-2 flex-wrap">{% block fin_actions %}
+      <button class="btn fin-btn-income" hx-get="{% url 'finance:tx_create' project.pk %}?tipo=income" hx-target="#fin-modal-body"><i class="ti ti-arrow-down-circle me-1"></i>Receita</button>
+      <button class="btn fin-btn-expense" hx-get="{% url 'finance:tx_create' project.pk %}?tipo=expense" hx-target="#fin-modal-body"><i class="ti ti-arrow-up-circle me-1"></i>Despesa</button>
+      <div class="dropdown"><button class="btn btn-icon" data-bs-toggle="dropdown" aria-label="Mais ações"><i class="ti ti-dots"></i></button>
+        <div class="dropdown-menu dropdown-menu-end">
+          <button class="dropdown-item" hx-get="{% url 'finance:tx_create' project.pk %}?tipo=contribution" hx-target="#fin-modal-body"><i class="ti ti-pig-money me-2 text-purple"></i>Aporte</button>
+          <button class="dropdown-item" hx-get="{% url 'finance:tx_create' project.pk %}?tipo=withdrawal" hx-target="#fin-modal-body"><i class="ti ti-cash-off me-2"></i>Retirada</button>
+          <button class="dropdown-item" hx-get="{% url 'finance:tx_create' project.pk %}?tipo=transfer" hx-target="#fin-modal-body"><i class="ti ti-arrows-exchange me-2"></i>Transferência</button>
+          <a class="dropdown-item" href="{% url 'finance:installment_create' project.pk %}"><i class="ti ti-calendar-repeat me-2"></i>Despesa parcelada</a>
+          <a class="dropdown-item" href="{% url 'finance:recurrence_create' project.pk %}"><i class="ti ti-repeat me-2"></i>Recorrente</a>
+          <a class="dropdown-item" href="{% url 'finance:import' project.pk %}"><i class="ti ti-file-import me-2"></i>Importar CSV</a>
+        </div></div>
+    {% endblock %}</div>
+  </div>
+  <ul class="neo-tabs" role="tablist" aria-label="Financeiro">{% for key, label, url in tabs %}<li><a class="{% if tab == key %}active{% endif %}" href="{{ url }}">{{ label }}</a></li>{% endfor %}</ul>
+  {% block fin %}{% endblock %}
+</div>
+<dialog id="fin-modal" class="fin-modal" aria-label="Movimentação financeira"><div id="fin-modal-body"></div></dialog>
+{% endblock %}
+{% block scripts %}
+<script>
+document.body.addEventListener('htmx:afterSwap', function (e) {
+  if (e.target.id === 'fin-modal-body') { var d = document.getElementById('fin-modal'); if (!d.open) d.showModal(); }
+});
+</script>
+{% block fin_scripts %}{% endblock %}
+{% endblock %}

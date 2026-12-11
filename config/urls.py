@@ -6,6 +6,8 @@ urlpatterns = [
     path("contas/", include("apps.accounts.urls")),
     path("projetos/", include("apps.projects.urls")),
     path("projetos/<int:project_pk>/epicos/", include("apps.epics.urls")),
+    path("projetos/<int:project_pk>/financeiro/", include("apps.finance.urls")),
+    path("financeiro/", include("apps.finance.urls_home")),
     path("tarefas/", include("apps.tasks.urls")),
     path("calendario/", include("apps.calendar_app.urls")),
     path("notas/", include("apps.notes.urls")),

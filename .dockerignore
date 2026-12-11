@@ -8,3 +8,5 @@ __pycache__
 specs
 .specify
 .claude
+.venv
+media

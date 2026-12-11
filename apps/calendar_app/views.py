@@ -72,6 +72,7 @@ def feed(request):
         out.append({"id": f"m{m.pk}", "title": f"◆ {m.name}", "start": m.due_date.isoformat(), "allDay": True,
                     "url": reverse("epics:milestones", args=[m.project_id]),
                     "color": "#10B981" if m.status == "done" else "#F59E0B"})
+    out.extend(_finance_events(u, sd, ed, pid))
     return JsonResponse(out, safe=False)
 
 
@@ -108,3 +109,20 @@ class EventDelete(OwnedQuerysetMixin, DeleteView):
     def form_valid(self, form):
         messages.success(self.request, "Evento excluído.")
         return super().form_valid(form)
+
+
+def _finance_events(user, start, end, project_id):
+    """Vencimentos financeiros em aberto: contas a pagar (vermelho) e a receber (verde)."""
+    from apps.finance import services as fin
+    from apps.finance.templatetags.finance_tags import brl
+    qs = fin.open_transactions(user).filter(due_date__range=(start, end), project__finance_enabled=True, kind__in=("income", "expense")) \
+        .select_related("project")
+    if project_id:
+        qs = qs.filter(project_id=project_id)
+    out = []
+    for t in qs:
+        inflow = t.kind == "income"
+        out.append({"id": f"f{t.pk}", "title": f"{'↓' if inflow else '↑'} {brl(t.remaining, t.currency)} · {t.title}", "start": t.due_date.isoformat(),
+                    "allDay": True, "url": t.get_absolute_url(), "color": "#10B981" if inflow else "#EF4444",
+                    "classNames": ["fin-event"]})
+    return out

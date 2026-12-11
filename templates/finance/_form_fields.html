@@ -1,0 +1,8 @@
+{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+<div class="row g-3">{% for field in form %}
+  <div class="{% if field.name in 'description notes title tags_text' or field.field.widget.input_type == 'textarea' %}col-12{% else %}col-md-6{% endif %}">
+    {% if field.field.widget.input_type == 'checkbox' %}<label class="form-check">{{ field }}<span class="form-check-label">{{ field.label }}</span></label>
+    {% else %}<label class="form-label {% if field.field.required %}required{% endif %}" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}
+    {% for e in field.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+    {% if field.help_text %}<div class="form-hint">{{ field.help_text }}</div>{% endif %}
+  </div>{% endfor %}</div>

@@ -1,0 +1,9 @@
+{% load finance_tags %}
+{% for t in items %}{% with st=t.display_status %}
+<a class="fin-row" href="{{ t.get_absolute_url }}">
+  <span class="fin-ico k-{{ t.kind }}"><i class="ti ti-{% if t.kind == 'income' %}arrow-down-circle{% elif t.kind == 'expense' %}arrow-up-circle{% elif t.kind == 'contribution' %}pig-money{% elif t.kind == 'withdrawal' %}cash-off{% elif t.kind == 'transfer' %}arrows-exchange{% else %}arrow-back-up{% endif %}"></i></span>
+  <span class="fin-main"><span class="d-block">{{ t.title }}</span><small class="text-secondary">{{ t.get_kind_display }}{% if t.category %} · {{ t.category.name }}{% endif %} · {% if due %}vence {{ t.due_date|date:"d/m/Y" }}{% else %}{{ t.due_date|default:t.competence_date|date:"d/m/Y" }}{% endif %}</small></span>
+  <span class="fin-amount k-{{ t.kind }}"><b>{% if t.kind == 'income' or t.kind == 'contribution' %}+{% elif t.kind == 'expense' or t.kind == 'withdrawal' %}−{% endif %}{% if due %}{{ t.remaining|money:t.currency }}{% else %}{{ t.planned_amount|money:t.currency }}{% endif %}</b>
+    <span class="neo-pill tone-{{ st.1 }}">{{ st.0 }}</span></span>
+</a>{% endwith %}
+{% empty %}<div class="neo-empty">Nada por aqui.</div>{% endfor %}

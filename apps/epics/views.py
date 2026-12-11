@@ -182,11 +182,15 @@ TABS = [("visao", "Visão geral"), ("tarefas", "Tarefas"), ("dependencias", "Dep
         ("documentacao", "Documentação"), ("anotacoes", "Anotações"), ("atividades", "Atividades")]
 
 
+def _tabs(project):
+    return TABS + ([("financeiro", "Financeiro")] if project.finance_enabled else [])
+
+
 def _detail_ctx(request, project, epic, **extra):
     epic = svc.annotate([epic])[0]
     ctx = {"project": project, "epic": epic, "stats": epic.stats,
            "breadcrumbs": _crumbs(project, (project.epic_plural, reverse("epics:list", args=[project.pk])), (epic.code, None)),
-           "targets": Epic.objects.filter(project=project, owner=request.user, archived=False).exclude(pk=epic.pk), "tabs": TABS, "unit": project.get_effort_unit_display(),
+           "targets": Epic.objects.filter(project=project, owner=request.user, archived=False).exclude(pk=epic.pk), "tabs": _tabs(project), "unit": project.get_effort_unit_display(),
            "tree": svc.build_tree(epic), "criteria": list(epic.criteria.all())}
     ctx.update(extra)
     return ctx
@@ -196,7 +200,7 @@ def epic_detail(request, project_pk, pk):
     project = _project(request, project_pk)
     epic = _epic(request, project, pk)
     tab = request.GET.get("aba", "visao")
-    tab = tab if tab in dict(TABS) else "visao"
+    tab = tab if tab in dict(_tabs(project)) else "visao"
     ctx = _detail_ctx(request, project, epic, tab=tab)
     ctx["statuses"] = svc.ensure_statuses(project)
     if tab == "dependencias":
@@ -212,6 +216,10 @@ def epic_detail(request, project_pk, pk):
         ctx["milestones"] = epic.milestones.all()
     elif tab == "anotacoes":
         ctx["notes"] = epic.notes.order_by("-updated_at")
+    elif tab == "financeiro":
+        from apps.finance import services as finance_services
+        ctx["fin"] = finance_services.epic_finance(request.user, epic)
+        ctx["cur"] = project.finance_currency
     elif tab == "atividades":
         ctx["activities"] = Activity.objects.filter(owner=request.user, ref_type="epic", ref_id=epic.pk)[:100]
     return render(request, "epics/detail.html", ctx)

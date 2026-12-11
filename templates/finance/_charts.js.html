@@ -1,0 +1,31 @@
+<script>
+(function () {
+  if (!window.Chart) return;
+  var raw = document.getElementById('fin-charts'); if (!raw) return;
+  var d = JSON.parse(JSON.parse(raw.textContent));
+  function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  var muted = css('--neo-muted'), grid = css('--neo-border');
+  var C = { green: '#10B981', red: '#EF4444', blue: '#3B82F6', yellow: '#F59E0B', purple: '#A78BFA' };
+  var brl = function (v) { return 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var opts = { responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: muted, usePointStyle: true } }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + brl(c.parsed.y !== undefined ? c.parsed.y : c.parsed); } } } },
+    scales: { y: { ticks: { color: muted, callback: function (v) { return Number(v).toLocaleString('pt-BR'); } }, grid: { color: grid }, border: { display: false } }, x: { ticks: { color: muted }, grid: { display: false } } } };
+  function make(id, cfg) { var el = document.getElementById(id); if (el) new Chart(el, cfg); }
+  make('ch-monthly', { type: 'bar', data: { labels: d.months, datasets: [
+    { label: 'Receitas', data: d.income, backgroundColor: C.green, borderRadius: 4 }, { label: 'Despesas', data: d.expense, backgroundColor: C.red, borderRadius: 4 }] }, options: opts });
+  make('ch-balance', { type: 'line', data: { labels: d.months, datasets: [{ label: 'Saldo', data: d.balance, borderColor: C.blue, backgroundColor: 'rgba(59,130,246,.15)', fill: true, tension: .3 }] }, options: opts });
+  make('ch-flow', { type: 'bar', data: { labels: d.months, datasets: [
+    { label: 'Entradas realizadas', data: d.in_real, backgroundColor: C.green }, { label: 'Entradas previstas', data: d.in_plan, backgroundColor: 'rgba(245,158,11,.55)', borderColor: C.yellow, borderWidth: 1, borderDash: [4, 3] },
+    { label: 'Saídas realizadas', data: d.out_real, backgroundColor: C.red }, { label: 'Saídas previstas', data: d.out_plan, backgroundColor: 'rgba(245,158,11,.3)', borderColor: C.yellow, borderWidth: 1, borderDash: [4, 3] }] }, options: opts });
+  make('ch-budget', { type: 'bar', data: { labels: d.budget.map(function (b) { return b.name; }), datasets: [
+    { label: 'Orçado', data: d.budget.map(function (b) { return b.amount; }), backgroundColor: C.blue }, { label: 'Realizado', data: d.budget.map(function (b) { return b.realized; }), backgroundColor: C.red },
+    { label: 'Comprometido', data: d.budget.map(function (b) { return b.committed; }), backgroundColor: C.yellow }] }, options: opts });
+  var pal = ['#EF4444', '#F97316', '#F59E0B', '#A78BFA', '#3B82F6', '#14B8A6', '#EC4899', '#84CC16'];
+  function donut(id, rows, colors) {
+    make(id, { type: 'doughnut', data: { labels: rows.map(function (r) { return r.name; }), datasets: [{ data: rows.map(function (r) { return r.total; }), backgroundColor: rows.map(function (r, i) { return r.color || colors[i % colors.length]; }), borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: muted, usePointStyle: true } }, tooltip: { callbacks: { label: function (c) { return c.label + ': ' + brl(c.parsed); } } } } } });
+  }
+  donut('ch-expcat', d.exp_cat, pal); donut('ch-inccat', d.inc_cat, ['#10B981', '#34D399', '#2DD4BF', '#86EFAC', '#4ADE80']);
+  var cf = document.getElementById('ch-cashflow');
+})();
+</script>

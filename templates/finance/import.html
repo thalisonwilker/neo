@@ -1,0 +1,21 @@
+{% extends "finance/base.html" %}{% load finance_tags neo %}
+{% block fin_doc_title %}Importar movimentações{% endblock %}{% block fin_title %}Importar movimentações{% endblock %}
+{% block fin_actions %}<a class="btn" href="{% url 'finance:tx_list' project.pk %}">Voltar</a>{% endblock %}
+{% block fin %}
+{% if step == "upload" %}<div class="card" style="max-width:700px"><form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="upload"><div class="card-body">
+  <p>Envie um arquivo <b>CSV</b> (ou OFX). Nada é gravado até você confirmar a prévia.</p><input class="form-control" type="file" name="file" accept=".csv,.ofx,.txt" required></div><div class="card-footer text-end"><button class="btn btn-primary">Continuar</button></div></form></div>
+{% elif step == "map" %}<div class="card" style="max-width:800px"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="preview"><div class="card-body">
+  <h3>Mapeamento de colunas</h3><div class="row g-3">{% for f, label, req in fields %}<div class="col-md-6"><label class="form-label {% if req %}required{% endif %}">{{ label }}</label>
+    <select class="form-select" name="map_{{ f }}"><option value="">—</option>{% for i, h in headers %}<option value="{{ i }}" {% if mapping|get_item:f == i %}selected{% endif %}>{{ h }}</option>{% endfor %}</select></div>{% endfor %}
+    <div class="col-md-6"><label class="form-label">Tipo padrão quando não houver coluna de tipo</label><select class="form-select" name="default_kind"><option value="expense">Despesa</option><option value="income">Receita</option><option value="auto">Pelo sinal do valor (+ receita / − despesa)</option></select></div></div></div>
+  <div class="card-footer text-end"><button class="btn btn-primary">Pré-visualizar</button></div></form></div>
+{% elif step == "preview" %}<div class="neo-card"><div class="neo-card-head"><h3>Prévia</h3><span class="small text-secondary">{{ ok }} válidas · {{ dups }} possíveis duplicidades · {{ bad }} com erro</span></div>
+  <div class="table-responsive"><table class="table card-table fin-table"><thead><tr><th>Linha</th><th>Título</th><th>Tipo</th><th>Data</th><th class="text-end">Valor</th><th>Situação</th></tr></thead><tbody>
+  {% for i in items %}<tr class="{% if i.fatal %}table-danger{% elif i.duplicate %}table-warning{% endif %}"><td>{{ i.line }}</td><td>{{ i.title|default:"—" }}</td><td>{{ i.kind|default:"—" }}</td><td>{{ i.date|date:"d/m/Y" }}</td><td class="text-end">{% if i.amount %}{{ i.amount|money:cur }}{% endif %}</td>
+    <td>{% if i.fatal %}<i class="ti ti-x"></i> {{ i.errors|join:"; " }}{% elif i.duplicate %}<i class="ti ti-copy"></i> possível duplicidade{% elif i.errors %}<i class="ti ti-alert-triangle"></i> {{ i.errors|join:"; " }}{% else %}<i class="ti ti-check"></i> ok{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  <form method="post" class="neo-card-body">{% csrf_token %}<input type="hidden" name="action" value="confirm"><input type="hidden" name="default_kind" value="{{ default_kind }}">{% for f, i in mapping.items %}<input type="hidden" name="map_{{ f }}" value="{{ i }}">{% endfor %}
+    <label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="include_duplicates" value="1"><span class="form-check-label">Importar também as possíveis duplicidades</span></label>
+    <button class="btn btn-primary" {% if not ok and not dups %}disabled{% endif %}>Confirmar importação</button> <a class="btn" href="{% url 'finance:import' project.pk %}">Recomeçar</a></form></div>
+{% else %}<div class="neo-card"><div class="neo-card-body"><h3><i class="ti ti-circle-check text-success"></i> Importação concluída</h3><p>{{ created }} movimentação(ões) criada(s); {{ skipped }} ignorada(s).</p>
+  {% if errors %}<h4>Relatório de erros e avisos</h4><ul>{% for e in errors %}<li>Linha {{ e.line }}: {{ e.errors|join:"; " }}</li>{% endfor %}</ul>{% endif %}<a class="btn btn-primary" href="{% url 'finance:tx_list' project.pk %}?periodo=tudo">Ver movimentações</a></div></div>{% endif %}
+{% endblock %}

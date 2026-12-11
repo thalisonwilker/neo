@@ -32,6 +32,7 @@ UNIVERSAL = [
     Module("overview", "Visão geral", "layout-dashboard", "projects:detail"),
     Module("roadmap", "Roadmap", "timeline", "epics:roadmap", flag="epics_enabled"),
     Module("epics", "Épicos e iniciativas", "stack-2", "epics:list", flag="epics_enabled", label_attr="epic_plural"),
+    Module("finance", "Financeiro", "coin", "finance:dashboard", flag="finance_enabled"),
     Module("tasks", "Tarefas", "checkbox", "dashboard:project_tasks"),
     Module("kanban", "Kanban", "layout-kanban", "dashboard:project_kanban"),
     Module("calendar", "Calendário", "calendar", "dashboard:project_calendar"),
@@ -51,7 +52,7 @@ SPECIALIZED = (
     + _spec(("trabalho",), ("demands", "Demandas", "inbox"), ("deliveries", "Entregas", "package"),
             ("meetings", "Reuniões", "users"))
     + _spec(("empreendedorismo",), ("clients", "Clientes", "address-book"), ("opportunities", "Oportunidades", "bulb"),
-            ("quotes", "Orçamentos", "file-invoice"), ("finance", "Financeiro", "coin"))
+            ("quotes", "Orçamentos", "file-invoice"))
     + _spec(("hobby",), ("materials", "Materiais", "box"), ("experiments", "Experimentos", "flask"),
             ("ideas", "Ideias", "bulb"))
     + _spec(("software",), ("roadmap", "Roadmap", "route"), ("bugs", "Bugs", "bug"),

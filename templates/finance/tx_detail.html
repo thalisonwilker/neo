@@ -1,0 +1,54 @@
+{% extends "finance/base.html" %}{% load finance_tags %}
+{% block fin_doc_title %}{{ tx.title }}{% endblock %}{% block fin_title %}{{ tx.title }}{% endblock %}
+{% block fin_actions %}
+  <a class="btn" href="{% url 'finance:tx_edit' project.pk tx.pk %}"><i class="ti ti-edit me-1"></i>Editar</a>
+  <form method="post" action="{% url 'finance:tx_duplicate' project.pk tx.pk %}">{% csrf_token %}<button class="btn"><i class="ti ti-copy me-1"></i>Duplicar</button></form>
+  {% if tx.status != "canceled" %}<form method="post" action="{% url 'finance:tx_cancel' project.pk tx.pk %}" onsubmit="return confirm('Cancelar esta movimentação?')">{% csrf_token %}<button class="btn"><i class="ti ti-ban me-1"></i>Cancelar</button></form>{% endif %}
+{% endblock %}
+{% block fin %}{% with st=tx.display_status %}
+<div class="neo-grid">
+  <div class="neo-col-7 neo-stack">
+    <div class="neo-card"><div class="neo-card-body">
+      <div class="fin-kpis" style="grid-template-columns:repeat(3,1fr)">
+        <div class="fin-kpi tone-yellow"><small>Valor previsto</small><b>{{ tx.planned_amount|money:tx.currency }}</b></div>
+        <div class="fin-kpi tone-green"><small>{% if tx.direction > 0 %}Recebido{% else %}Pago{% endif %}</small><b>{{ tx.settled_amount|money:tx.currency }}</b></div>
+        <div class="fin-kpi tone-red"><small>Restante</small><b>{{ tx.remaining|money:tx.currency }}</b></div></div>
+      <dl class="fin-dl">
+        <dt>Tipo</dt><dd><span class="fin-kind k-{{ tx.kind }}">{{ tx.get_kind_display }}</span> <span class="neo-pill tone-{{ st.1 }}">{{ st.0 }}</span></dd>
+        <dt>Categoria</dt><dd>{{ tx.category.name|default:"—" }}</dd>
+        <dt>Competência / Vencimento</dt><dd>{{ tx.competence_date|date:"d/m/Y" }} / {{ tx.due_date|date:"d/m/Y"|default:"—" }}</dd>
+        <dt>Conta</dt><dd>{{ tx.account.name|default:"—" }}{% if tx.to_account %} → {{ tx.to_account.name }}{% endif %}</dd>
+        <dt>Forma de pagamento</dt><dd>{{ tx.get_payment_method_display|default:"—" }}</dd>
+        <dt>Favorecido / pagador</dt><dd>{{ tx.counterparty|default:"—" }}</dd>
+        <dt>Vínculos</dt><dd>{% if tx.epic %}<a href="{{ tx.epic.get_absolute_url }}?aba=financeiro"><i class="ti ti-stack-2"></i> {{ tx.epic.code }}</a> {% endif %}{% if tx.task %}<a href="{{ tx.task.get_absolute_url }}"><i class="ti ti-checkbox"></i> {{ tx.task.title }}</a> {% endif %}{% if tx.milestone %}<i class="ti ti-flag-3"></i> {{ tx.milestone.name }}{% endif %}{% if not tx.epic and not tx.task and not tx.milestone %}—{% endif %}</dd>
+        {% if tx.refund_of %}<dt>Estorno de</dt><dd><a href="{{ tx.refund_of.get_absolute_url }}">{{ tx.refund_of.title }}</a></dd>{% endif %}
+        {% if tx.recurrence %}<dt>Recorrência</dt><dd>{{ tx.recurrence.title }} (ocorrência {{ tx.sequence|add:1 }})</dd>{% endif %}
+        {% if tx.installment %}<dt>Parcelamento</dt><dd>{{ tx.installment.title }} (parcela {{ tx.sequence|add:1 }}/{{ tx.installment.count }})</dd>{% endif %}
+        {% if tx.description %}<dt>Descrição</dt><dd>{{ tx.description }}</dd>{% endif %}{% if tx.notes %}<dt>Anotações</dt><dd>{{ tx.notes }}</dd>{% endif %}
+      </dl></div></div>
+    <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-receipt"></i>Liquidações</h3></div>
+      {% for s in settlements %}<div class="fin-row {% if s.reversed_at %}fin-canceled{% endif %}"><span>{{ s.date|date:"d/m/Y" }} · {{ s.account.name|default:"sem conta" }}{% if s.payment_method %} · {{ s.get_payment_method_display }}{% endif %}{% if s.reversed_at %} <span class="neo-pill">revertida</span>{% endif %}<small class="d-block text-secondary">{{ s.notes }}</small></span>
+        <span><b>{{ s.amount|money:tx.currency }}</b>{% if not s.reversed_at %} <form class="d-inline" method="post" action="{% url 'finance:settlement_reverse' project.pk tx.pk s.pk %}" onsubmit="return confirm('Reverter esta liquidação?')">{% csrf_token %}<button class="neo-icon-btn" title="Reverter" aria-label="Reverter liquidação"><i class="ti ti-arrow-back-up"></i></button></form>{% endif %}</span></div>
+      {% empty %}<div class="neo-empty">Nenhuma liquidação registrada.</div>{% endfor %}</div>
+    <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-paperclip"></i>Comprovantes e anexos</h3></div>
+      {% for a in attachments %}<div class="fin-row"><a href="{% url 'finance:attachment_download' project.pk tx.pk a.pk %}"><i class="ti ti-file me-1"></i>{{ a.name }}</a><span><small class="text-secondary">{{ a.size|filesizeformat }}</small>
+        <form class="d-inline" method="post" action="{% url 'finance:attachment_delete' project.pk tx.pk a.pk %}" onsubmit="return confirm('Remover anexo?')">{% csrf_token %}<button class="neo-icon-btn" aria-label="Remover"><i class="ti ti-trash"></i></button></form></span></div>
+      {% empty %}<div class="neo-empty">Sem anexos.</div>{% endfor %}
+      <form class="neo-card-body d-flex gap-2" method="post" enctype="multipart/form-data" action="{% url 'finance:attachment_add' project.pk tx.pk %}">{% csrf_token %}<input type="file" name="file" class="form-control" required><button class="btn">Anexar</button></form></div>
+  </div>
+  <div class="neo-col-5 neo-stack">
+    {% if tx.kind != "transfer" and tx.status != "canceled" and tx.remaining > 0 %}
+    <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-cash"></i>Registrar {% if tx.direction > 0 %}recebimento{% else %}pagamento{% endif %}</h3></div><div class="neo-card-body">
+      <form method="post" action="{% url 'finance:tx_settle' project.pk tx.pk %}">{% csrf_token %}{% with form=settle_form %}{% include "finance/_form_fields.html" %}{% endwith %}<button class="btn btn-primary mt-3">Registrar</button></form></div></div>
+    {% elif tx.kind == "transfer" and tx.status != "canceled" and tx.remaining > 0 %}
+    <div class="neo-card"><div class="neo-card-body"><form method="post" action="{% url 'finance:tx_settle' project.pk tx.pk %}">{% csrf_token %}{% with form=settle_form %}{% include "finance/_form_fields.html" %}{% endwith %}<button class="btn btn-primary mt-3">Efetivar transferência</button></form></div></div>{% endif %}
+    {% if tx.kind == "income" or tx.kind == "expense" %}{% if tx.settled_amount > 0 %}
+    <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-arrow-back-up"></i>Estornar</h3></div><div class="neo-card-body">
+      <p class="small text-secondary">Liquidações não são apagadas: o estorno cria uma movimentação inversa e preserva o histórico.</p>
+      <form method="post" action="{% url 'finance:tx_refund' project.pk tx.pk %}">{% csrf_token %}{% with form=refund_form %}{% include "finance/_form_fields.html" %}{% endwith %}<button class="btn mt-3">Registrar estorno</button></form>
+      {% for r in refunds %}<div class="fin-row"><a href="{{ r.get_absolute_url }}">{{ r.title }}</a><b>{{ r.planned_amount|money:r.currency }}</b></div>{% endfor %}</div></div>{% endif %}{% endif %}
+    <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-history"></i>Histórico de alterações</h3></div>
+      {% for c in changes %}<div class="fin-row"><span><b>{{ c.field }}</b>{% if c.old or c.new %}<small class="d-block text-secondary">{{ c.old|default:"—" }} → {{ c.new|default:"—" }}{% if c.note %} · {{ c.note }}{% endif %}</small>{% endif %}</span><small class="text-secondary">{{ c.created_at|date:"d/m H:i" }}</small></div>
+      {% empty %}<div class="neo-empty">Sem alterações.</div>{% endfor %}</div>
+  </div>
+</div>{% endwith %}{% endblock %}

@@ -1,0 +1,14 @@
+{% load finance_tags %}
+<div class="fin-kpis">
+  <div class="fin-kpi tone-blue"><small>Orçamento previsto</small><b>{{ fin.budget|money:cur }}</b><em>{% if fin.available is not None %}disponível projetado {{ fin.available|money:cur }}{% else %}sem orçamento vinculado{% endif %}</em></div>
+  <div class="fin-kpi tone-red"><small>Despesas realizadas (custo acumulado)</small><b>{{ fin.cost|money:cur }}</b></div>
+  <div class="fin-kpi tone-yellow"><small>Despesas pendentes</small><b>{{ fin.pending_cost|money:cur }}</b></div>
+  <div class="fin-kpi tone-green"><small>Receitas relacionadas</small><b>{{ fin.income|money:cur }}</b><em>a receber {{ fin.pending_income|money:cur }}</em></div>
+  <div class="fin-kpi tone-blue"><small>Saldo financeiro</small><b class="{{ fin.balance|tone }}">{{ fin.balance|money:cur }}</b></div>
+</div>
+<div class="neo-card mt-3"><div class="neo-card-head"><h3><i class="ti ti-coin"></i>Movimentações</h3><a class="neo-link" href="{% url 'finance:tx_list' project.pk %}?epico={{ epic.pk }}&periodo=tudo">Abrir no Financeiro</a></div>
+  {% include "finance/_tx_rows.html" with items=fin.transactions %}</div>
+<div class="neo-card mt-3"><div class="neo-card-head"><h3><i class="ti ti-paperclip"></i>Comprovantes</h3></div>
+  {% for a in fin.attachments %}<a class="fin-row" href="{% url 'finance:attachment_download' project.pk a.transaction_id a.pk %}"><span><i class="ti ti-file me-1"></i>{{ a.name }}</span><small class="text-secondary">{{ a.transaction.title }}</small></a>
+  {% empty %}<div class="neo-empty">Nenhum comprovante.</div>{% endfor %}</div>
+<p class="small text-secondary mt-2">Um custo vinculado a uma tarefa vale para o {{ project.epic_singular|lower }} da tarefa (e só para ele); sem tarefa, vale para o {{ project.epic_singular|lower }} da própria movimentação — nunca é contado duas vezes.</p>

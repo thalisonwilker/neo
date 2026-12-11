@@ -76,6 +76,7 @@
   <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-notes"></i>Anotações</h3><a class="neo-link" href="{% url 'notes:create' %}?projeto={{ project.pk }}&epico={{ epic.pk }}">Nova anotação</a></div><div class="pb-2">
     {% for n in notes %}<a class="neo-feed-item" href="{{ n.get_absolute_url }}"><i class="ti ti-note"></i><span><span class="t d-block">{{ n.title }}</span><span class="s">{{ n.updated_at|rel_datetime }}</span></span></a>
     {% empty %}{% include "components/empty_state.html" with icon="notes-off" text="Nenhuma anotação neste item." %}{% endfor %}</div></div>
+  {% elif tab == "financeiro" %}{% include "epics/_finance.html" %}
   {% elif tab == "atividades" %}
   <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-activity"></i>Histórico</h3></div><div class="pb-2">
     {% for a in activities %}<div class="neo-feed-item"><i class="ti ti-{{ a.description|activity_icon }}"></i><span><span class="t d-block">{{ a.description }}</span><span class="s">{{ a.created_at|rel_datetime }}</span></span></div>

@@ -9,7 +9,7 @@ def _workspace_project_pk(request):
     rm = getattr(request, "resolver_match", None)
     if not rm:
         return None
-    if rm.namespace == "epics" and "project_pk" in rm.kwargs:
+    if rm.namespace in ("epics", "finance") and "project_pk" in rm.kwargs:
         return rm.kwargs["project_pk"]
     if "pk" not in rm.kwargs:
         return None
@@ -20,7 +20,8 @@ def _workspace_project_pk(request):
 
 def _module_item(m, project, path):
     url = m.url(project)
-    active = path == url or (m.key == "epics" and path.startswith(url) and "/roadmap/" not in path)
+    active = path == url or (m.key == "epics" and path.startswith(url) and "/roadmap/" not in path) \
+        or (m.key == "finance" and path.startswith(url.rsplit("financeiro", 1)[0] + "financeiro/"))
     return {"key": m.key, "label": m.label_for(project), "icon": m.icon, "url": url, "active": active}
 
 
@@ -56,4 +57,6 @@ def workspace(request):
     overdue = open_tasks.filter(due_date__lt=timezone.localdate())
     ctx["nav_overdue_count"] = overdue.count()
     ctx["nav_overdue"] = list(overdue.order_by("due_date")[:5])
+    from apps.finance.services import notifications as finance_notifications
+    ctx["fin_notifications"] = finance_notifications(user)
     return ctx

@@ -17,11 +17,13 @@
       </div>
     </div>
     <div class="dropdown">
-      <button class="btn btn-icon" data-bs-toggle="dropdown" aria-label="Notificações"><i class="ti ti-bell"></i>{% if nav_overdue_count %}<span class="neo-badge-dot"></span>{% endif %}</button>
+      <button class="btn btn-icon" data-bs-toggle="dropdown" aria-label="Notificações"><i class="ti ti-bell"></i>{% if nav_overdue_count or fin_notifications %}<span class="neo-badge-dot"></span>{% endif %}</button>
       <div class="dropdown-menu dropdown-menu-end p-0" style="min-width:320px">
         <div class="px-3 py-2 fw-semibold border-bottom">Notificações</div>
         {% for t in nav_overdue %}<a class="dropdown-item py-2" href="{{ t.get_absolute_url }}"><i class="ti ti-clock-exclamation text-danger me-2"></i>{{ t.title }}<div class="small text-secondary ms-4">Atrasada desde {{ t.due_date|date:"d/m" }}</div></a>
-        {% empty %}<div class="px-3 py-3 text-secondary small">Nenhuma notificação. Tudo em dia.</div>{% endfor %}
+        {% endfor %}
+        {% for n in fin_notifications %}<a class="dropdown-item py-2" href="{{ n.url }}"><i class="ti ti-{{ n.icon }} {% if n.tone == 'danger' %}text-danger{% elif n.tone == 'warning' %}text-warning{% else %}text-info{% endif %} me-2"></i>{{ n.text }}<div class="small text-secondary ms-4">{{ n.sub }}</div></a>{% endfor %}
+        {% if not nav_overdue and not fin_notifications %}<div class="px-3 py-3 text-secondary small">Nenhuma notificação. Tudo em dia.</div>{% endif %}
         {% if nav_overdue_count > 5 %}<a class="dropdown-item text-center border-top" href="{% url 'tasks:list' %}?prazo=atrasadas">Ver todas ({{ nav_overdue_count }})</a>{% endif %}
       </div>
     </div>

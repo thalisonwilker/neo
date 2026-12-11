@@ -1,0 +1,5 @@
+<form method="post" hx-post="{{ request.path }}{% if request.GET.tipo %}?tipo={{ request.GET.tipo }}{% endif %}" hx-target="#fin-modal-body" hx-swap="innerHTML" novalidate class="fin-form">{% csrf_token %}
+  <div class="fin-modal-head"><h3>{{ title }}</h3><button type="button" class="neo-icon-btn" onclick="this.closest('dialog').close()" aria-label="Fechar"><i class="ti ti-x"></i></button></div>
+  {% include "finance/_form_fields.html" %}
+  <div class="fin-modal-foot"><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancelar</button><button class="btn btn-primary">Salvar</button></div>
+</form>

@@ -1,0 +1,20 @@
+{% extends "finance/base.html" %}
+{% block fin_doc_title %}Configurações financeiras{% endblock %}{% block fin_title %}Configurações financeiras{% endblock %}
+{% block fin_actions %}{% endblock %}
+{% block fin %}
+<div class="neo-grid">
+  <div class="neo-col-6"><div class="neo-card"><form method="post" novalidate>{% csrf_token %}<div class="neo-card-head"><h3>Projeto e preferências</h3></div><div class="neo-card-body">
+    {% with form=form %}{% include "finance/_form_fields.html" %}{% endwith %}<hr><h4>Notificações e privacidade</h4>{% with form=pform %}{% include "finance/_form_fields.html" %}{% endwith %}
+    <p class="small text-secondary mt-2">“Ocultar valores” esconde os números do widget financeiro na Home global (a preferência vale para você, em todos os projetos).</p></div><div class="card-footer text-end"><button class="btn btn-primary">Salvar</button></div></form></div></div>
+  <div class="neo-col-6 neo-stack">
+    <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-building-bank"></i>Cadastros</h3></div>
+      <a class="fin-row" href="{% url 'finance:accounts' project.pk %}"><span>Contas financeiras</span><i class="ti ti-chevron-right"></i></a>
+      <a class="fin-row" href="{% url 'finance:recurrences' project.pk %}"><span>Recorrências e parcelamentos</span><i class="ti ti-chevron-right"></i></a>
+      <a class="fin-row" href="{% url 'finance:categories' project.pk %}"><span>Categorias</span><i class="ti ti-chevron-right"></i></a>
+      <a class="fin-row" href="{% url 'finance:import' project.pk %}"><span>Importar movimentações (CSV)</span><i class="ti ti-chevron-right"></i></a></div>
+    <div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-database-export"></i>Backup e restauração</h3></div><div class="neo-card-body">
+      <p class="small text-secondary">Exporta apenas os dados financeiros <b>deste projeto</b> (movimentações, liquidações, categorias, contas usadas, orçamentos, recorrências, parcelamentos, histórico e comprovantes). Contas compartilhadas não têm o saldo exportado.</p>
+      <a class="btn" href="{% url 'finance:backup' project.pk %}"><i class="ti ti-download me-1"></i>Baixar backup (JSON)</a>
+      <form class="mt-3 d-flex gap-2" method="post" enctype="multipart/form-data" action="{% url 'finance:restore' project.pk %}">{% csrf_token %}<input class="form-control" type="file" name="file" accept=".json" required><button class="btn" onclick="return confirm('Restaurar adiciona o que ainda não existe neste projeto. Continuar?')">Restaurar</button></form></div></div>
+  </div>
+</div>{% endblock %}

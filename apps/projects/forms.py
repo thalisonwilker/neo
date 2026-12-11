@@ -28,7 +28,7 @@ class ProjectForm(TagsFormMixin, OwnedModelForm):
     class Meta:
         model = Project
         fields = ("name", "description", "type", "status", "priority", "start_date", "due_date", "ongoing",
-                  "epics_enabled", "epic_label", "epic_label_plural", "progress_method", "effort_unit")
+                  "epics_enabled", "finance_enabled", "epic_label", "epic_label_plural", "progress_method", "effort_unit")
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3}),
             "start_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),

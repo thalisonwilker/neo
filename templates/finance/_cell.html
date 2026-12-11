@@ -1,0 +1,1 @@
+{% load finance_tags %}{% if v.quantize %}<span class="d-block text-end">{{ v|money:cur }}</span>{% elif v.year %}{{ v|date:"d/m/Y" }}{% else %}{{ v }}{% endif %}
