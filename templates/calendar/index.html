@@ -1,21 +1,32 @@
 {% extends "base.html" %}{% block title %}Calendário{% endblock %}
 {% block head %}<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>{% endblock %}
 {% block content %}
-<div class="neo-page-header"><h1 class="neo-page-title">Calendário</h1>
-  <a class="btn btn-primary" href="{% url 'calendar:create' %}"><i class="ti ti-plus me-1"></i>Novo evento</a></div>
-<div class="card"><div class="card-body"><div id="calendar"></div></div></div>
+<div class="neo-stack" id="cal-app" data-feed="{% url 'calendar:feed' %}{% if ws_project %}?projeto={{ ws_project.pk }}{% endif %}"
+     data-new="{% url 'calendar:create' %}" data-query="{% if ws_project %}projeto={{ ws_project.pk }}{% endif %}">
+  <header class="neo-page-header"><div class="neo-page-header-main"><span class="neo-page-icon" aria-hidden="true"><i class="ti ti-calendar"></i></span>
+    <div><h1 class="neo-page-title">Calendário</h1><p class="neo-page-desc">Eventos, tarefas, reuniões e prazos num só lugar.</p></div></div>
+    <div class="neo-page-actions"><button type="button" class="btn btn-primary" id="cal-new"><i class="ti ti-plus me-1" aria-hidden="true"></i>Novo evento</button></div></header>
+
+  <section class="neo-cal" aria-label="Calendário">
+    <div class="neo-cal-bar">
+      <h2 class="neo-cal-title" id="cal-title" aria-live="polite"></h2>
+      <div class="neo-cal-controls">
+        <div class="neo-seg" role="group" aria-label="Visualização">
+          <button type="button" data-view="timeGridDay">Dia</button><button type="button" data-view="timeGridWeek">Semana</button><button type="button" data-view="dayGridMonth" class="active">Mês</button>
+        </div>
+        <button type="button" class="neo-cal-btn" id="cal-prev" aria-label="Anterior"><i class="ti ti-chevron-left"></i></button>
+        <button type="button" class="neo-cal-btn" id="cal-today">Hoje</button>
+        <button type="button" class="neo-cal-btn" id="cal-next" aria-label="Próximo"><i class="ti ti-chevron-right"></i></button>
+      </div>
+    </div>
+    <div id="calendar"></div>
+  </section>
+
+  <section class="card" aria-labelledby="cal-list-title">
+    <div class="card-header"><h2 class="card-title" id="cal-list-title">Eventos do período</h2><span class="neo-text-muted" id="cal-range"></span></div>
+    <div class="list-group list-group-flush" id="cal-list" aria-live="polite"></div>
+  </section>
+</div>
+{% include "components/overlays/dialog.html" with id="cal-modal" mode="modal" label="Evento" %}
 {% endblock %}
-{% block scripts %}
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  var cal = new FullCalendar.Calendar(document.getElementById('calendar'), {
-    locale: 'pt-br', initialView: 'dayGridMonth', height: 'auto', navLinks: true, nowIndicator: true,
-    headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth' },
-    buttonText: { today: 'Hoje', month: 'Mês', week: 'Semana', day: 'Dia', list: 'Agenda' },
-    events: "{% url 'calendar:feed' %}{% if ws_project %}?projeto={{ ws_project.pk }}{% endif %}",
-    dateClick: function (i) { location.href = "{% url 'calendar:create' %}?data=" + i.dateStr.substring(0, 10); }
-  });
-  cal.render();
-});
-</script>
-{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'neo/js/components/calendar-page.js' %}"></script>{% endblock %}

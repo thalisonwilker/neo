@@ -13,6 +13,8 @@ class Event(OwnedModel):
     project = models.ForeignKey("projects.Project", verbose_name="workspace", null=True, blank=True,
                                 on_delete=models.SET_NULL, related_name="events")
 
+    notes = models.ManyToManyField("notes.Note", verbose_name="anotações", blank=True, related_name="events")
+
     class Meta:
         ordering = ["start"]
         verbose_name = "evento"

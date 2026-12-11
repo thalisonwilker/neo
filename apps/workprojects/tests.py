@@ -68,7 +68,7 @@ class WorkspaceModulesTests(TestCase):
         self.assertEqual(m.participant_list, ["Ana", "Bia"])
         self.assertContains(self.client.get(reverse("meetings_global:list")), "Alinhamento")
         feed = self.client.get(reverse("calendar:feed"), {"projeto": self.ws.pk}).json()
-        self.assertTrue(any(e["id"] == f"m{m.pk}" for e in feed))
+        self.assertTrue(any(e["id"] == f"r{m.pk}" for e in feed))
         bad = self.client.post(reverse("meetings:create", args=[self.ws.pk]), {
             "title": "X", "starts_at": "2026-12-12T10:00", "ends_at": "2026-12-12T09:00", "status": "scheduled"})
         self.assertContains(bad, "O fim não pode ser anterior")

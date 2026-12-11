@@ -1,0 +1,13 @@
+{% comment %}Conteúdo do modal de evento (carregado via HTMX em #cal-modal-body).{% endcomment %}
+<form method="post" action="{% if object.pk %}{% url 'calendar:update' object.pk %}{% else %}{% url 'calendar:create' %}{% endif %}{{ query }}"
+      hx-post="{% if object.pk %}{% url 'calendar:update' object.pk %}{% else %}{% url 'calendar:create' %}{% endif %}{{ query }}"
+      hx-target="#cal-modal-body" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]" novalidate>{% csrf_token %}
+  <div class="neo-modal-head"><h2 class="neo-section-title">{% if object.pk %}Editar evento{% else %}Novo evento{% endif %}</h2>
+    <button type="button" class="neo-alert-close" aria-label="Fechar" onclick="this.closest('dialog').close()"><i class="ti ti-x"></i></button></div>
+  <div class="neo-modal-body">{% include "components/forms/fields.html" %}</div>
+  <div class="neo-modal-foot">
+    {% if object.pk %}<button type="button" class="btn btn-outline-danger me-auto" hx-post="{% url 'calendar:delete' object.pk %}" hx-confirm="Excluir este evento?" hx-target="#cal-modal-body" hx-swap="none"><i class="ti ti-trash me-1"></i>Excluir</button>{% endif %}
+    <button type="button" class="btn" onclick="this.closest('dialog').close()">Cancelar</button>
+    <button type="submit" class="btn btn-primary">Salvar</button>
+  </div>
+</form>

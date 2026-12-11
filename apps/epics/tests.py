@@ -553,7 +553,7 @@ class IntegrationTests(Base):
         Milestone.objects.create(owner=self.a, project=self.proj, name="Marco X", due_date=self.today)
         self.task("tarefa", due_date=self.today)
         feed = self.client.get(reverse("calendar:feed")).json()
-        titles = {x["title"]: x["color"] for x in feed}
+        titles = {x["title"]: x["extendedProps"]["kind"] for x in feed}
         self.assertTrue(any(t.startswith("▣ ") and "Entrega" in t for t in titles))
         self.assertIn("◆ Marco X", titles)
         self.assertEqual(len({titles[t] for t in titles if t.startswith(("▣", "◆"))}), 2)

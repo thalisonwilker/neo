@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 
 from django.contrib import messages
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -52,7 +52,7 @@ def feed(request):
         done = t.status == "done"
         out.append({"id": f"t{t.pk}", "title": ("✓ " if done else "") + t.title, "start": t.due_date.isoformat(),
                     "allDay": True, "url": t.get_absolute_url(),
-                    "color": "#adb5bd" if done else ("#d63939" if t.is_overdue else "#2fb344")})
+                    "_state": "done" if done else ("late" if t.is_overdue else "open")})
     proj_qs = Project.objects.for_user(u).filter(due_date__range=(sd, ed)).exclude(status="archived").select_related("type")
     if pid:
         proj_qs = proj_qs.filter(pk=pid)
@@ -74,14 +74,60 @@ def feed(request):
                     "color": "#10B981" if m.status == "done" else "#F59E0B"})
     out.extend(_finance_events(u, sd, ed, pid))
     out.extend(_meeting_events(u, start, end, pid))
+    kinds = {"e": "event", "t": "task", "p": "workspace", "x": "epic", "m": "milestone", "f": "finance", "r": "meeting"}
+    for item in out:
+        item["extendedProps"] = {"kind": kinds.get(item["id"][0], "event")}
+        item.pop("color", None)
+        if "_state" in item:
+            item["extendedProps"]["state"] = item.pop("_state")
     return JsonResponse(out, safe=False)
 
 
-class EventCreate(OwnedFormMixin, CreateView):
+def _is_htmx(request):
+    return request.headers.get("HX-Request") == "true"
+
+
+def _done(message_trigger="neo:calendar-changed", toast=""):
+    import json
+    from django.http import HttpResponse
+    trig = {message_trigger: True}
+    if toast:
+        trig["neo:toast"] = toast
+    return HttpResponse(status=204, headers={"HX-Trigger": json.dumps(trig, ensure_ascii=True)})
+
+
+class _EventModalMixin(OwnedFormMixin):
+    """Formulário de evento: página inteira ou modal (HTMX), com workspace fixo quando há contexto."""
     model = Event
     form_class = EventForm
-    template_name = "calendar/event_form.html"
     success_url = reverse_lazy("calendar:index")
+
+    def get_workspace(self):
+        g = self.request.GET
+        if g.get("projeto", "").isdigit():
+            return get_object_or_404(Project, owner=self.request.user, pk=g["projeto"])
+        return getattr(getattr(self, "object", None), "project", None) if self.request.method != "GET" or "pk" in self.kwargs else None
+
+    def get_form_kwargs(self):
+        kw = super().get_form_kwargs()
+        kw["workspace"] = self.get_workspace()
+        return kw
+
+    def get_template_names(self):
+        return ["calendar/_event_modal.html"] if _is_htmx(self.request) else ["calendar/event_form.html"]
+
+    def get_context_data(self, **kw):
+        ctx = super().get_context_data(**kw)
+        ctx["workspace"] = self.get_workspace()
+        ctx["query"] = f"?projeto={ctx['workspace'].pk}" if ctx["workspace"] else ""
+        return ctx
+
+    def form_valid(self, form):
+        resp = super().form_valid(form)
+        return _done(toast=self.success_message) if _is_htmx(self.request) else resp
+
+
+class EventCreate(_EventModalMixin, CreateView):
     success_message = "Evento criado."
 
     def form_valid(self, form):
@@ -90,15 +136,17 @@ class EventCreate(OwnedFormMixin, CreateView):
         return resp
 
     def get_initial(self):
-        d = self.request.GET.get("data")
-        return {"start": f"{d}T09:00", "end": f"{d}T10:00"} if d else {}
+        g = self.request.GET
+        init = {}
+        if g.get("data"):
+            d = g["data"][:10]
+            init.update({"start": f"{d}T09:00", "end": f"{d}T10:00"})
+        if g.get("projeto", "").isdigit():
+            init["project"] = g["projeto"]
+        return init
 
 
-class EventUpdate(OwnedQuerysetMixin, OwnedFormMixin, UpdateView):
-    model = Event
-    form_class = EventForm
-    template_name = "calendar/event_form.html"
-    success_url = reverse_lazy("calendar:index")
+class EventUpdate(OwnedQuerysetMixin, _EventModalMixin, UpdateView):
     success_message = "Evento atualizado."
 
 
@@ -108,8 +156,11 @@ class EventDelete(OwnedQuerysetMixin, DeleteView):
     success_url = reverse_lazy("calendar:index")
 
     def form_valid(self, form):
+        resp = super().form_valid(form)
+        if _is_htmx(self.request):
+            return _done(toast="Evento excluído.")
         messages.success(self.request, "Evento excluído.")
-        return super().form_valid(form)
+        return resp
 
 
 def _finance_events(user, start, end, project_id):
@@ -124,7 +175,7 @@ def _finance_events(user, start, end, project_id):
     for t in qs:
         inflow = t.kind == "income"
         out.append({"id": f"f{t.pk}", "title": f"{'↓' if inflow else '↑'} {brl(t.remaining, t.currency)} · {t.title}", "start": t.due_date.isoformat(),
-                    "allDay": True, "url": t.get_absolute_url(), "color": "#10B981" if inflow else "#EF4444",
+                    "allDay": True, "url": t.get_absolute_url(), "_state": "in" if inflow else "out",
                     "classNames": ["fin-event"]})
     return out
 
@@ -135,6 +186,6 @@ def _meeting_events(user, start, end, project_id):
     qs = Meeting.objects.for_user(user).filter(starts_at__range=(start, end)).exclude(status="canceled")
     if project_id:
         qs = qs.filter(workspace_id=project_id)
-    return [{"id": f"m{m.pk}", "title": f"👥 {m.title}", "start": m.starts_at.isoformat(),
+    return [{"id": f"r{m.pk}", "title": f"👥 {m.title}", "start": m.starts_at.isoformat(),
              "end": m.ends_at.isoformat() if m.ends_at else None, "url": m.get_absolute_url(), "color": "#A78BFA"}
             for m in qs]

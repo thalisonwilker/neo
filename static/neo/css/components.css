@@ -324,3 +324,33 @@ button.neo-twisty[aria-expanded="false"] i, .collapsed.neo-twisty i { transform:
 .neo-fin-summary { padding: var(--neo-space-5); display: flex; flex-direction: column; gap: var(--neo-space-4); height: 100%; }
 .neo-fin-row { display: flex; justify-content: space-between; align-items: center; gap: var(--neo-space-3); }
 .neo-fin-row span { color: var(--neo-muted); } .neo-fin-row b { font-size: var(--neo-fs-lg); font-variant-numeric: tabular-nums; }
+
+/* ---------- Calendário ---------- */
+.neo-cal { background: var(--neo-card); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-lg); padding: var(--neo-space-6); }
+.neo-cal-bar { display: flex; justify-content: space-between; align-items: center; gap: var(--neo-space-4); flex-wrap: wrap; margin-bottom: var(--neo-space-5); }
+.neo-cal-title { font-size: var(--neo-fs-2xl); font-weight: var(--neo-fw-bold); margin: 0; }
+.neo-cal-controls { display: flex; gap: var(--neo-space-2); align-items: center; flex-wrap: wrap; }
+.neo-seg { display: inline-flex; padding: var(--neo-space-1); border: 1px solid var(--neo-border); border-radius: var(--neo-radius); background: var(--neo-card-2); }
+.neo-seg button { border: 0; background: transparent; color: var(--neo-muted); padding: var(--neo-space-2) var(--neo-space-4); border-radius: var(--neo-radius-sm); cursor: pointer; font-weight: var(--neo-fw-medium); }
+.neo-seg button:hover { color: var(--neo-text); } .neo-seg button.active { background: var(--neo-primary); color: var(--neo-on-primary); }
+.neo-cal-btn { border: 1px solid var(--neo-border); background: var(--neo-card-2); color: var(--neo-text); padding: var(--neo-space-2) var(--neo-space-3); border-radius: var(--neo-radius-sm); cursor: pointer; }
+.neo-cal-btn:hover { background: var(--neo-hover); }
+#calendar { --fc-border-color: var(--neo-border); --fc-page-bg-color: transparent; --fc-neutral-bg-color: var(--neo-card-2); --fc-today-bg-color: rgba(var(--neo-primary-rgb), .08);
+  --fc-now-indicator-color: var(--neo-danger); --fc-more-link-text-color: var(--neo-muted); }
+#calendar .fc-col-header-cell-cushion, #calendar .fc-daygrid-day-number, #calendar .fc-timegrid-slot-label-cushion { color: var(--neo-muted); text-decoration: none; }
+#calendar .fc-day-today .fc-daygrid-day-number { background: var(--neo-primary); color: var(--neo-on-primary); border-radius: var(--neo-radius-pill); padding: 0 var(--neo-space-2); }
+#calendar .fc-day-other .fc-daygrid-day-number { opacity: .4; }
+.neo-ev { border: 0 !important; border-left: 3px solid var(--ev, var(--neo-primary)) !important; background: rgba(var(--ev-rgb, var(--neo-primary-rgb)), .18) !important; color: var(--neo-text) !important; border-radius: var(--neo-radius-sm); padding: 1px var(--neo-space-2); cursor: pointer; }
+.neo-ev .fc-event-title, .neo-ev .fc-event-time { color: var(--neo-text); }
+.neo-ev-event { --ev: var(--neo-primary); --ev-rgb: var(--neo-primary-rgb); } .neo-ev-task { --ev: var(--neo-success); --ev-rgb: var(--neo-success-rgb); }
+.neo-ev-meeting { --ev: var(--neo-purple); --ev-rgb: var(--neo-purple-rgb); } .neo-ev-epic { --ev: var(--neo-purple); --ev-rgb: var(--neo-purple-rgb); }
+.neo-ev-milestone, .neo-ev-workspace { --ev: var(--neo-warning); --ev-rgb: var(--neo-warning-rgb); } .neo-ev-finance { --ev: var(--neo-cyan); --ev-rgb: var(--neo-cyan-rgb); }
+.neo-ev.is-late { --ev: var(--neo-danger); --ev-rgb: var(--neo-danger-rgb); }
+.neo-ev.is-done { --ev: var(--neo-disabled); --ev-rgb: var(--neo-neutral-rgb); text-decoration: line-through; opacity: .75; }
+.neo-ev-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ev, var(--neo-primary)); flex-shrink: 0; }
+.neo-ev-row { display: flex; align-items: center; gap: var(--neo-space-3); }
+.neo-ev-row-title { color: var(--neo-text); font-weight: var(--neo-fw-medium); }
+.neo-modal-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: var(--neo-space-4); }
+.neo-modal-body { padding: var(--neo-space-2) 0 var(--neo-space-4); }
+.neo-modal-foot { display: flex; gap: var(--neo-space-2); justify-content: flex-end; padding-top: var(--neo-space-4); border-top: 1px solid var(--neo-border); }
+.neo-ev-finance.is-in { --ev: var(--neo-success); --ev-rgb: var(--neo-success-rgb); } .neo-ev-finance.is-out { --ev: var(--neo-danger); --ev-rgb: var(--neo-danger-rgb); }

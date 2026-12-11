@@ -901,7 +901,7 @@ class GlobalIntegrationTests(Base):
         paid = self.tx(Kind.EXPENSE, "5", title="Já paga")
         self.pay(paid)
         feed = self.client.get(reverse("calendar:feed")).json()
-        by = {x["title"]: x["color"] for x in feed}
+        by = {x["title"]: x["extendedProps"]["state"] if "state" in x["extendedProps"] else None for x in feed}
         luz = next(v for k, v in by.items() if "Conta de luz" in k)
         cli = next(v for k, v in by.items() if "Cliente X" in k)
         self.assertNotEqual(luz, cli)

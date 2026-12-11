@@ -44,3 +44,64 @@ class CalendarTests(TestCase):
         e = Event.objects.create(owner=self.b, title="B", start=timezone.now())
         self.assertEqual(self.client.get(reverse("calendar:update", args=[e.pk])).status_code, 404)
         self.assertEqual(self.client.post(reverse("calendar:delete", args=[e.pk])).status_code, 404)
+
+
+class EventModalTests(TestCase):
+    def setUp(self):
+        self.a = User.objects.create_user("a", "a@x.com", "Senha-forte-123")
+        self.b = User.objects.create_user("b", "b@x.com", "Senha-forte-123")
+        self.client.force_login(self.a)
+        t = ProjectType.objects.get(owner=self.a, name="Hobby")
+        self.ws = Project.objects.create(owner=self.a, name="W1", type=t)
+        self.ws2 = Project.objects.create(owner=self.a, name="W2", type=t)
+        from apps.notes.models import Note
+        self.Note = Note
+        self.n1 = Note.objects.create(owner=self.a, title="Nota W1", project=self.ws)
+        self.n2 = Note.objects.create(owner=self.a, title="Nota W2", project=self.ws2)
+
+    def h(self, **kw):
+        return {"HTTP_HX_REQUEST": "true", **kw}
+
+    def test_modal_renders_fields_and_fixes_workspace(self):
+        r = self.client.get(reverse("calendar:create"), {"projeto": self.ws.pk}, **self.h())
+        self.assertTemplateUsed(r, "calendar/_event_modal.html")
+        for label in ("Título", "Descrição", "Início", "Fim", "Anotações"):
+            self.assertContains(r, label)
+        self.assertContains(r, 'type="hidden" name="project"')
+        self.assertContains(r, "Nota W1")
+        self.assertNotContains(r, "Nota W2")
+
+    def test_create_edit_delete_via_htmx(self):
+        url = f'{reverse("calendar:create")}?projeto={self.ws.pk}'
+        data = {"title": "Reunião", "description": "d", "start": "2026-05-02T10:00", "end": "2026-05-02T11:00",
+                "project": self.ws2.pk, "notes": [self.n1.pk]}
+        bad = self.client.post(url, {**data, "notes": [self.n2.pk]}, **self.h())  # anotação de outro workspace
+        self.assertEqual(bad.status_code, 200)
+        forged = self.client.post(url, data, **self.h())  # workspace forjado no POST é recusado
+        self.assertEqual(forged.status_code, 200)
+        self.assertFalse(Event.objects.exists())
+        data["project"] = self.ws.pk
+        r = self.client.post(url, data, **self.h())
+        self.assertEqual(r.status_code, 204)
+        self.assertIn("neo:calendar-changed", r.headers["HX-Trigger"])
+        e = Event.objects.get(title="Reunião")
+        self.assertEqual(e.project, self.ws)  # workspace forçado pelo servidor
+        self.assertEqual(list(e.notes.all()), [self.n1])  # só anotações do workspace
+        r = self.client.post(reverse("calendar:update", args=[e.pk]) + f"?projeto={self.ws.pk}",
+                             {**data, "title": "Novo título", "notes": [self.n1.pk]}, **self.h())
+        self.assertEqual(r.status_code, 204)
+        e.refresh_from_db()
+        self.assertEqual(e.title, "Novo título")
+        r = self.client.post(reverse("calendar:delete", args=[e.pk]), **self.h())
+        self.assertEqual(r.status_code, 204)
+        self.assertFalse(Event.objects.filter(pk=e.pk).exists())
+
+    def test_invalid_htmx_returns_form_with_errors(self):
+        r = self.client.post(reverse("calendar:create"), {"title": "X", "start": "2026-05-02T10:00", "end": "2026-05-02T09:00"}, **self.h())
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "anterior")
+
+    def test_calendar_page_has_views_and_list(self):
+        r = self.client.get(reverse("calendar:index"))
+        for txt in ("Dia", "Semana", "Mês", "Eventos do período", "cal-modal"):
+            self.assertContains(r, txt)
