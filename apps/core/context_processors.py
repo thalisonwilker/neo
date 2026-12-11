@@ -20,7 +20,7 @@ def workspace(request):
     user = getattr(request, "user", None)
     if not user or not user.is_authenticated or request.headers.get("HX-Request"):
         return ctx
-    from apps.projects.models import Project, ProjectType
+    from apps.projects.models import DEFAULT_TYPES, Project, ProjectType
     from apps.projects.modules import modules_for
     from apps.tasks.models import Task
 
@@ -35,9 +35,13 @@ def workspace(request):
                              .select_related("type").order_by("name")[:30]),
         )
     else:
+        # Só áreas em uso: com projetos, ou criadas pelo usuário (os tipos padrão sem projetos ficam ocultos).
+        defaults = [name for name, _, _ in DEFAULT_TYPES]
         ctx["nav_areas"] = list(
             ProjectType.objects.for_user(user).filter(archived=False)
-            .annotate(active_count=Count("projects", filter=Q(projects__status="active"))))
+            .annotate(active_count=Count("projects", filter=Q(projects__status="active")),
+                      total_count=Count("projects"))
+            .filter(Q(total_count__gt=0) | ~Q(name__in=defaults)))
     open_tasks = Task.objects.for_user(user).exclude(status="done")
     ctx["nav_inbox_count"] = open_tasks.filter(project__isnull=True, parent__isnull=True).count()
     overdue = open_tasks.filter(due_date__lt=timezone.localdate())

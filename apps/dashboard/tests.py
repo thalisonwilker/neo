@@ -94,6 +94,11 @@ class RedesignTests(TestCase):
         self.assertContains(r, f"?tipo={self.type.pk}")
         self.assertContains(r, "Nova área")
 
+    def test_sidebar_lists_only_used_or_custom_areas(self):
+        ProjectType.objects.create(owner=self.a, name="Minha área")
+        names = [a.name for a in self.client.get(reverse("dashboard:home")).context["nav_areas"]]
+        self.assertEqual(sorted(names), ["Minha área", "Trabalho"])
+
     def test_focus_toggle_htmx_updates_indicators_and_isolated(self):
         t = self.task(title="Definir layout", due_date=self.today, priority=3, project=self.proj)
         other = Task.objects.create(owner=self.b, title="Alheia")
