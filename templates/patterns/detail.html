@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% comment %}Padrão DETALHE. Blocos: summary, tabs, main, aside, history.{% endcomment %}
+{% block content %}
+{% include "components/navigation/breadcrumbs.html" with crumbs=breadcrumbs %}
+{% include "components/headers/page_header.html" with title=page_title description=page_description %}
+{% block summary %}{% endblock %}{% block tabs %}{% endblock %}
+<div class="neo-grid"><div class="neo-col-8">{% block main %}{% endblock %}</div><div class="neo-col-4">{% block aside %}{% endblock %}</div></div>
+{% block history %}{% endblock %}
+{% endblock %}

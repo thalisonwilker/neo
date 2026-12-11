@@ -16,3 +16,7 @@ urlpatterns = [
     path("", include("apps.core.urls")),
     path("", include("apps.dashboard.urls")),
 ]
+
+handler403 = "apps.core.views.error_403"
+handler404 = "apps.core.views.error_404"
+handler500 = "apps.core.views.error_500"

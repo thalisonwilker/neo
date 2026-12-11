@@ -1,0 +1,29 @@
+{% load neo %}{% with ns=request.resolver_match.namespace name=request.resolver_match.url_name %}
+<a class="neo-brand" href="{% url 'dashboard:home' %}"><i class="ti ti-hexagon-letter-n"></i><span class="neo-label">Neo</span></a>
+<div class="neo-project-head">
+  <div class="dropdown">
+    <a href="#" class="d-flex align-items-center gap-3 text-decoration-none text-reset" data-bs-toggle="dropdown" title="Alternar projeto">
+      <span class="neo-icon-box" style="background:rgba({{ ws_project.type.color|hex_rgb }},.22);color:{{ ws_project.type.color }}"><i class="ti ti-{{ ws_project.type.icon }}"></i></span>
+      <span class="neo-minw0 neo-meta flex-fill">
+        <span class="d-block fw-semibold text-truncate">{{ ws_project.name }}</span>
+        <small class="text-secondary d-block text-truncate">{{ ws_project.type.name }} · {{ ws_project.get_status_display }}</small>
+      </span>
+      <i class="ti ti-selector text-secondary neo-meta"></i>
+    </a>
+    <div class="dropdown-menu" style="min-width:230px;max-height:320px;overflow:auto">
+      <div class="dropdown-header">Alternar projeto</div>
+      {% for p in ws_projects %}<a class="dropdown-item {% if p.pk == ws_project.pk %}active{% endif %}" href="{% url 'projects:detail' p.pk %}"><i class="ti ti-{{ p.type.icon }} me-2" style="color:{{ p.type.color }}"></i>{{ p.name }}</a>{% endfor %}
+    </div>
+  </div>
+</div>
+<nav class="neo-nav">
+  <div class="neo-nav-section">Projeto</div>
+  {% for m in ws_modules %}
+  <a class="neo-nav-link {% if m.active %}active{% endif %}" href="{{ m.url }}" title="{{ m.label }}"><i class="ti ti-{{ m.icon }}"></i><span class="neo-label">{{ m.label }}</span></a>
+  {% endfor %}
+</nav>
+<div class="neo-sidebar-foot">
+  <a class="neo-nav-link {% if ns == 'projects' and name == 'update' %}active{% endif %}" href="{% url 'projects:update' ws_project.pk %}" title="Configurações do projeto"><i class="ti ti-settings"></i><span class="neo-label">Configurações do projeto</span></a>
+  <a class="neo-nav-link" href="{% url 'dashboard:home' %}" title="Voltar ao Workspace Global"><i class="ti ti-arrow-left"></i><span class="neo-label">Voltar ao Workspace Global</span></a>
+</div>
+{% endwith %}

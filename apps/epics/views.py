@@ -190,7 +190,7 @@ def _detail_ctx(request, project, epic, **extra):
     epic = svc.annotate([epic])[0]
     ctx = {"project": project, "epic": epic, "stats": epic.stats,
            "breadcrumbs": _crumbs(project, (project.epic_plural, reverse("epics:list", args=[project.pk])), (epic.code, None)),
-           "targets": Epic.objects.filter(project=project, owner=request.user, archived=False).exclude(pk=epic.pk), "tabs": _tabs(project), "unit": project.get_effort_unit_display(),
+           "targets": Epic.objects.filter(project=project, owner=request.user, archived=False).exclude(pk=epic.pk), "tabs": _tabs(project), "tab_items": [(k, t, f"?aba={k}") for k, t in _tabs(project)], "unit": project.get_effort_unit_display(),
            "tree": svc.build_tree(epic), "criteria": list(epic.criteria.all())}
     ctx.update(extra)
     return ctx

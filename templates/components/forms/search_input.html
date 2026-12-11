@@ -1,0 +1,2 @@
+{% comment %}Campo de busca. Params: name (padrão q), placeholder, value.{% endcomment %}
+<div class="neo-search-field"><i class="ti ti-search" aria-hidden="true"></i><input type="search" class="form-control" name="{{ name|default:'q' }}" placeholder="{{ placeholder|default:'Buscar…' }}" value="{{ value }}" aria-label="{{ placeholder|default:'Buscar' }}"></div>

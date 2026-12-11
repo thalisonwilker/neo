@@ -34,7 +34,7 @@ def qs_replace(context, **kwargs):
     return q.urlencode()
 
 
-@register.inclusion_tag("components/progress.html")
+@register.inclusion_tag("components/cards/progress.html")
 def progress_bar(value, color="blue"):
     return {"value": int(value or 0), "color": color}
 

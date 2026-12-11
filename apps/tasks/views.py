@@ -153,7 +153,7 @@ class TaskDetail(OwnedQuerysetMixin, DetailView):
 
 class TaskDelete(OwnedQuerysetMixin, DeleteView):
     model = Task
-    template_name = "components/confirm_delete.html"
+    template_name = "components/feedback/confirm_delete.html"
     success_url = reverse_lazy("tasks:list")
 
     def form_valid(self, form):

@@ -1,0 +1,2 @@
+{% comment %}Estado de erro. Params: title, text, url, action.{% endcomment %}
+<div class="neo-state neo-state-error" role="alert"><i class="ti ti-alert-octagon" aria-hidden="true"></i><h2 class="neo-state-title">{{ title|default:"Algo deu errado" }}</h2><p>{{ text|default:"Não foi possível concluir a operação. Tente novamente." }}</p>{% if url %}<a class="btn" href="{{ url }}">{{ action|default:"Voltar" }}</a>{% endif %}</div>

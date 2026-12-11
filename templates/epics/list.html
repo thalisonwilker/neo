@@ -2,9 +2,9 @@
 {% block content %}
 <div class="neo-stack">
   {% url 'projects:list' as pl %}{% url 'projects:detail' project.pk as pd %}
-  {% include "components/breadcrumbs.html" with crumbs=breadcrumbs %}
-  <div class="neo-page-head" style="padding:0">
-    <h1>{% if mode == 'roadmap' %}Roadmap{% else %}{{ project.epic_plural }}{% endif %}</h1>
+  {% include "components/navigation/breadcrumbs.html" with crumbs=breadcrumbs %}
+  <div class="neo-page-header">
+    <h1 class="neo-page-title">{% if mode == 'roadmap' %}Roadmap{% else %}{{ project.epic_plural }}{% endif %}</h1>
     <div class="d-flex gap-2 flex-wrap">
       <div class="btn-group"><a class="btn {% if mode == 'lista' %}active{% endif %}" href="{% url 'epics:list' project.pk %}?vista=lista"><i class="ti ti-list-tree me-1"></i>Lista</a>
         <a class="btn {% if mode == 'kanban' %}active{% endif %}" href="{% url 'epics:list' project.pk %}?vista=kanban"><i class="ti ti-layout-kanban me-1"></i>Kanban</a>

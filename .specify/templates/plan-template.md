@@ -40,6 +40,14 @@
 
 [Gates determined based on constitution file]
 
+**Design System (princípio 9)** — para qualquer feature com interface:
+- [ ] Padrão de página escolhido (`templates/patterns/`) e layout correto (global/projeto/admin/auth)
+- [ ] Componentes existentes reutilizados; novos componentes justificados e documentados
+- [ ] Apenas tokens `--neo-*` (sem cores literais nem `style=` estático)
+- [ ] Estados: vazio, erro, carregando, validação, desabilitado
+- [ ] Temas claro/escuro, responsividade (390–1920px) e acessibilidade (WCAG 2.2 AA) previstos
+- [ ] UI Gallery e `docs/design-system/` atualizados
+
 ## Project Structure
 
 ### Documentation (this feature)

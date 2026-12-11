@@ -146,7 +146,7 @@ class ProjectDetail(OwnedQuerysetMixin, DetailView):
 
 class ProjectDelete(OwnedQuerysetMixin, DeleteView):
     model = Project
-    template_name = "components/confirm_delete.html"
+    template_name = "components/feedback/confirm_delete.html"
     success_url = reverse_lazy("projects:list")
 
     def form_valid(self, form):

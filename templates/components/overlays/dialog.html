@@ -1,0 +1,3 @@
+{% comment %}Modal ou drawer (elemento <dialog>). Params: id, mode ("modal"|"drawer"), label.
+O conteúdo é carregado por HTMX em #<id>-body (hx-target="#<id>-body"); abre sozinho ao receber conteúdo.{% endcomment %}
+<dialog id="{{ id }}" class="neo-dialog neo-dialog-{{ mode|default:'modal' }}" aria-label="{{ label|default:'Diálogo' }}"><div id="{{ id }}-body" class="neo-dialog-body"></div></dialog>

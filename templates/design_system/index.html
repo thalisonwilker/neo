@@ -1,0 +1,72 @@
+{% extends "base.html" %}{% load static %}{% block title %}Neo Design System{% endblock %}
+{% block content %}
+{% include "components/headers/page_header.html" with title="Neo Design System" description="Catálogo de tokens, componentes e padrões. Dados exclusivamente demonstrativos." icon="palette" %}
+
+<div class="neo-stack">
+<section class="card" id="cores"><div class="card-header"><h2 class="card-title">Paleta (tokens)</h2></div><div class="card-body"><div class="neo-ds-swatches">
+  {% for var, label in colors %}<div class="neo-ds-swatch"><span class="neo-ds-chip" style="background:var({{ var }})"></span><b>{{ label }}</b><code>{{ var }}</code></div>{% endfor %}
+</div></div></section>
+
+<section class="card" id="tipografia"><div class="card-header"><h2 class="card-title">Tipografia (Inter)</h2></div><div class="card-body">
+  <p class="neo-page-title">Título de página — 28px/700</p><p class="neo-section-title">Título de seção — 18px/600</p>
+  <p>Texto principal — 15px/400</p><p class="neo-text-label">Label — 13px/500</p><p class="neo-text-help">Texto auxiliar — 12px</p><p class="neo-text-number">R$ 12.345,67</p>
+</div></section>
+
+<section class="card" id="espacamento"><div class="card-header"><h2 class="card-title">Espaçamento (múltiplos de 4)</h2></div><div class="card-body">
+  {% for s in spaces %}<div class="neo-ds-space"><code>{{ s }}px</code><span style="width:{{ s }}px"></span></div>{% endfor %}
+</div></section>
+
+<section class="card" id="botoes"><div class="card-header"><h2 class="card-title">Botões</h2></div><div class="card-body neo-flex neo-flex-wrap neo-gap-2">
+  <button class="btn btn-primary">Primário</button><button class="btn">Secundário</button><button class="btn btn-outline-danger">Perigo</button>
+  <button class="btn btn-primary" disabled>Desabilitado</button><button class="btn btn-primary"><span class="neo-spinner"></span> Salvando…</button><button class="btn btn-icon" aria-label="Ícone"><i class="ti ti-settings"></i></button>
+</div></section>
+
+<section class="card" id="badges"><div class="card-header"><h2 class="card-title">Badges e indicadores semânticos</h2></div><div class="card-body neo-flex neo-flex-wrap neo-gap-2">
+  <span class="badge bg-blue-lt"><i class="ti ti-info-circle"></i> Informação</span><span class="badge bg-green-lt"><i class="ti ti-arrow-down"></i> Receita</span>
+  <span class="badge bg-red-lt"><i class="ti ti-arrow-up"></i> Despesa</span><span class="badge bg-yellow-lt"><i class="ti ti-clock"></i> Pendente</span>
+  <span class="badge bg-purple-lt"><i class="ti ti-flag"></i> Épico</span><span class="badge bg-secondary-lt">Neutro</span>
+</div></section>
+
+<section class="card" id="alertas"><div class="card-header"><h2 class="card-title">Alertas</h2></div><div class="card-body">
+  {% include "components/feedback/alert.html" with kind="info" text="Informação geral." %}
+  {% include "components/feedback/alert.html" with kind="success" text="Operação concluída." %}
+  {% include "components/feedback/alert.html" with kind="warning" text="Atenção: orçamento próximo do limite." %}
+  {% include "components/feedback/alert.html" with kind="danger" text="Não foi possível salvar." dismissible=True %}
+</div></section>
+
+<section class="card" id="formularios"><div class="card-header"><h2 class="card-title">Formulário</h2></div><div class="card-body"><div class="row g-3">
+  <div class="col-md-6"><label class="form-label required" for="ds-a">Texto</label><input id="ds-a" class="form-control" placeholder="Exemplo"><div class="form-hint">Texto auxiliar.</div></div>
+  <div class="col-md-6"><label class="form-label" for="ds-b">Seleção</label><select id="ds-b" class="form-select"><option>Opção A</option></select></div>
+  <div class="col-md-6"><label class="form-label" for="ds-c">Com erro</label><input id="ds-c" class="form-control is-invalid"><div class="neo-field-error" role="alert">Campo obrigatório.</div></div>
+  <div class="col-md-6"><label class="form-label">Busca</label>{% include "components/forms/search_input.html" with placeholder="Buscar…" %}</div>
+  <div class="col-12"><label class="form-check form-switch"><input class="form-check-input" type="checkbox" checked><span class="form-check-label">Switch</span></label></div>
+</div></div></section>
+
+<section class="card" id="tabelas"><div class="card-header"><h2 class="card-title">Tabela</h2></div><div class="table-responsive"><table class="table table-vcenter card-table">
+  <thead><tr><th>Descrição</th><th>Status</th><th class="text-end">Valor</th></tr></thead>
+  <tbody><tr><td>Exemplo A</td><td><span class="badge bg-green-lt">Pago</span></td><td class="text-end neo-text-success">R$ 1.200,00</td></tr>
+  <tr><td>Exemplo B</td><td><span class="badge bg-yellow-lt">Pendente</span></td><td class="text-end neo-text-danger">− R$ 340,00</td></tr></tbody></table></div></section>
+
+<section id="indicadores"><div class="neo-grid">
+  <div class="neo-col-3"><div class="neo-metric tone-blue"><span class="neo-icon-box"><i class="ti ti-folder"></i></span><span><span class="neo-metric-label d-block">Projetos</span><span class="neo-metric-value">12</span></span></div></div>
+  <div class="neo-col-3"><div class="neo-metric tone-green"><span class="neo-icon-box"><i class="ti ti-circle-check"></i></span><span><span class="neo-metric-label d-block">Concluídas</span><span class="neo-metric-value">48</span></span></div></div>
+  <div class="neo-col-3"><div class="neo-metric tone-red"><span class="neo-icon-box"><i class="ti ti-clock-exclamation"></i></span><span><span class="neo-metric-label d-block">Atrasadas</span><span class="neo-metric-value">3</span></span></div></div>
+  <div class="neo-col-3"><div class="neo-metric tone-purple"><span class="neo-icon-box"><i class="ti ti-flag"></i></span><span><span class="neo-metric-label d-block">Épicos</span><span class="neo-metric-value">5</span></span></div></div>
+</div></section>
+
+<section class="card" id="estados"><div class="card-header"><h2 class="card-title">Estados</h2></div><div class="card-body"><div class="row g-3">
+  <div class="col-md-4">{% include "components/feedback/empty_state.html" with icon="inbox" text="Nada por aqui ainda." %}</div>
+  <div class="col-md-4">{% include "components/feedback/error_state.html" with title="Erro" text="Falha ao carregar." %}</div>
+  <div class="col-md-4">{% include "components/feedback/permission_denied.html" %}</div>
+  <div class="col-md-6">{% include "components/feedback/loading.html" %}</div><div class="col-md-6">{% include "components/feedback/skeleton.html" with lines=3 %}</div>
+</div></div></section>
+
+<section class="card" id="overlays"><div class="card-header"><h2 class="card-title">Modal e drawer</h2></div><div class="card-body neo-flex neo-gap-2">
+  <button class="btn" onclick="document.getElementById('ds-modal').showModal()">Abrir modal</button>
+  <button class="btn" onclick="document.getElementById('ds-drawer').showModal()">Abrir drawer</button>
+  <button class="btn" onclick="neoToast('Exemplo de toast')">Toast</button>
+</div></section>
+</div>
+<dialog id="ds-modal" class="neo-dialog neo-dialog-modal" aria-label="Exemplo"><div class="neo-dialog-body"><h2 class="neo-section-title">Modal</h2><p>Para ações rápidas.</p><form method="dialog"><button class="btn btn-primary">Fechar</button></form></div></dialog>
+<dialog id="ds-drawer" class="neo-dialog neo-dialog-drawer" aria-label="Exemplo"><div class="neo-dialog-body"><h2 class="neo-section-title">Drawer</h2><p>Painel lateral.</p><form method="dialog"><button class="btn btn-primary">Fechar</button></form></div></dialog>
+{% endblock %}

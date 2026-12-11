@@ -422,7 +422,7 @@ class ViewTests(Base):
         labels = [m["label"] for m in r.context["ws_modules"]]
         self.assertIn("Macroentregas", labels)
         self.assertIn("Roadmap", labels)
-        self.assertTemplateUsed(r, "components/sidebar_project.html")
+        self.assertTemplateUsed(r, "components/navigation/sidebar_project.html")
         self.proj.epic_label_plural = "Frentes"
         self.proj.save()
         self.assertIn("Frentes", [m["label"] for m in self.client.get(self.url("list")).context["ws_modules"]])

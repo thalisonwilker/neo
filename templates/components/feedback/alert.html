@@ -1,0 +1,4 @@
+{% comment %}Alerta. Params: kind (success|info|warning|danger|error), text, dismissible, icon (opcional).{% endcomment %}
+{% with k=kind|default:"info" %}<div class="neo-alert neo-alert-{% if k == 'error' %}danger{% else %}{{ k }}{% endif %}" role="{% if k == 'error' or k == 'danger' %}alert{% else %}status{% endif %}">
+  <i class="ti ti-{% if icon %}{{ icon }}{% elif k == 'success' %}circle-check{% elif k == 'warning' %}alert-triangle{% elif k == 'error' or k == 'danger' %}alert-octagon{% else %}info-circle{% endif %}" aria-hidden="true"></i>
+  <span class="neo-alert-text">{{ text }}</span>{% if dismissible %}<button type="button" class="neo-alert-close" aria-label="Fechar" onclick="this.parentElement.remove()"><i class="ti ti-x"></i></button>{% endif %}</div>{% endwith %}

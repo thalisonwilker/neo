@@ -1,2 +1,2 @@
 {% extends "base.html" %}{% block title %}Anotação{% endblock %}
-{% block content %}<div style="max-width:820px">{% url 'notes:list' as back %}{% include "components/form_card.html" with form=form title="Anotação (suporta Markdown)" cancel=back %}</div>{% endblock %}
+{% block content %}<div class="neo-maxw-lg">{% url 'notes:list' as back %}{% include "components/forms/form_card.html" with form=form title="Anotação (suporta Markdown)" cancel=back %}</div>{% endblock %}

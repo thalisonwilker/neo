@@ -1,0 +1,2 @@
+{% comment %}Esqueleto de carregamento. Params: lines (inteiro, padrão 3).{% endcomment %}
+<div class="neo-skeleton" aria-hidden="true">{% for i in "123456"|make_list %}{% if forloop.counter <= lines|default:3 %}<span class="neo-skeleton-line"></span>{% endif %}{% endfor %}</div>

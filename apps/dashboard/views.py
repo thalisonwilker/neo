@@ -68,7 +68,7 @@ def week(request):
     if request.GET.get("projeto", "").isdigit():
         project = get_object_or_404(Project, pk=request.GET["projeto"], owner=request.user)
     ctx = svc.week_context(request.user, _parse_date(request.GET.get("start")), _parse_date(request.GET.get("sel")), project)
-    return render(request, "components/weekly_calendar.html", ctx)
+    return render(request, "components/widgets/weekly_calendar.html", ctx)
 
 
 @require_GET

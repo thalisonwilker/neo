@@ -1,7 +1,7 @@
 {% url 'tasks:create' as new_task_url %}<div class="neo-card" id="focus-card">
   <div class="neo-card-head"><h3><i class="ti ti-target"></i>Meu foco hoje</h3><a class="neo-link" href="{% url 'tasks:list' %}">Ver todas</a></div>
   <div class="pb-2">
-    {% for t in focus %}{% include "components/task_row.html" with dash=True %}
-    {% empty %}{% include "components/empty_state.html" with icon="confetti" text="Nada prioritário para hoje." url=new_task_url action="Nova tarefa" %}{% endfor %}
+    {% for t in focus %}{% include "components/cards/task_row.html" with dash=True %}
+    {% empty %}{% include "components/feedback/empty_state.html" with icon="confetti" text="Nada prioritário para hoje." url=new_task_url action="Nova tarefa" %}{% endfor %}
   </div>
 </div>

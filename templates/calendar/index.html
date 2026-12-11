@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block title %}Calendário{% endblock %}
 {% block head %}<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>{% endblock %}
 {% block content %}
-<div class="page-header d-flex justify-content-between align-items-center"><h2 class="page-title">Calendário</h2>
+<div class="neo-page-header"><h1 class="neo-page-title">Calendário</h1>
   <a class="btn btn-primary" href="{% url 'calendar:create' %}"><i class="ti ti-plus me-1"></i>Novo evento</a></div>
 <div class="card"><div class="card-body"><div id="calendar"></div></div></div>
 {% endblock %}

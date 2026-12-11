@@ -117,6 +117,11 @@
 - **SC-003**: [User satisfaction metric, e.g., "90% of users successfully complete primary task on first attempt"]
 - **SC-004**: [Business metric, e.g., "Reduce support tickets related to [X] by 50%"]
 
+## Conformidade visual *(obrigatória para features com interface)*
+
+- Usa o Neo Design System (layouts, padrões e componentes existentes; novos componentes justificados).
+- Estados previstos: vazio, erro, carregando, validação; temas claro/escuro; responsivo; acessível (WCAG 2.2 AA).
+
 ## Assumptions
 
 <!--

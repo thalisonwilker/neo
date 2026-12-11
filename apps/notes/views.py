@@ -68,7 +68,7 @@ class NoteDetail(OwnedQuerysetMixin, DetailView):
 
 class NoteDelete(OwnedQuerysetMixin, DeleteView):
     model = Note
-    template_name = "components/confirm_delete.html"
+    template_name = "components/feedback/confirm_delete.html"
     success_url = reverse_lazy("notes:list")
 
     def form_valid(self, form):

@@ -1,0 +1,11 @@
+{% load neo %}{# p = projeto anotado por services.projects_in_progress #}
+<a class="neo-project-row" href="{% url 'projects:detail' p.pk %}">
+  <span class="neo-icon-box" style="background:rgba({{ p.type.color|hex_rgb }},.2);color:{{ p.type.color }}"><i class="ti ti-{{ p.type.icon }}"></i></span>
+  <span class="neo-minw0"><span class="name d-block">{{ p.name }}</span><small>{{ p.type.name }}</small></span>
+  <span class="neo-progress neo-progress-col"><b>{{ p.pct }}%</b><span class="track"><span class="fill d-block" style="width:{{ p.pct }}%;background:{{ p.type.color }}"></span></span></span>
+  <span class="neo-project-meta">
+    <span><i class="ti ti-stack-2"></i>{{ p.total_tasks }} tarefa{{ p.total_tasks|pluralize }}</span>
+    <span><i class="ti ti-calendar-event"></i>{% if p.next_due %}Prazo: {{ p.next_due|due_label }}{% else %}Sem prazo{% endif %}</span>
+  </span>
+  <i class="ti ti-chevron-right"></i>
+</a>

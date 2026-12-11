@@ -30,7 +30,7 @@
   <div class="neo-col-6"><div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-alert-triangle text-danger"></i>Contas atrasadas</h3></div>
     {% include "finance/_tx_rows.html" with items=overdue compact=True due=True %}</div></div>
   <div class="neo-col-6"><div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-repeat"></i>Despesas recorrentes</h3><a class="neo-link" href="{% url 'finance:recurrences' project.pk %}">Gerenciar</a></div>
-    {% for r in recurring %}<div class="fin-row"><span><i class="ti ti-repeat me-1"></i>{{ r.title }}{% if r.is_subscription %} <span class="neo-pill" style="--c:167,139,250;color:#A78BFA">assinatura</span>{% endif %}<small class="d-block text-secondary">{{ r.get_frequency_display }}</small></span><b>{{ r.amount|money:r.currency }}</b></div>
+    {% for r in recurring %}<div class="fin-row"><span><i class="ti ti-repeat me-1"></i>{{ r.title }}{% if r.is_subscription %} <span class="neo-pill tone-purple">assinatura</span>{% endif %}<small class="d-block text-secondary">{{ r.get_frequency_display }}</small></span><b>{{ r.amount|money:r.currency }}</b></div>
     {% empty %}<div class="neo-empty">Nenhuma recorrência ativa.</div>{% endfor %}</div></div>
   <div class="neo-col-12"><div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-stack-2"></i>Custo por {{ project.epic_singular|lower }}</h3></div>
     {% for c in epic_costs %}<a class="fin-row" href="{{ c.epic.get_absolute_url }}?aba=financeiro"><span><small class="text-secondary me-1">{{ c.epic.code }}</small>{{ c.epic.name }}</span><span><b class="text-danger">{{ c.cost|money:cur }}</b> <small class="text-secondary">+ {{ c.committed|money:cur }} comprometido</small></span></a>

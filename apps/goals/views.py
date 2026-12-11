@@ -54,7 +54,7 @@ class GoalDetail(OwnedQuerysetMixin, DetailView):
 
 class GoalDelete(OwnedQuerysetMixin, DeleteView):
     model = Goal
-    template_name = "components/confirm_delete.html"
+    template_name = "components/feedback/confirm_delete.html"
     success_url = reverse_lazy("goals:list")
 
     def form_valid(self, form):

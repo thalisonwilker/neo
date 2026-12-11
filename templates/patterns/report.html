@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% comment %}Padrão RELATÓRIO. Blocos: filters, indicators, charts, tables.{% endcomment %}
+{% block content %}
+{% include "components/headers/page_header.html" with title=page_title description=page_description %}
+{% block filters %}{% endblock %}{% block indicators %}{% endblock %}{% block charts %}{% endblock %}{% block tables %}{% endblock %}
+{% endblock %}

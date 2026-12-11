@@ -1,0 +1,11 @@
+{% extends "layouts/base.html" %}
+{% comment %}Layout de autenticação: sem sidebar; cartão central com a marca.{% endcomment %}
+{% block shell %}
+<main class="neo-auth" id="main-content">
+  <div class="neo-auth-card">
+    <div class="neo-auth-brand"><i class="ti ti-hexagon-letter-n"></i><span>Neo</span></div>
+    {% for message in messages %}{% include "components/feedback/alert.html" with kind=message.tags text=message dismissible=True %}{% endfor %}
+    {% block auth %}{% endblock %}
+  </div>
+</main>
+{% endblock %}

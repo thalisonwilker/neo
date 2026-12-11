@@ -1,2 +1,3 @@
-{% extends "layouts/base.html" %}
-{% block sidebar %}{% include "components/sidebar_project.html" %}{% endblock %}
+{% extends "layouts/app_shell.html" %}
+{% comment %}Layout contextual: sidebar do projeto (módulos habilitados), seletor de projetos e retorno ao Workspace Global.{% endcomment %}
+{% block sidebar %}{% include "components/navigation/sidebar_project.html" %}{% endblock %}

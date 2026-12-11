@@ -1,0 +1,77 @@
+/* Layouts: shell (sidebar + topbar + conteúdo). Usa apenas tokens. */
+/* ---------- Shell: sidebar + topbar + conteúdo ---------- */
+.neo-app { min-height: 100vh; }
+.neo-sidebar {
+  position: fixed; inset: 0 auto 0 0; width: var(--neo-sidebar-w); z-index: 1040;
+  display: flex; flex-direction: column; background: var(--neo-sidebar);
+  border-right: 1px solid var(--neo-border); overflow-y: auto; overflow-x: hidden;
+  transition: width .18s ease, transform .2s ease;
+}
+.neo-main { margin-left: var(--neo-sidebar-w); min-width: 0; transition: margin-left .18s ease; }
+.neo-topbar {
+  position: sticky; top: 0; z-index: 1020; height: var(--neo-topbar-h); display: flex; align-items: center; gap: 12px;
+  padding: 0 var(--neo-pad); background: color-mix(in srgb, var(--neo-bg) 88%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid transparent;
+}
+.neo-content { padding: 8px var(--neo-pad) var(--neo-pad); width: 100%; }
+.neo-brand { display: flex; align-items: center; gap: 10px; height: var(--neo-topbar-h); padding: 0 20px; color: var(--neo-text); font-weight: 700; font-size: 1.4rem; text-decoration: none; flex-shrink: 0; }
+.neo-brand:hover { color: var(--neo-text); }
+.neo-brand i { font-size: 2rem; color: var(--neo-primary); }
+.neo-nav { padding: 6px 12px 16px; display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.neo-nav-section { padding: 18px 12px 8px; font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--neo-muted); white-space: nowrap; }
+.neo-nav-divider { height: 1px; background: var(--neo-border); margin: 12px 8px; }
+.neo-nav-link {
+  display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: var(--neo-radius-sm);
+  color: var(--neo-muted); font-size: .9rem; font-weight: 500; text-decoration: none; white-space: nowrap;
+}
+.neo-nav-link i { font-size: 1.25rem; width: 22px; text-align: center; flex-shrink: 0; }
+.neo-nav-link:hover { background: var(--neo-hover); color: var(--neo-text); }
+.neo-nav-link.active { background: var(--neo-active-bg); color: var(--neo-text); }
+.neo-nav-link.active i { color: var(--neo-primary); }
+.neo-nav-link .neo-count { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 99px; font-size: .72rem; text-align: center; background: var(--neo-hover); color: var(--neo-muted); }
+.neo-nav-link.active .neo-count { background: rgba(var(--neo-primary-rgb), .28); color: var(--neo-text); }
+.neo-nav-link.neo-add { color: var(--neo-muted); }
+.neo-project-head { padding: 12px; margin: 0 12px 4px; border: 1px solid var(--neo-border); border-radius: var(--neo-radius); background: var(--neo-card); }
+.neo-project-head .neo-icon-box { width: 38px; height: 38px; font-size: 1.2rem; }
+.neo-sidebar-foot { padding: 8px 12px 16px; border-top: 1px solid var(--neo-border); display: flex; flex-direction: column; gap: 2px; }
+.neo-sidebar-backdrop { display: none; position: fixed; inset: 0; background: var(--neo-overlay); z-index: 1035; }
+
+html.sidebar-collapsed { --neo-sidebar-w: var(--neo-sidebar-w-collapsed); }
+html.sidebar-collapsed .neo-label,
+html.sidebar-collapsed .neo-nav-section,
+html.sidebar-collapsed .neo-count,
+html.sidebar-collapsed .neo-project-head .neo-meta { display: none; }
+html.sidebar-collapsed .neo-nav-link { justify-content: center; padding: 10px 0; }
+html.sidebar-collapsed .neo-brand { justify-content: center; padding: 0; }
+html.sidebar-collapsed .neo-project-head { padding: 8px; margin: 0 8px 4px; display: flex; justify-content: center; }
+
+/* Topbar */
+.neo-search { position: relative; flex: 1; max-width: 520px; }
+.neo-search i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--neo-muted); }
+.neo-search input { padding-left: 40px; height: 40px; background: var(--neo-card); border-color: var(--neo-border); }
+.neo-topbar .btn-icon { width: 40px; height: 40px; border-radius: 10px; background: transparent; border-color: transparent; color: var(--neo-muted); position: relative; }
+.neo-topbar .btn-icon:hover { background: var(--neo-hover); color: var(--neo-text); }
+.neo-badge-dot { position: absolute; top: 8px; right: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--neo-danger); border: 2px solid var(--neo-bg); }
+.neo-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--neo-card-2); border: 1px solid var(--neo-border); color: var(--neo-text); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+.neo-menu-toggle { display: none; }
+
+
+/* ---------- Cabeçalho de página (patterns/page.html) ---------- */
+.neo-page-header { margin-bottom: var(--neo-space-5); display: flex; justify-content: space-between; align-items: flex-start; gap: var(--neo-space-4); flex-wrap: wrap; }
+.neo-page-header-main { display: flex; align-items: center; gap: var(--neo-space-3); min-width: 0; }
+.neo-page-icon { width: var(--neo-icon-box); height: var(--neo-icon-box); border-radius: var(--neo-radius-sm); display: grid; place-items: center; background: rgba(var(--neo-primary-rgb), .16); color: var(--neo-primary); flex-shrink: 0; }
+.neo-page-actions { display: flex; gap: var(--neo-space-2); flex-wrap: wrap; align-items: center; }
+
+/* ---------- Administração ---------- */
+.neo-admin { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--neo-space-6); }
+.neo-admin-nav { display: flex; flex-direction: column; gap: var(--neo-space-1); }
+.neo-admin-nav a { display: flex; align-items: center; gap: var(--neo-space-3); padding: var(--neo-space-2) var(--neo-space-3); border-radius: var(--neo-radius-sm); color: var(--neo-muted); text-decoration: none !important; }
+.neo-admin-nav a:hover { background: var(--neo-hover); color: var(--neo-text); } .neo-admin-nav a.active { background: var(--neo-active-bg); color: var(--neo-text); }
+@media (max-width: 767.98px) { .neo-admin { grid-template-columns: 1fr; } .neo-admin-nav { flex-direction: row; overflow-x: auto; } }
+
+/* ---------- Autenticação ---------- */
+.neo-auth { min-height: 100vh; display: grid; place-items: center; padding: var(--neo-space-6); background: var(--neo-bg); }
+.neo-auth-card { width: min(420px, 100%); background: var(--neo-card); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-lg); box-shadow: var(--neo-shadow-lg); padding: var(--neo-space-8); }
+.neo-auth-brand { display: flex; align-items: center; justify-content: center; gap: var(--neo-space-2); font-size: var(--neo-fs-2xl); font-weight: var(--neo-fw-bold); margin-bottom: var(--neo-space-6); }
+.neo-auth-brand i { font-size: 2.5rem; color: var(--neo-primary); }
+.neo-form-narrow { max-width: 720px; }

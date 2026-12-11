@@ -1,0 +1,37 @@
+<script>
+(function () {
+  var canvas = document.getElementById('chart-productivity');
+  if (!canvas || !window.Chart) return;
+  var el = document.getElementById('productivity-data');
+  var data = el ? JSON.parse(el.textContent) : { labels: [], dates: [], values: [] };
+  var chart;
+  function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  function build() {
+    if (chart) chart.destroy();
+    var muted = css('--neo-muted'), grid = css('--neo-border');
+    chart = new Chart(canvas, {
+      type: 'bar',
+      data: { labels: data.labels, datasets: [{ label: 'Concluídas', data: data.values, backgroundColor: neoToken('--neo-primary'), hoverBackgroundColor: neoToken('--neo-primary-hover'), borderRadius: 4, maxBarThickness: 44 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: {
+          title: function (items) { return data.dates[items[0].dataIndex]; },
+          label: function (c) { return c.parsed.y + (c.parsed.y === 1 ? ' tarefa concluída' : ' tarefas concluídas'); } } } },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0, color: muted }, grid: { color: grid }, border: { display: false } },
+          x: { ticks: { color: muted, maxRotation: 0, autoSkip: true }, grid: { display: false }, border: { color: grid } } }
+      }
+    });
+  }
+  function load(url) {
+    return fetch(url, { headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' })
+      .then(function (r) { return r.json(); }).then(function (d) { data = d; build(); });
+  }
+  var sel = document.getElementById('productivity-range');
+  function reload() { var u = new URL(sel.dataset.url, location.origin); u.searchParams.set('dias', sel.value); return load(u); }
+  if (el) build(); else reload();
+  sel.addEventListener('change', reload);
+  document.body.addEventListener('neo:tasks-changed', reload);
+  document.addEventListener('neo:theme', build);
+})();
+</script>

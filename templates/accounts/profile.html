@@ -1,2 +1,4 @@
-{% extends "base.html" %}{% block title %}Perfil{% endblock %}
-{% block content %}<div style="max-width:640px">{% url 'dashboard:home' as home %}{% include "components/form_card.html" with form=form title="Meu perfil" cancel=home %}</div>{% endblock %}
+{% extends "layouts/administration.html" %}{% block title %}Perfil{% endblock %}
+{% block admin_content %}{% url 'dashboard:home' as home %}
+{% include "components/headers/page_header.html" with title="Meu perfil" description="Dados da conta e preferências." icon="user" %}
+{% include "components/forms/form_card.html" with form=form title="Dados pessoais" cancel=home %}{% endblock %}

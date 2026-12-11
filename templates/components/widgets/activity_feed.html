@@ -1,0 +1,10 @@
+{% load neo %}
+<div class="neo-card">
+  <div class="neo-card-head"><h3><i class="ti ti-activity"></i>Atividades recentes</h3>{% if project %}<a class="neo-link" href="{% url 'dashboard:project_activities' project.pk %}">Ver todas</a>{% endif %}</div>
+  <div class="pb-2">
+    {% for a in activities %}
+    <div class="neo-feed-item"><i class="ti ti-{{ a.description|activity_icon }}"></i>
+      <span><span class="t d-block">{{ a.description }}</span><span class="s">{{ a.created_at|ago }}</span></span></div>
+    {% empty %}{% include "components/feedback/empty_state.html" with icon="activity" text="As atividades aparecerão aqui." %}{% endfor %}
+  </div>
+</div>

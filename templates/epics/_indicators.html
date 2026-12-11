@@ -1,5 +1,5 @@
 <div id="epic-indicators" {% if oob %}hx-swap-oob="true"{% endif %}>
-  <div class="neo-progress mb-3" style="max-width:560px">
+  <div class="neo-maxw-sm neo-progress mb-3">
     {% if stats.no_data %}<span class="text-secondary small">Sem {% if stats.method == 'effort' %}estimativas{% else %}tarefas{% endif %} suficientes para calcular o progresso.</span>
     {% else %}<b>{{ stats.pct }}%</b><span class="track"><span class="fill d-block" style="width:{{ stats.pct }}%;background:{{ epic.color }}"></span></span>{% endif %}
     <span class="text-secondary small">{{ project.get_progress_method_display }}</span>

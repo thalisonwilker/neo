@@ -1,0 +1,11 @@
+{% extends "layouts/global_workspace.html" %}
+{% comment %}Layout administrativo: configurações, tipos de projeto, perfil, backup e auditoria. Adiciona navegação secundária.{% endcomment %}
+{% block content %}
+<div class="neo-admin">
+  <nav class="neo-admin-nav" aria-label="Administração">
+    <a class="{% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'accounts:profile' %}"><i class="ti ti-user"></i>Perfil</a>
+    <a class="{% if 'type_' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'projects:type_list' %}"><i class="ti ti-category"></i>Tipos de projeto</a>
+  </nav>
+  <div class="neo-admin-body">{% block admin_content %}{% endblock %}</div>
+</div>
+{% endblock %}

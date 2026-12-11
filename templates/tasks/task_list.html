@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block title %}Tarefas{% endblock %}
 {% block content %}
-<div class="page-header d-flex justify-content-between align-items-center"><h2 class="page-title">Tarefas</h2>
+<div class="neo-page-header"><h1 class="neo-page-title">Tarefas</h1>
   <div class="d-flex gap-2">
     {% if not ws_project %}<div class="btn-group"><a class="btn active" href="{% url 'tasks:list' %}">Lista</a><a class="btn" href="{% url 'tasks:kanban' %}">Kanban</a><a class="btn" href="{% url 'calendar:index' %}">Calendário</a></div>{% endif %}
     <a class="btn btn-primary" href="{% url 'tasks:create' %}{% if ws_project %}?projeto={{ ws_project.pk }}{% endif %}"><i class="ti ti-plus me-1"></i>Nova tarefa</a></div></div>

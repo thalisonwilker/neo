@@ -1,0 +1,5 @@
+{% comment %}Campos empilhados (uma coluna), p/ autenticação e painéis estreitos. Param: form.{% endcomment %}
+{% if form.non_field_errors %}{% include "components/feedback/alert.html" with kind="danger" text=form.non_field_errors %}{% endif %}
+{% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+  {% for e in field.errors %}<div class="neo-field-error" role="alert">{{ e }}</div>{% endfor %}
+  {% if field.help_text %}<div class="form-hint">{{ field.help_text|safe }}</div>{% endif %}</div>{% endfor %}

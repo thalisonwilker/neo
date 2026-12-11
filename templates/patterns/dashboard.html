@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% comment %}Padrão DASHBOARD. Blocos: header_actions, indicators, widgets.{% endcomment %}
+{% block content %}
+{% include "components/headers/page_header.html" with title=page_title description=page_description icon=page_icon %}
+<div class="neo-stack"><section aria-label="Indicadores">{% block indicators %}{% endblock %}</section>{% block widgets %}{% endblock %}</div>
+{% endblock %}

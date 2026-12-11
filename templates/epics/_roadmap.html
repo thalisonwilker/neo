@@ -18,7 +18,7 @@
       {% else %}<span class="neo-bar-none">sem datas neste período</span>{% endif %}
     </div>
   </div>
-  {% empty %}{% include "components/empty_state.html" with icon="timeline" text="Nada para exibir no roadmap." %}{% endfor %}
+  {% empty %}{% include "components/feedback/empty_state.html" with icon="timeline" text="Nada para exibir no roadmap." %}{% endfor %}
   {% if road.milestones %}<div class="neo-road-row"><div class="neo-road-label"><i class="ti ti-flag-3 me-1"></i>Marcos</div>
     <div class="neo-road-track">{% for m in road.milestones %}<span class="neo-ms {% if m.m.status == 'done' %}done{% elif m.m.is_late %}late{% endif %}" style="left:{{ m.left|stringformat:".2f" }}%" title="{{ m.m.name }} · {{ m.m.due_date|date:'d/m/Y' }}"><i></i></span>{% endfor %}</div></div>{% endif %}
 </div>

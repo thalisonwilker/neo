@@ -157,6 +157,8 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX [P] Additional unit tests (if requested) in tests/unit/
 - [ ] TXXX Security hardening
 - [ ] TXXX Run quickstart.md validation
+- [ ] TXXX [P] Design System: reutilizar componentes/tokens, sem cores literais; atualizar `docs/design-system/` e a UI Gallery se houver componente novo
+- [ ] TXXX [P] Validar tema claro/escuro, mobile (390px), foco/teclado e estados vazio/erro; rodar `apps/core/tests_design_system.py`
 
 ---
 

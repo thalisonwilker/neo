@@ -1,4 +1,4 @@
 {% extends "base.html" %}{% block title %}{% if epic %}Editar {{ epic.code }}{% else %}Novo {{ project.epic_singular|lower }}{% endif %}{% endblock %}
-{% block content %}<div style="max-width:900px">
-  {% include "components/form_card.html" with form=form title=form_title cancel=cancel %}
+{% block content %}<div class="neo-maxw-xl">
+  {% include "components/forms/form_card.html" with form=form title=form_title cancel=cancel %}
 </div>{% endblock %}

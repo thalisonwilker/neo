@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% comment %}Padrão FORMULÁRIO. Defina page_title, form, cancel_url.{% endcomment %}
+{% block content %}
+{% include "components/headers/page_header.html" with title=page_title description=page_description %}
+<div class="neo-form-narrow">{% include "components/forms/form_card.html" with form=form title=form_title cancel=cancel_url %}</div>
+{% endblock %}

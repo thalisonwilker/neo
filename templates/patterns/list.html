@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% comment %}Padrão LISTAGEM. Blocos: filters, items, empty. Defina page_title, page_description, create_url, create_label.{% endcomment %}
+{% block content %}
+{% include "components/headers/page_header.html" with title=page_title description=page_description primary_url=create_url primary_label=create_label %}
+{% block filters %}{% endblock %}
+{% block items %}{% endblock %}
+{% include "components/navigation/pagination.html" %}
+{% endblock %}

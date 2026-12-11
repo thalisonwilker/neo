@@ -1,0 +1,60 @@
+/* Temas: valores dependentes de claro/escuro + ponte para as variáveis do Tabler (sem tocar nos arquivos dele). */
+[data-bs-theme="dark"] {
+  --neo-bg: #0F172A;
+  --neo-sidebar: #111827;
+  --neo-topbar: #0F172A;
+  --neo-card: #162131;
+  --neo-card-2: #1B293D;
+  --neo-border: #293548;
+  --neo-text: #F1F5F9;
+  --neo-muted: #94A3B8;
+  --neo-disabled: #64748B;
+  --neo-hover: rgba(148, 163, 184, .08);
+  --neo-active-bg: rgba(59, 130, 246, .20);
+  --neo-focus: #60A5FA;
+  --neo-overlay: rgba(2, 6, 23, .65);
+  --neo-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  --neo-shadow-lg: 0 12px 32px rgba(0, 0, 0, .45);
+  --neo-hero-opacity: .55;
+  --neo-success-text: #34D399; --neo-danger-text: #F87171; --neo-warning-text: #FBBF24;
+}
+[data-bs-theme="light"] {
+  --neo-bg: #F1F5F9;
+  --neo-sidebar: #FFFFFF;
+  --neo-topbar: #F1F5F9;
+  --neo-card: #FFFFFF;
+  --neo-card-2: #F8FAFC;
+  --neo-border: #E2E8F0;
+  --neo-text: #0F172A;
+  --neo-muted: #64748B;
+  --neo-disabled: #94A3B8;
+  --neo-hover: rgba(15, 23, 42, .05);
+  --neo-active-bg: rgba(59, 130, 246, .12);
+  --neo-focus: #2563EB;
+  --neo-overlay: rgba(15, 23, 42, .45);
+  --neo-shadow: 0 1px 2px rgba(15, 23, 42, .06);
+  --neo-shadow-lg: 0 12px 32px rgba(15, 23, 42, .18);
+  --neo-hero-opacity: .12;
+  --neo-success-text: #047857; --neo-danger-text: #B91C1C; --neo-warning-text: #B45309;
+}
+[data-bs-theme] {
+  --tblr-font-sans-serif: var(--neo-font);
+  --tblr-body-font-family: var(--neo-font);
+  --tblr-body-bg: var(--neo-bg);
+  --tblr-body-color: var(--neo-text);
+  --tblr-bg-surface: var(--neo-card);
+  --tblr-bg-surface-secondary: var(--neo-card-2);
+  --tblr-bg-surface-tertiary: var(--neo-card-2);
+  --tblr-card-bg: var(--neo-card);
+  --tblr-border-color: var(--neo-border);
+  --tblr-border-color-translucent: var(--neo-border);
+  --tblr-secondary-color: var(--neo-muted);
+  --tblr-muted: var(--neo-muted);
+  --tblr-primary: var(--neo-primary);
+  --tblr-primary-rgb: var(--neo-primary-rgb);
+  --tblr-link-color: var(--neo-primary);
+  --tblr-link-color-rgb: var(--neo-primary-rgb);
+  --tblr-border-radius: var(--neo-radius-sm);
+  --tblr-border-radius-lg: var(--neo-radius);
+  --tblr-card-border-color: var(--neo-border);
+}

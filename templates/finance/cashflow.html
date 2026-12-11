@@ -22,8 +22,8 @@
 (function () { var el = document.getElementById('fin-cashflow'); if (!el || !window.Chart) return; var d = JSON.parse(JSON.parse(el.textContent));
   function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); } var muted = css('--neo-muted'), grid = css('--neo-border');
   new Chart(document.getElementById('ch-cashflow'), { type: 'line', data: { labels: d.labels, datasets: [
-    { label: 'Saldo realizado', data: d.closing, borderColor: '#3B82F6', backgroundColor: 'rgba(59,130,246,.15)', fill: true, tension: .25 },
-    { label: 'Saldo projetado', data: d.projected, borderColor: '#F59E0B', borderDash: [6, 4], fill: false, tension: .25 }] },
+    { label: 'Saldo realizado', data: d.closing, borderColor: neoToken('--neo-primary'), backgroundColor: 'rgba(' + neoToken('--neo-primary-rgb') + ',.15)', fill: true, tension: .25 },
+    { label: 'Saldo projetado', data: d.projected, borderColor: neoToken('--neo-warning'), borderDash: [6, 4], fill: false, tension: .25 }] },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: muted, usePointStyle: true } } },
       scales: { y: { ticks: { color: muted }, grid: { color: grid } }, x: { ticks: { color: muted }, grid: { display: false } } } } }); })();
 </script>{% endblock %}

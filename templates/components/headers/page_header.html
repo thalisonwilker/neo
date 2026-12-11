@@ -1,0 +1,16 @@
+{% comment %}
+Cabeçalho padrão de página. Params: title, description, icon, primary_url, primary_label, primary_icon (padrão plus),
+secondary_url, secondary_label. Ações extras: passe `actions="caminho/do/template.html"`.
+Breadcrumbs: incluir antes com components/navigation/breadcrumbs.html.
+{% endcomment %}
+<header class="neo-page-header">
+  <div class="neo-page-header-main">
+    {% if icon %}<span class="neo-page-icon" aria-hidden="true"><i class="ti ti-{{ icon }}"></i></span>{% endif %}
+    <div><h1 class="neo-page-title">{{ title }}</h1>{% if description %}<p class="neo-page-desc">{{ description }}</p>{% endif %}</div>
+  </div>
+  <div class="neo-page-actions">
+    {% if actions %}{% include actions %}{% endif %}
+    {% if secondary_url %}<a class="btn" href="{{ secondary_url }}">{{ secondary_label }}</a>{% endif %}
+    {% if primary_url %}<a class="btn btn-primary" href="{{ primary_url }}"><i class="ti ti-{{ primary_icon|default:'plus' }} me-1" aria-hidden="true"></i>{{ primary_label }}</a>{% endif %}
+  </div>
+</header>

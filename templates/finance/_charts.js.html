@@ -5,7 +5,7 @@
   var d = JSON.parse(JSON.parse(raw.textContent));
   function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
   var muted = css('--neo-muted'), grid = css('--neo-border');
-  var C = { green: '#10B981', red: '#EF4444', blue: '#3B82F6', yellow: '#F59E0B', purple: '#A78BFA' };
+  var C = { green: neoToken('--neo-success'), red: neoToken('--neo-danger'), blue: neoToken('--neo-primary'), yellow: neoToken('--neo-warning'), purple: neoToken('--neo-purple') };
   var brl = function (v) { return 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   var opts = { responsive: true, maintainAspectRatio: false,
     plugins: { legend: { labels: { color: muted, usePointStyle: true } }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + brl(c.parsed.y !== undefined ? c.parsed.y : c.parsed); } } } },
@@ -20,12 +20,12 @@
   make('ch-budget', { type: 'bar', data: { labels: d.budget.map(function (b) { return b.name; }), datasets: [
     { label: 'Orçado', data: d.budget.map(function (b) { return b.amount; }), backgroundColor: C.blue }, { label: 'Realizado', data: d.budget.map(function (b) { return b.realized; }), backgroundColor: C.red },
     { label: 'Comprometido', data: d.budget.map(function (b) { return b.committed; }), backgroundColor: C.yellow }] }, options: opts });
-  var pal = ['#EF4444', '#F97316', '#F59E0B', '#A78BFA', '#3B82F6', '#14B8A6', '#EC4899', '#84CC16'];
+  var pal = neoPalette('--neo-chart-', 8);
   function donut(id, rows, colors) {
     make(id, { type: 'doughnut', data: { labels: rows.map(function (r) { return r.name; }), datasets: [{ data: rows.map(function (r) { return r.total; }), backgroundColor: rows.map(function (r, i) { return r.color || colors[i % colors.length]; }), borderWidth: 0 }] },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: muted, usePointStyle: true } }, tooltip: { callbacks: { label: function (c) { return c.label + ': ' + brl(c.parsed); } } } } } });
   }
-  donut('ch-expcat', d.exp_cat, pal); donut('ch-inccat', d.inc_cat, ['#10B981', '#34D399', '#2DD4BF', '#86EFAC', '#4ADE80']);
+  donut('ch-expcat', d.exp_cat, pal); donut('ch-inccat', d.inc_cat, neoPalette('--neo-chart-pos-', 5));
   var cf = document.getElementById('ch-cashflow');
 })();
 </script>

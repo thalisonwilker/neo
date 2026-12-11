@@ -1,0 +1,10 @@
+{% load neo %}{% url 'notes:create' as new_note_url %}
+<div class="neo-card">
+  <div class="neo-card-head"><h3><i class="ti ti-notes"></i>Anotações recentes</h3><a class="neo-link" href="{% if project %}{% url 'dashboard:project_notes' project.pk %}{% else %}{% url 'notes:list' %}{% endif %}">Ver todas</a></div>
+  <div class="pb-2">
+    {% for n in notes %}
+    <a class="neo-feed-item" href="{{ n.get_absolute_url }}"><i class="ti ti-{% if n.favorite %}pin-filled text-warning{% else %}note{% endif %}"></i>
+      <span><span class="t d-block">{{ n.title }}</span><span class="s">{{ n.updated_at|rel_datetime }}{% if n.favorite %} · Fixada{% endif %}</span></span></a>
+    {% empty %}{% include "components/feedback/empty_state.html" with icon="notes-off" text="Nenhuma anotação ainda." url=new_note_url action="Criar anotação" %}{% endfor %}
+  </div>
+</div>

@@ -12,6 +12,6 @@
   </form>
   <div class="pb-2">
     {% for t in tree %}{% include "epics/_task_node.html" with editable=True %}
-    {% empty %}{% include "components/empty_state.html" with icon="list-check" text="Nenhuma tarefa ainda. Adicione a primeira acima." %}{% endfor %}
+    {% empty %}{% include "components/feedback/empty_state.html" with icon="list-check" text="Nenhuma tarefa ainda. Adicione a primeira acima." %}{% endfor %}
   </div>
 </div>

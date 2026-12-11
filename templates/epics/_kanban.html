@@ -8,7 +8,7 @@
       <div class="neo-ecard kanban-card" draggable="true" data-url="{% url 'epics:set_status' project.pk e.pk %}" style="border-left-color:{{ e.color }}">
         <a class="fw-semibold" href="{{ e.get_absolute_url }}"><small class="text-secondary me-1">{{ e.code }}</small>{{ e.name }}</a>
         <div class="d-flex justify-content-between align-items-center mt-2"><span class="neo-prio neo-prio-{{ e.priority }}">{{ e.priority|prio_label }}</span><span class="small {% if e.is_late %}text-danger{% else %}text-secondary{% endif %}">{{ e.due_date|due_label }}</span></div>
-        <div class="mt-2">{% include "components/epic_progress.html" %}</div>
+        <div class="mt-2">{% include "components/cards/epic_progress.html" %}</div>
         <div class="small text-secondary mt-1">{{ e.stats.done }}/{{ e.stats.total }} tarefas {% if e.is_blocked %}<i class="ti ti-lock text-warning ms-1"></i>{% endif %}</div>
         <form class="mt-2 d-md-none" method="post" action="{% url 'epics:set_status' project.pk e.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
           <select class="form-select form-select-sm" name="status" onchange="this.form.submit()" aria-label="Mover">{% for s in statuses %}<option value="{{ s.pk }}" {% if s.pk == e.status_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></form>

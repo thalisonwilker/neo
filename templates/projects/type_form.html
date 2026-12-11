@@ -1,2 +1,2 @@
 {% extends "base.html" %}{% block title %}Tipo de projeto{% endblock %}
-{% block content %}<div style="max-width:640px">{% url 'projects:type_list' as back %}{% include "components/form_card.html" with form=form title="Tipo de projeto" cancel=back %}</div>{% endblock %}
+{% block content %}<div class="neo-form-narrow">{% url 'projects:type_list' as back %}{% include "components/forms/form_card.html" with form=form title="Tipo de projeto" cancel=back %}</div>{% endblock %}

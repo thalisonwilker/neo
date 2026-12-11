@@ -2,9 +2,9 @@
 {% block fin_doc_title %}Importar movimentações{% endblock %}{% block fin_title %}Importar movimentações{% endblock %}
 {% block fin_actions %}<a class="btn" href="{% url 'finance:tx_list' project.pk %}">Voltar</a>{% endblock %}
 {% block fin %}
-{% if step == "upload" %}<div class="card" style="max-width:700px"><form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="upload"><div class="card-body">
+{% if step == "upload" %}<div class="neo-form-narrow card"><form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="upload"><div class="card-body">
   <p>Envie um arquivo <b>CSV</b> (ou OFX). Nada é gravado até você confirmar a prévia.</p><input class="form-control" type="file" name="file" accept=".csv,.ofx,.txt" required></div><div class="card-footer text-end"><button class="btn btn-primary">Continuar</button></div></form></div>
-{% elif step == "map" %}<div class="card" style="max-width:800px"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="preview"><div class="card-body">
+{% elif step == "map" %}<div class="neo-maxw-lg card"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="preview"><div class="card-body">
   <h3>Mapeamento de colunas</h3><div class="row g-3">{% for f, label, req in fields %}<div class="col-md-6"><label class="form-label {% if req %}required{% endif %}">{{ label }}</label>
     <select class="form-select" name="map_{{ f }}"><option value="">—</option>{% for i, h in headers %}<option value="{{ i }}" {% if mapping|get_item:f == i %}selected{% endif %}>{{ h }}</option>{% endfor %}</select></div>{% endfor %}
     <div class="col-md-6"><label class="form-label">Tipo padrão quando não houver coluna de tipo</label><select class="form-select" name="default_kind"><option value="expense">Despesa</option><option value="income">Receita</option><option value="auto">Pelo sinal do valor (+ receita / − despesa)</option></select></div></div></div>

@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% load neo %}{% block title %}{{ object.title }}{% endblock %}
 {% block content %}
 {% with task=object %}
-<div class="page-header d-flex justify-content-between align-items-start">
-  <div><h2 class="page-title">{{ task.title }}</h2>
+<div class="neo-page-header">
+  <div><h1 class="neo-page-title">{{ task.title }}</h1>
     <div class="text-secondary">
       <span class="badge bg-{{ task.status|status_color }}-lt">{{ task.get_status_display }}</span>
       <span class="badge bg-{{ task.priority|prio_color }}-lt">{{ task.get_priority_display }}</span>

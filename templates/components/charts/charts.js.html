@@ -1,0 +1,14 @@
+{{ m|json_script:"metrics-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  var m = JSON.parse(document.getElementById('metrics-data').textContent);
+  function make(id, cfg) { var el = document.getElementById(id); if (el) return new Chart(el, cfg); }
+  var opts = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } };
+  make('chart-daily', { type: 'line', data: { labels: m.daily.map(function (d) { return d.label; }), datasets: [{ label: 'Concluídas', data: m.daily.map(function (d) { return d.value; }), borderColor: neoToken('--neo-primary'), backgroundColor: 'rgba(' + neoToken('--neo-primary-rgb') + ',.15)', fill: true, tension: .3 }] }, options: opts });
+  make('chart-weekly', { type: 'bar', data: { labels: m.weekly.map(function (d) { return d.label; }), datasets: [{ label: 'Concluídas', data: m.weekly.map(function (d) { return d.value; }), backgroundColor: neoToken('--neo-primary') }] }, options: opts });
+  make('chart-monthly', { type: 'bar', data: { labels: m.monthly.map(function (d) { return d.label; }), datasets: [{ label: 'Concluídas', data: m.monthly.map(function (d) { return d.value; }), backgroundColor: neoToken('--neo-success') }] }, options: opts });
+  make('chart-area', { type: 'doughnut', data: { labels: m.by_area.map(function (d) { return d.name; }), datasets: [{ data: m.by_area.map(function (d) { return d.total; }), backgroundColor: m.by_area.map(function (d) { return d.color; }) }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
+  make('chart-projects', { type: 'bar', data: { labels: m.project_progress.map(function (d) { return d.name; }), datasets: [{ data: m.project_progress.map(function (d) { return d.progress; }), backgroundColor: m.project_progress.map(function (d) { return d.color; }) }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { min: 0, max: 100 } } } });
+})();
+</script>

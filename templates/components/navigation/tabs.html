@@ -1,0 +1,2 @@
+{% comment %}Abas. Params: items [(key, label, url)], current (chave ativa), label (aria-label).{% endcomment %}
+<nav class="neo-tabs-wrap" aria-label="{{ label|default:'Seções' }}"><ul class="neo-tabs">{% for key, text, url in items %}<li><a class="{% if current == key %}active{% endif %}" href="{{ url }}" {% if current == key %}aria-current="page"{% endif %}>{{ text }}</a></li>{% endfor %}</ul></nav>

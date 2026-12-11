@@ -1,0 +1,8 @@
+/* Tipografia base e hierarquia. Inter como família principal. */
+body { font-family: var(--neo-font); background: var(--neo-bg); color: var(--neo-text); -webkit-font-smoothing: antialiased; line-height: var(--neo-lh-base); }
+.neo-page-title { font-size: var(--neo-fs-2xl); font-weight: var(--neo-fw-bold); line-height: var(--neo-lh-tight); margin: 0; }
+.neo-page-desc { color: var(--neo-muted); font-size: var(--neo-fs-md); margin: var(--neo-space-1) 0 0; }
+.neo-section-title { font-size: var(--neo-fs-lg); font-weight: var(--neo-fw-semibold); margin: 0; }
+.neo-text-label { font-size: var(--neo-fs-sm); font-weight: var(--neo-fw-medium); color: var(--neo-muted); }
+.neo-text-help { font-size: var(--neo-fs-xs); color: var(--neo-muted); }
+.neo-text-number { font-size: var(--neo-fs-xl); font-weight: var(--neo-fw-bold); font-variant-numeric: tabular-nums; }

@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block title %}Marcos{% endblock %}
 {% block content %}<div class="neo-stack">
-  {% include "components/breadcrumbs.html" with crumbs=breadcrumbs %}
-  <div class="neo-page-head" style="padding:0"><h1>Marcos e entregas</h1></div>
+  {% include "components/navigation/breadcrumbs.html" with crumbs=breadcrumbs %}
+  <div class="neo-page-header"><h1 class="neo-page-title">Marcos e entregas</h1></div>
   <div class="neo-grid">
     <div class="neo-col-7"><div class="neo-card"><div class="pb-2">
       {% for m in items %}<div class="neo-task {% if m.status == 'done' %}is-done{% endif %}">
@@ -10,7 +10,7 @@
         <span class="neo-due {% if m.is_late %}late{% endif %}" style="width:100px"><i class="ti ti-calendar-event"></i>{{ m.due_date|date:"d/m/Y" }}</span>
         <a class="neo-icon-btn" href="{% url 'epics:milestone_edit' project.pk m.pk %}" aria-label="Editar"><i class="ti ti-edit"></i></a>
         <form method="post" action="{% url 'epics:milestone_delete' project.pk m.pk %}" onsubmit="return confirm('Excluir este marco?')">{% csrf_token %}<button class="neo-icon-btn" aria-label="Excluir"><i class="ti ti-trash"></i></button></form></div>
-      {% empty %}{% include "components/empty_state.html" with icon="flag-3" text="Nenhum marco. Use marcos para entregas importantes que não são tarefas." %}{% endfor %}</div></div></div>
+      {% empty %}{% include "components/feedback/empty_state.html" with icon="flag-3" text="Nenhum marco. Use marcos para entregas importantes que não são tarefas." %}{% endfor %}</div></div></div>
     <div class="neo-col-5"><div class="neo-card"><div class="neo-card-head"><h3>{% if editing %}Editar marco{% else %}Novo marco{% endif %}</h3></div><div class="neo-card-body">
       <form method="post" novalidate>{% csrf_token %}{{ form.non_field_errors }}
         {% for f in form %}<div class="mb-2"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}

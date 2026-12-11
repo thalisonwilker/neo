@@ -68,7 +68,7 @@ class RedesignTests(TestCase):
         self.assertContains(r, "Minhas áreas")
         self.assertContains(r, "Criar novo")
         self.assertTemplateUsed(r, "layouts/global_workspace.html")
-        self.assertTemplateNotUsed(r, "components/sidebar_project.html")
+        self.assertTemplateNotUsed(r, "components/navigation/sidebar_project.html")
 
     def test_four_metrics_with_links(self):
         r = self.client.get(reverse("dashboard:home"))
@@ -171,8 +171,8 @@ class RedesignTests(TestCase):
     def test_theme_and_assets(self):
         r = self.client.get(reverse("dashboard:home"))
         self.assertContains(r, 'data-bs-theme="dark"')
-        self.assertContains(r, "css/neo.css")
-        css = open("static/css/neo.css").read()
+        self.assertContains(r, "neo/css/tokens.css")
+        css = open("static/neo/css/themes.css").read() + open("static/neo/css/tokens.css").read()
         for token in ("#0F172A", "#111827", "#162131", "#293548", "#3B82F6", "#F1F5F9", "#94A3B8"):
             self.assertIn(token, css)
 
@@ -180,8 +180,8 @@ class RedesignTests(TestCase):
     def test_project_workspace_replaces_global_sidebar(self):
         r = self.client.get(reverse("projects:detail", args=[self.proj.pk]))
         self.assertTemplateUsed(r, "layouts/project_workspace.html")
-        self.assertTemplateUsed(r, "components/sidebar_project.html")
-        self.assertTemplateNotUsed(r, "components/sidebar_global.html")
+        self.assertTemplateUsed(r, "components/navigation/sidebar_project.html")
+        self.assertTemplateNotUsed(r, "components/navigation/sidebar_global.html")
         self.assertNotContains(r, "Minhas áreas")
         self.assertContains(r, "Voltar ao Workspace Global")
         self.assertContains(r, "Configurações do projeto")
@@ -195,7 +195,7 @@ class RedesignTests(TestCase):
         for name in ("project_tasks", "project_kanban", "project_calendar", "project_notes", "project_goals", "project_activities"):
             r = self.client.get(reverse(f"dashboard:{name}", args=[self.proj.pk]))
             self.assertEqual(r.status_code, 200, name)
-            self.assertTemplateUsed(r, "components/sidebar_project.html")
+            self.assertTemplateUsed(r, "components/navigation/sidebar_project.html")
         r = self.client.get(reverse("dashboard:project_tasks", args=[self.proj.pk]))
         self.assertContains(r, "Do projeto")
         self.assertNotContains(r, "De outro")

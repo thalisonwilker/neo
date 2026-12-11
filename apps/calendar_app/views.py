@@ -103,7 +103,7 @@ class EventUpdate(OwnedQuerysetMixin, OwnedFormMixin, UpdateView):
 
 class EventDelete(OwnedQuerysetMixin, DeleteView):
     model = Event
-    template_name = "components/confirm_delete.html"
+    template_name = "components/feedback/confirm_delete.html"
     success_url = reverse_lazy("calendar:index")
 
     def form_valid(self, form):

@@ -1,0 +1,6 @@
+{% comment %}Uso: {% include "components/forms/form_card.html" with form=form title="..." cancel=url %}{% endcomment %}
+<div class="card"><div class="card-header"><h3 class="card-title">{{ title }}</h3></div>
+<form method="post" novalidate data-neo-submit>{% csrf_token %}
+  <div class="card-body">{% include "components/forms/fields.html" %}</div>
+  <div class="card-footer text-end"><a href="{{ cancel }}" class="btn">Cancelar</a> <button class="btn btn-primary" type="submit">Salvar</button></div>
+</form></div>

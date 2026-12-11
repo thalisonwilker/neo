@@ -1,0 +1,15 @@
+{% extends "layouts/base.html" %}
+{% comment %}Estrutura única (sidebar + topbar + conteúdo) dos layouts global, contextual e administrativo.{% endcomment %}
+{% block shell %}
+<div class="neo-app">
+  <div class="neo-sidebar-backdrop" id="sidebar-backdrop"></div>
+  <aside class="neo-sidebar" id="sidebar" aria-label="Navegação principal">{% block sidebar %}{% endblock %}</aside>
+  <div class="neo-main">
+    {% include "components/navigation/topbar.html" %}
+    <main class="neo-content" id="main-content" tabindex="-1">
+      {% for message in messages %}{% include "components/feedback/alert.html" with kind=message.tags text=message dismissible=True %}{% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
