@@ -10,7 +10,7 @@ from .models import ChecklistItem, Task
 class TaskForm(OwnedModelForm):
     class Meta:
         model = Task
-        fields = ("title", "description", "project", "parent", "epic", "milestone", "status", "priority", "start_date",
+        fields = ("title", "description", "project", "work_project", "parent", "epic", "milestone", "status", "priority", "start_date",
                   "due_date", "estimate", "spent", "acceptance_criteria", "recurrence", "recurrence_interval")
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3}),
@@ -25,6 +25,7 @@ class TaskForm(OwnedModelForm):
         self.fields["project"].empty_label = "Caixa de entrada (sem projeto)"
         self.fields["parent"].required = False
         self.fields["epic"].required = False
+        self.fields["work_project"].required = False
         self.fields["spent"].required = False
         self.fields["milestone"].required = False
         # só tarefas que ainda podem ter subtarefas (nível 0 ou 1) e nunca a própria tarefa
@@ -48,6 +49,9 @@ class TaskForm(OwnedModelForm):
             data["project"] = parent.project  # subtarefa herda o projeto
             data["epic"] = parent.epic  # e o épico
         project = data.get("project")
+        wp = data.get("work_project")
+        if wp and (project is None or wp.workspace_id != project.pk):
+            self.add_error("work_project", "Precisa pertencer ao mesmo workspace da tarefa.")
         for name in ("epic", "milestone"):
             obj = data.get(name)
             if obj and (project is None or obj.project_id != project.pk):

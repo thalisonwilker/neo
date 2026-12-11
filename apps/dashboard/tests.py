@@ -181,9 +181,9 @@ class RedesignTests(TestCase):
         self.assertTemplateNotUsed(r, "components/navigation/sidebar_global.html")
         self.assertNotContains(r, "Minhas áreas")
         self.assertContains(r, "Voltar ao Workspace Global")
-        self.assertContains(r, "Configurações do projeto")
+        self.assertContains(r, "Configurações do workspace")
         labels = [m["label"] for m in r.context["ws_modules"]]
-        self.assertEqual(labels, ["Visão geral", "Roadmap", "Macroentregas", "Tarefas", "Kanban", "Calendário", "Anotações", "Metas", "Atividades"])
+        self.assertEqual(labels, ["Visão geral", "Roadmap", "Macroentregas", "Tarefas", "Reuniões", "Projetos", "Kanban", "Calendário", "Anotações", "Metas", "Atividades"])
 
     def test_project_pages_use_contextual_layout_and_scope(self):
         other = Project.objects.create(owner=self.a, name="Outro", type=self.type)
@@ -274,10 +274,9 @@ class HomeConsolidationTests(TestCase):
         r = self.client.get(reverse("projects:detail", args=[p.pk]))
         for label in ("Home", "Entrega", "Financeiro", "IA", "Integrações"):
             self.assertContains(r, f'<div class="neo-nav-section">{label}</div>')
-        lst = self.client.get(reverse("projects:list"), {"tipo": t.pk, "ctx": p.pk})
-        self.assertContains(lst, "Cliente X")
+        lst = self.client.get(reverse("workprojects:list", args=[p.pk]))
         self.assertContains(lst, "neo-nav-group")
-        self.assertContains(lst, f"?tipo={t.pk}&amp;ctx={p.pk}")
+        self.assertContains(self.client.get(reverse("meetings:list", args=[p.pk])), "neo-nav-group")
         t2, _ = ProjectType.objects.get_or_create(owner=self.u, name="Hobby")
         p2 = Project.objects.create(owner=self.u, name="Violão", type=t2)
-        self.assertNotContains(self.client.get(reverse("projects:detail", args=[p2.pk])), "neo-nav-group")
+        self.assertContains(self.client.get(reverse("projects:detail", args=[p2.pk])), "neo-nav-group")

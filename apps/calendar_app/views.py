@@ -73,6 +73,7 @@ def feed(request):
                     "url": reverse("epics:milestones", args=[m.project_id]),
                     "color": "#10B981" if m.status == "done" else "#F59E0B"})
     out.extend(_finance_events(u, sd, ed, pid))
+    out.extend(_meeting_events(u, start, end, pid))
     return JsonResponse(out, safe=False)
 
 
@@ -126,3 +127,14 @@ def _finance_events(user, start, end, project_id):
                     "allDay": True, "url": t.get_absolute_url(), "color": "#10B981" if inflow else "#EF4444",
                     "classNames": ["fin-event"]})
     return out
+
+
+def _meeting_events(user, start, end, project_id):
+    """Reuniões não canceladas no período (cor roxa)."""
+    from apps.meetings.models import Meeting
+    qs = Meeting.objects.for_user(user).filter(starts_at__range=(start, end)).exclude(status="canceled")
+    if project_id:
+        qs = qs.filter(workspace_id=project_id)
+    return [{"id": f"m{m.pk}", "title": f"👥 {m.title}", "start": m.starts_at.isoformat(),
+             "end": m.ends_at.isoformat() if m.ends_at else None, "url": m.get_absolute_url(), "color": "#A78BFA"}
+            for m in qs]

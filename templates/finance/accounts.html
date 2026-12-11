@@ -1,9 +1,9 @@
 {% extends "finance/base.html" %}{% load finance_tags %}
 {% block fin_doc_title %}Contas{% endblock %}{% block fin_title %}Contas financeiras{% endblock %}
 {% block fin_actions %}<a class="btn btn-primary" href="{% url 'finance:account_create' project.pk %}"><i class="ti ti-plus me-1"></i>Nova conta</a><a class="btn" href="{% url 'finance:settings' project.pk %}">Voltar</a>{% endblock %}
-{% block fin %}<div class="neo-card"><div class="table-responsive"><table class="table card-table"><thead><tr><th>Conta</th><th>Tipo</th><th>Instituição</th><th class="text-end">Saldo real da conta</th><th class="text-end">Saldo atribuído a este projeto</th><th>Projetos</th><th></th></tr></thead><tbody>
+{% block fin %}<div class="neo-card"><div class="table-responsive"><table class="table card-table"><thead><tr><th>Conta</th><th>Tipo</th><th>Instituição</th><th class="text-end">Saldo real da conta</th><th class="text-end">Saldo atribuído a este workspace</th><th>Workspaces</th><th></th></tr></thead><tbody>
   {% for r in rows %}<tr class="{% if not r.a.active %}fin-canceled{% endif %}"><td><b>{{ r.a.name }}</b></td><td>{{ r.a.get_kind_display }}</td><td>{{ r.a.institution|default:"—" }}</td>
     <td class="text-end">{{ r.real|money:r.a.currency }}</td><td class="text-end">{{ r.project_share|money:r.a.currency }}</td>
     <td>{% for pr in r.a.projects.all %}{{ pr.name }}{% if not forloop.last %}, {% endif %}{% empty %}todos{% endfor %}</td><td><a class="neo-icon-btn" href="{% url 'finance:account_edit' project.pk r.a.pk %}" aria-label="Editar"><i class="ti ti-edit"></i></a></td></tr>
   {% empty %}<tr><td colspan="7"><div class="neo-empty">Nenhuma conta. Contas são opcionais e não exigem integração bancária.</div></td></tr>{% endfor %}</tbody></table></div>
-  <div class="neo-card-body small text-secondary">O saldo real inclui todos os projetos que usam a conta; o saldo atribuído considera só as liquidações deste projeto. Não guarde senhas nem credenciais bancárias.</div></div>{% endblock %}
+  <div class="neo-card-body small text-secondary">O saldo real inclui todos os workspaces que usam a conta; o saldo atribuído considera só as liquidações deste workspace. Não guarde senhas nem credenciais bancárias.</div></div>{% endblock %}

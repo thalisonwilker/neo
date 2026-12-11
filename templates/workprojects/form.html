@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}{% if obj %}Editar projeto{% else %}Novo projeto{% endif %}{% endblock %}
+{% block content %}<div class="neo-stack">
+  {% include "components/navigation/breadcrumbs.html" with crumbs=breadcrumbs %}
+  <div class="neo-form-narrow">{% url 'workprojects:list' ws.pk as back %}{% include "components/forms/form_card.html" with form=form title="Projeto" cancel=back %}</div>
+</div>{% endblock %}

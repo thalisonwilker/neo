@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load neo %}{% block title %}{{ object.name }}{% endblock %}
 {% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>{% endblock %}
-{% block content %}
+{% block content %}{% url 'workprojects:list' object.pk as projects_url %}{% url 'meetings:list' object.pk as meetings_url %}
 {% url 'tasks:create' as new_task_base %}
 <div class="neo-stack">
   <section class="neo-hero">
@@ -30,7 +30,17 @@
       <div class="neo-card">
         <div class="neo-card-head"><h3><i class="ti ti-target"></i>Tarefas prioritárias</h3><a class="btn btn-sm btn-primary" href="{{ new_task_base }}?projeto={{ object.pk }}&next={{ request.path }}"><i class="ti ti-plus me-1"></i>Nova tarefa</a></div>
         <div class="pb-2">{% for t in priority_tasks %}{% include "components/cards/task_row.html" %}
-          {% empty %}{% include "components/feedback/empty_state.html" with icon="confetti" text="Nenhuma tarefa aberta neste projeto." %}{% endfor %}</div>
+          {% empty %}{% include "components/feedback/empty_state.html" with icon="confetti" text="Nenhuma tarefa aberta neste workspace." %}{% endfor %}</div>
+      </div>
+      <div class="neo-card">
+        {% include "components/headers/section_header.html" with title="Projetos" icon="folders" url=projects_url label="Ver todos" %}
+        <div class="pb-2">{% for wp in ws_projects_list %}<a class="neo-feed-item" href="{{ wp.get_absolute_url }}"><i class="ti ti-folder"></i><span><span class="t d-block">{{ wp.name }}</span><span class="s">{{ wp.get_status_display }} · {{ wp.progress }}%</span></span></a>
+          {% empty %}{% include "components/feedback/empty_state.html" with icon="folders" text="Nenhum projeto neste workspace." %}{% endfor %}</div>
+      </div>
+      <div class="neo-card">
+        {% include "components/headers/section_header.html" with title="Próximas reuniões" icon="users" url=meetings_url label="Ver todas" %}
+        <div class="pb-2">{% for m in ws_meetings %}<a class="neo-feed-item" href="{{ m.get_absolute_url }}"><i class="ti ti-users"></i><span><span class="t d-block">{{ m.title }}</span><span class="s">{{ m.starts_at|date:"d/m/Y H:i" }}</span></span></a>
+          {% empty %}{% include "components/feedback/empty_state.html" with icon="users" text="Nenhuma reunião agendada." %}{% endfor %}</div>
       </div>
       {% if object.epics_enabled %}<div hx-get="{% url 'epics:widget' object.pk %}" hx-trigger="load" hx-swap="outerHTML"><div class="neo-card neo-loading"><div class="neo-empty">Carregando…</div></div></div>{% endif %}
       <div class="neo-card">

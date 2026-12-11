@@ -18,7 +18,7 @@ class Goal(OwnedModel):
                                        help_text="Opcional. Sem alvo, o progresso vem dos projetos e tarefas vinculados.")
     current_value = models.DecimalField("valor atual", max_digits=12, decimal_places=2, default=0)
     unit = models.CharField("unidade", max_length=20, blank=True)
-    projects = models.ManyToManyField("projects.Project", verbose_name="projetos", blank=True, related_name="goals")
+    projects = models.ManyToManyField("projects.Project", verbose_name="workspaces", blank=True, related_name="goals")
     tasks = models.ManyToManyField("tasks.Task", verbose_name="tarefas", blank=True, related_name="goals")
 
     class Meta:

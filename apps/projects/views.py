@@ -14,7 +14,7 @@ from .forms import ProjectForm, ProjectTypeForm
 from .models import Project, ProjectType
 
 
-# ---------- Tipos de projeto ----------
+# ---------- Tipos de workspace ----------
 class TypeList(OwnedQuerysetMixin, ListView):
     model = ProjectType
     template_name = "projects/type_list.html"
@@ -85,11 +85,11 @@ class ProjectCreate(OwnedFormMixin, CreateView):
     model = Project
     form_class = ProjectForm
     template_name = "projects/project_form.html"
-    success_message = "Projeto criado."
+    success_message = "Workspace criado."
 
     def form_valid(self, form):
         resp = super().form_valid(form)
-        log_activity(self.request.user, f"Projeto “{self.object.name}” criado.", self.object)
+        log_activity(self.request.user, f"Workspace “{self.object.name}” criado.", self.object)
         return resp
 
 
@@ -97,11 +97,11 @@ class ProjectUpdate(OwnedQuerysetMixin, OwnedFormMixin, UpdateView):
     model = Project
     form_class = ProjectForm
     template_name = "projects/project_form.html"
-    success_message = "Projeto atualizado."
+    success_message = "Workspace atualizado."
 
     def form_valid(self, form):
         resp = super().form_valid(form)
-        log_activity(self.request.user, f"Projeto “{self.object.name}” atualizado.", self.object)
+        log_activity(self.request.user, f"Workspace “{self.object.name}” atualizado.", self.object)
         return resp
 
 
@@ -128,6 +128,8 @@ class ProjectDetail(OwnedQuerysetMixin, DetailView):
             stats=agg, pct=round(agg["done"] * 100 / agg["total"]) if agg["total"] else (100 if p.status == "done" else 0),
             priority_tasks=list(open_tasks.select_related("project", "project__type").order_by("-priority", "due_date", "id")[:6]),
             upcoming=list(open_tasks.filter(due_date__isnull=False).order_by("due_date")[:5]),
+            ws_projects_list=list(p.work_projects.exclude(status__in=("done", "canceled")).order_by("due_date", "-created_at")[:4]),
+            ws_meetings=list(p.meetings.filter(starts_at__gte=timezone.now()).exclude(status="canceled").order_by("starts_at")[:4]),
             notes=list(p.notes.order_by("-updated_at")[:4]), activities=list(p.activities.all()[:6]),
             metrics=[
                 {"key": "open", "label": "Tarefas abertas", "value": agg["total"] - agg["done"], "icon": "list-check", "tone": "blue",
@@ -150,7 +152,7 @@ class ProjectDelete(OwnedQuerysetMixin, DeleteView):
     success_url = reverse_lazy("projects:list")
 
     def form_valid(self, form):
-        messages.success(self.request, "Projeto excluído.")
+        messages.success(self.request, "Workspace excluído.")
         return super().form_valid(form)
 
 
@@ -159,9 +161,9 @@ class ProjectArchive(View):
         p = get_object_or_404(Project, pk=pk, owner=request.user)
         if p.status == Project.Status.ARCHIVED:
             p.status = Project.Status.ACTIVE
-            log_activity(request.user, f"Projeto “{p.name}” restaurado.", p)
+            log_activity(request.user, f"Workspace “{p.name}” restaurado.", p)
         else:
             p.status = Project.Status.ARCHIVED
-            log_activity(request.user, f"Projeto “{p.name}” arquivado.", p)
+            log_activity(request.user, f"Workspace “{p.name}” arquivado.", p)
         p.save(update_fields=["status", "updated_at"])
         return redirect(p.get_absolute_url())

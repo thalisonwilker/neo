@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Reuniões · {{ ws.name }}{% endblock %}
+{% block content %}<div class="neo-stack">
+  {% include "components/navigation/breadcrumbs.html" with crumbs=breadcrumbs %}
+  {% url 'meetings:create' ws.pk as create %}
+  {% include "components/headers/page_header.html" with title="Reuniões" description="Pautas, atas e decisões deste workspace." icon="users" primary_url=create primary_label="Nova reunião" %}
+  <div class="card"><div class="card-header"><h3 class="card-title">Próximas</h3></div><div class="list-group list-group-flush">{% include "meetings/_rows.html" with items=upcoming empty="Nenhuma reunião agendada." %}</div></div>
+  <div class="card"><div class="card-header"><h3 class="card-title">Anteriores</h3></div><div class="list-group list-group-flush">{% include "meetings/_rows.html" with items=past empty="Nenhuma reunião anterior." %}</div></div>
+</div>{% endblock %}

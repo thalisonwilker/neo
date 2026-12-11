@@ -18,6 +18,6 @@
       {% for t in e.tree %}{% include "epics/_task_node.html" with epic=e %}{% empty %}<div class="neo-empty py-3">Sem tarefas. <a href="{{ e.get_absolute_url }}?aba=tarefas">Adicionar</a></div>{% endfor %}
     </div>
   </div>
-  {% empty %}{% url 'epics:create' project.pk as new_url %}{% include "components/feedback/empty_state.html" with icon="stack-2" text="Nenhum item ainda. Projetos simples não precisam de épicos — use quando quiser agrupar tarefas." url=new_url action="Criar o primeiro" %}{% endfor %}
-  <div class="neo-epic-foot"><a href="{% url 'dashboard:project_tasks' project.pk %}"><i class="ti ti-list-check me-1"></i>{{ loose_tasks }} tarefa{{ loose_tasks|pluralize }} aberta{{ loose_tasks|pluralize }} direto no projeto (sem {{ project.epic_singular|lower }})</a></div>
+  {% empty %}{% url 'epics:create' project.pk as new_url %}{% include "components/feedback/empty_state.html" with icon="stack-2" text="Nenhum item ainda. Workspaces simples não precisam de épicos — use quando quiser agrupar tarefas." url=new_url action="Criar o primeiro" %}{% endfor %}
+  <div class="neo-epic-foot"><a href="{% url 'dashboard:project_tasks' project.pk %}"><i class="ti ti-list-check me-1"></i>{{ loose_tasks }} tarefa{{ loose_tasks|pluralize }} aberta{{ loose_tasks|pluralize }} direto no workspace (sem {{ project.epic_singular|lower }})</a></div>
 </div>

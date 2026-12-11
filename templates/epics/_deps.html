@@ -19,5 +19,5 @@
       <select class="form-select" name="relation" aria-label="Relação">{% for k, label in relations.items %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
       <select class="form-select" name="other" required aria-label="Item"><option value="">Escolha…</option>{% for c in candidates %}<option value="{{ c.pk }}">{{ c.code }} {{ c.name }}</option>{% endfor %}</select>
       <button class="btn btn-primary">Vincular</button>
-      <div class="form-hint">Ciclos e vínculos entre projetos diferentes são recusados.</div></form></div></div></div>
+      <div class="form-hint">Ciclos e vínculos entre workspaces diferentes são recusados.</div></form></div></div></div>
 </div>

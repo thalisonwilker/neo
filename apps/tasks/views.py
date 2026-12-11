@@ -104,6 +104,8 @@ class TaskCreate(OwnedFormMixin, CreateView):
         init = {}
         if g.get("projeto", "").isdigit():
             init["project"] = Project.objects.filter(owner=self.request.user, pk=g["projeto"]).first()
+        if g.get("work_project", "").isdigit():
+            init["work_project"] = g["work_project"]
         if g.get("pai", "").isdigit():
             init["parent"] = Task.objects.filter(owner=self.request.user, pk=g["pai"]).first()
         if g.get("prazo"):

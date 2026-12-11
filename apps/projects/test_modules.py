@@ -11,7 +11,7 @@ class _T:
 class ModuleRegistryTests(SimpleTestCase):
     def test_only_implemented_modules_are_listed(self):
         keys = [m.key for m in modules_for(_T("Trabalho"))]
-        self.assertEqual(keys, ["overview", "tasks", "kanban", "calendar", "notes", "goals", "activities"])
+        self.assertEqual(keys, ["overview", "tasks", "meetings", "work_projects", "kanban", "calendar", "notes", "goals", "activities"])
         self.assertNotIn("documents", keys)  # registrado, mas ainda não implementado
         self.assertTrue(all(m.implemented for m in modules_for(_T("Software"))))
 

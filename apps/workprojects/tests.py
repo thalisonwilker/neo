@@ -1,0 +1,81 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.meetings.models import Meeting
+from apps.projects.models import Project, ProjectType
+from apps.tasks.models import Task
+
+from .models import WorkProject
+
+User = get_user_model()
+
+
+class WorkspaceModulesTests(TestCase):
+    def setUp(self):
+        self.u = User.objects.create_user("w1", password="x12345678")
+        self.o = User.objects.create_user("w2", password="x12345678")
+        t, _ = ProjectType.objects.get_or_create(owner=self.u, name="Trabalho")
+        self.ws = Project.objects.create(owner=self.u, name="Cliente", type=t)
+        t2, _ = ProjectType.objects.get_or_create(owner=self.o, name="Trabalho")
+        self.other = Project.objects.create(owner=self.o, name="Alheio", type=t2)
+        self.client.force_login(self.u)
+
+    def test_legacy_url_redirects(self):
+        r = self.client.get(f"/projetos/{self.ws.pk}/?x=1")
+        self.assertEqual(r.status_code, 301)
+        self.assertEqual(r["Location"], f"/workspaces/{self.ws.pk}/?x=1")
+        self.assertEqual(self.client.get(r["Location"]).status_code, 200)
+
+    def test_workproject_crud_and_progress(self):
+        r = self.client.post(reverse("workprojects:create", args=[self.ws.pk]), {"name": "Site", "status": "active", "priority": 2})
+        wp = WorkProject.objects.get(name="Site")
+        self.assertRedirects(r, wp.get_absolute_url())
+        Task.objects.create(owner=self.u, title="a", project=self.ws, work_project=wp, status="done")
+        Task.objects.create(owner=self.u, title="b", project=self.ws, work_project=wp)
+        self.assertEqual(wp.progress, 50)
+        self.assertContains(self.client.get(wp.get_absolute_url()), "Site")
+        dup = self.client.post(reverse("workprojects:create", args=[self.ws.pk]), {"name": "site", "status": "active", "priority": 2})
+        self.assertContains(dup, "Já existe um projeto")
+        self.client.post(reverse("workprojects:delete", args=[self.ws.pk, wp.pk]))
+        self.assertFalse(WorkProject.objects.filter(pk=wp.pk).exists())
+        self.assertEqual(Task.objects.filter(title="a").count(), 1)
+
+    def test_isolation(self):
+        wp = WorkProject.objects.create(owner=self.o, workspace=self.other, name="X")
+        self.assertEqual(self.client.get(reverse("workprojects:list", args=[self.other.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("workprojects:detail", args=[self.ws.pk, wp.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("meetings:list", args=[self.other.pk])).status_code, 404)
+
+    def test_task_link_must_match_workspace(self):
+        from apps.tasks.forms import TaskForm
+        wp = WorkProject.objects.create(owner=self.u, workspace=self.ws, name="P")
+        t2, _ = ProjectType.objects.get_or_create(owner=self.u, name="Hobby")
+        ws2 = Project.objects.create(owner=self.u, name="Outro", type=t2)
+        form = TaskForm({"title": "t", "project": ws2.pk, "work_project": wp.pk, "status": "todo", "priority": 2,
+                         "recurrence": "none", "recurrence_interval": 1}, user=self.u)
+        self.assertFalse(form.is_valid())
+        self.assertIn("work_project", form.errors)
+
+    def test_meeting_crud_calendar_and_global(self):
+        start = timezone.now() + timezone.timedelta(days=1)
+        r = self.client.post(reverse("meetings:create", args=[self.ws.pk]), {
+            "title": "Alinhamento", "starts_at": start.strftime("%Y-%m-%dT%H:%M"), "status": "scheduled",
+            "participants": "Ana\nBia", "agenda": "", "minutes": "", "decisions": "", "location": ""})
+        m = Meeting.objects.get(title="Alinhamento")
+        self.assertRedirects(r, m.get_absolute_url())
+        self.assertEqual(m.participant_list, ["Ana", "Bia"])
+        self.assertContains(self.client.get(reverse("meetings_global:list")), "Alinhamento")
+        feed = self.client.get(reverse("calendar:feed"), {"projeto": self.ws.pk}).json()
+        self.assertTrue(any(e["id"] == f"m{m.pk}" for e in feed))
+        bad = self.client.post(reverse("meetings:create", args=[self.ws.pk]), {
+            "title": "X", "starts_at": "2026-12-12T10:00", "ends_at": "2026-12-12T09:00", "status": "scheduled"})
+        self.assertContains(bad, "O fim não pode ser anterior")
+        self.client.post(reverse("meetings:delete", args=[self.ws.pk, m.pk]))
+        self.assertFalse(Meeting.objects.filter(pk=m.pk).exists())
+
+    def test_workspace_dashboard_shows_projects_and_meetings(self):
+        r = self.client.get(reverse("projects:detail", args=[self.ws.pk]))
+        self.assertContains(r, "Próximas reuniões")
+        self.assertContains(r, "Nenhum projeto neste workspace.")

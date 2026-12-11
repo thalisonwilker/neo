@@ -11,10 +11,10 @@ def _workspace_project_pk(request):
     rm = getattr(request, "resolver_match", None)
     if not rm:
         return None
+    if rm.namespace in ("workprojects", "meetings") and "workspace_pk" in rm.kwargs:
+        return rm.kwargs["workspace_pk"]
     if rm.namespace in ("epics", "finance") and "project_pk" in rm.kwargs:
         return rm.kwargs["project_pk"]
-    if rm.namespace == "projects" and rm.url_name == "list" and request.GET.get("ctx", "").isdigit():
-        return int(request.GET["ctx"])  # lista da área aberta a partir do menu de um projeto
     if "pk" not in rm.kwargs:
         return None
     ok = (rm.namespace == "projects" and rm.url_name in {"detail", "update"}) or \
@@ -35,9 +35,7 @@ def _grouped_menu(project, path, open_count):
     from django.urls import reverse
 
     def item(label, icon, url=None, count=None, match=None):
-        active = bool(url) and (path == url.split("?")[0] or (match and match != "/projetos/" and path.startswith(match)))
-        if match == "/projetos/":
-            active = path == match
+        active = bool(url) and (path == url or bool(match and path.startswith(match)))
         return {"label": label, "icon": icon, "url": url, "active": active, "count": count}
 
     pk = project.pk
@@ -49,10 +47,9 @@ def _grouped_menu(project, path, open_count):
             item("Dashboard", "layout-dashboard", reverse("projects:detail", args=[pk])),
             item("Calendário", "calendar", reverse("dashboard:project_calendar", args=[pk])),
             item("Tarefas", "list-check", reverse("dashboard:project_tasks", args=[pk]), open_count),
-            item("Reuniões", "users")]},
+            item("Reuniões", "users", reverse("meetings:list", args=[pk]), match=f"/workspaces/{pk}/reunioes/")]},
         {"key": "entrega", "label": "Entrega", "icon": "rocket", "items": [
-            item("Projetos", "folders", f"{reverse('projects:list')}?tipo={project.type_id}&ctx={pk}",
-                 match=reverse("projects:list")),
+            item("Projetos", "folders", reverse("workprojects:list", args=[pk]), match=f"/workspaces/{pk}/projetos/"),
             item("Roadmap", "route", reverse("epics:roadmap", args=[pk]) if epics else None),
             item("Objetivo", "target", reverse("dashboard:project_goals", args=[pk])),
             item("Épicos", "stack-2", reverse("epics:list", args=[pk]) if epics else None,
@@ -84,7 +81,7 @@ def workspace(request):
             layout_template=PROJECT_LAYOUT, ws_project=project,
             ws_modules=[_module_item(m, project, request.path) for m in modules_for(project)],
             ws_menu=_grouped_menu(project, request.path, project.tasks.exclude(status__in=("done", "canceled")).filter(parent__isnull=True).count())
-            if "trabalho" in normalize(project.type.name) else None,
+            ,
             ws_projects=list(Project.objects.for_user(user).filter(status__in=["active", "planned", "paused"])
                              .select_related("type").order_by("name")[:30]),
         )

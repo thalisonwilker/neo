@@ -30,8 +30,8 @@ class ProjectType(OwnedModel):
 
     class Meta:
         ordering = ["name"]
-        verbose_name = "tipo de projeto"
-        verbose_name_plural = "tipos de projeto"
+        verbose_name = "tipo de workspace"
+        verbose_name_plural = "tipos de workspace"
         constraints = [models.UniqueConstraint(fields=["owner", "name"], name="tipo_unico_por_usuario")]
 
     def __str__(self):
@@ -70,8 +70,8 @@ class Project(OwnedModel):
     finance_enabled = models.BooleanField("usar gestão financeira", default=False)
     finance_currency = models.CharField("moeda padrão", max_length=3, default="BRL",
                                         choices=[("BRL", "Real (R$)"), ("USD", "Dólar (US$)"), ("EUR", "Euro (€)")])
-    finance_opening_balance = models.DecimalField("saldo inicial do projeto", max_digits=14, decimal_places=2, default=0,
-                                                  help_text="Dinheiro já atribuído ao projeto antes dos registros.")
+    finance_opening_balance = models.DecimalField("saldo inicial do workspace", max_digits=14, decimal_places=2, default=0,
+                                                  help_text="Dinheiro já atribuído ao workspace antes dos registros.")
     # --- épicos / macros ---
     epics_enabled = models.BooleanField("usar épicos/macros", default=True)
     epic_label = models.CharField("nome (singular)", max_length=40, blank=True,
@@ -84,7 +84,8 @@ class Project(OwnedModel):
 
     class Meta:
         ordering = ["-created_at"]
-        verbose_name = "projeto"
+        verbose_name = "workspace"
+        verbose_name_plural = "workspaces"
 
     def __str__(self):
         return self.name

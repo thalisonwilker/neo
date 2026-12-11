@@ -8,7 +8,7 @@ class Note(OwnedModel):
     title = models.CharField("título", max_length=200)
     body = models.TextField("conteúdo (Markdown)", blank=True)
     favorite = models.BooleanField("favorita", default=False)
-    project = models.ForeignKey("projects.Project", verbose_name="projeto", null=True, blank=True,
+    project = models.ForeignKey("projects.Project", verbose_name="workspace", null=True, blank=True,
                                 on_delete=models.SET_NULL, related_name="notes")
     task = models.ForeignKey("tasks.Task", verbose_name="tarefa", null=True, blank=True,
                              on_delete=models.SET_NULL, related_name="notes")

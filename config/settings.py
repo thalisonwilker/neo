@@ -27,6 +27,8 @@ INSTALLED_APPS = [
     "apps.finance",
     "apps.accounts",
     "apps.projects",
+    "apps.workprojects",
+    "apps.meetings",
     "apps.tasks",
     "apps.calendar_app",
     "apps.notes",

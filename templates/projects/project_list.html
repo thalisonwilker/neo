@@ -1,7 +1,7 @@
-{% extends "base.html" %}{% load neo %}{% block title %}Projetos{% endblock %}
+{% extends "base.html" %}{% load neo %}{% block title %}Workspaces{% endblock %}
 {% block content %}
-<div class="neo-page-header"><h1 class="neo-page-title">Projetos</h1>
-  <a class="btn btn-primary" href="{% url 'projects:create' %}"><i class="ti ti-plus me-1"></i>Novo projeto</a></div>
+<div class="neo-page-header"><h1 class="neo-page-title">Workspaces</h1>
+  <a class="btn btn-primary" href="{% url 'projects:create' %}"><i class="ti ti-plus me-1"></i>Novo workspace</a></div>
 <form class="card card-body mb-3" method="get"><div class="row g-2">
   <div class="col-md-3"><input class="form-control" name="q" placeholder="Buscar…" value="{{ request.GET.q }}"></div>
   <div class="col-md-3"><select class="form-select" name="tipo"><option value="">Todos os tipos</option>{% for t in types %}<option value="{{ t.pk }}" {% if request.GET.tipo == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></div>
@@ -18,7 +18,7 @@
     <div class="text-secondary small mt-2">{% if p.ongoing %}Evolução contínua{% elif p.due_date %}Prazo: {{ p.due_date|date:"d/m/Y" }}{% else %}Sem prazo{% endif %}</div>
     <div class="mt-2">{% for t in p.tags.all %}<span class="badge bg-secondary-lt me-1">{{ t.name }}</span>{% endfor %}</div>
   </div></div></div>
-{% empty %}<div class="col-12"><div class="empty"><p class="empty-title">Nenhum projeto encontrado</p><a class="btn btn-primary" href="{% url 'projects:create' %}">Criar projeto</a></div></div>
+{% empty %}<div class="col-12"><div class="empty"><p class="empty-title">Nenhum workspace encontrado</p><a class="btn btn-primary" href="{% url 'projects:create' %}">Criar workspace</a></div></div>
 {% endfor %}
 </div>
 {% endblock %}

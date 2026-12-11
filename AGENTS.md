@@ -7,6 +7,10 @@ Este arquivo é a **única fonte de instruções para agentes**. Outras ferramen
 2. Mudanças funcionais seguem o Spec Kit: `specs/<feature>/{spec,plan,tasks}.md`.
 3. Para interface, leia `docs/design-system/README.md` e consulte a UI Gallery (`/design-system/`, staff ou DEBUG).
 
+## Glossário (leia antes de nomear coisas)
+Na interface: **Workspace** (contêiner de um tipo: Trabalho, Pessoal…), **Projeto** (entrega dentro de um workspace) e **Reunião**.
+No código o workspace continua sendo `apps.projects.Project` (FKs `project`, `ws_project`, `project_pk`); o Projeto interno é `apps.workprojects.WorkProject` e a reunião `apps.meetings.Meeting`. Detalhes em `specs/005-workspaces/spec.md`. URLs: `/workspaces/<id>/…` (o antigo `/projetos/…` redireciona).
+
 ## Regras de interface (obrigatórias)
 - Inspecione componentes e páginas existentes (Home global e equivalentes) **antes** de criar algo.
 - Estenda `base.html` (ele escolhe layout global/projeto); use `layouts/administration.html` para configurações e `layouts/authentication.html` para login/erros. **Nunca** crie sidebar, topbar ou layout principal próprio.

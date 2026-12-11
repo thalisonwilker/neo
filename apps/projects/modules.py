@@ -34,6 +34,8 @@ UNIVERSAL = [
     Module("epics", "Épicos e iniciativas", "stack-2", "epics:list", flag="epics_enabled", label_attr="epic_plural"),
     Module("finance", "Financeiro", "coin", "finance:dashboard", flag="finance_enabled"),
     Module("tasks", "Tarefas", "checkbox", "dashboard:project_tasks"),
+    Module("meetings", "Reuniões", "users", "meetings:list"),
+    Module("work_projects", "Projetos", "folders", "workprojects:list"),
     Module("kanban", "Kanban", "layout-kanban", "dashboard:project_kanban"),
     Module("calendar", "Calendário", "calendar", "dashboard:project_calendar"),
     Module("notes", "Anotações", "notes", "dashboard:project_notes"),
@@ -50,7 +52,7 @@ def _spec(keys, *items):
 SPECIALIZED = (
     _spec(("pessoal",), ("habits", "Hábitos", "repeat"), ("planning", "Planejamento", "list-check"))
     + _spec(("trabalho",), ("demands", "Demandas", "inbox"), ("deliveries", "Entregas", "package"),
-            ("meetings", "Reuniões", "users"))
+            )
     + _spec(("empreendedorismo",), ("clients", "Clientes", "address-book"), ("opportunities", "Oportunidades", "bulb"),
             ("quotes", "Orçamentos", "file-invoice"))
     + _spec(("hobby",), ("materials", "Materiais", "box"), ("experiments", "Experimentos", "flask"),

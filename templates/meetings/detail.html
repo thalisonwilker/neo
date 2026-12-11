@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}{{ obj.title }}{% endblock %}
+{% block content %}<div class="neo-stack">
+  {% include "components/navigation/breadcrumbs.html" with crumbs=breadcrumbs %}
+  <header class="neo-page-header"><div><h1 class="neo-page-title">{{ obj.title }}</h1>
+    <p class="neo-page-desc">{{ obj.starts_at|date:"d/m/Y H:i" }}{% if obj.ends_at %} – {{ obj.ends_at|date:"H:i" }}{% endif %} · {{ obj.get_status_display }}{% if obj.location %} · {{ obj.location }}{% endif %}{% if obj.work_project %} · <a href="{{ obj.work_project.get_absolute_url }}">{{ obj.work_project.name }}</a>{% endif %}</p></div>
+    <div class="neo-page-actions"><a class="btn" href="{% url 'meetings:update' ws.pk obj.pk %}">Editar</a>
+      <form method="post" action="{% url 'meetings:delete' ws.pk obj.pk %}" onsubmit="return confirm('Excluir esta reunião?')">{% csrf_token %}<button class="btn btn-outline-danger">Excluir</button></form></div></header>
+  <div class="neo-grid">
+    <div class="neo-col-4"><div class="card"><div class="card-header"><h3 class="card-title">Participantes</h3></div><div class="card-body">{% for p in obj.participant_list %}<div><i class="ti ti-user"></i> {{ p }}</div>{% empty %}<span class="text-secondary">Não informados.</span>{% endfor %}</div></div></div>
+    <div class="neo-col-8 neo-stack">
+      <div class="card"><div class="card-header"><h3 class="card-title">Pauta</h3></div><div class="card-body">{{ obj.agenda|linebreaksbr|default:"—" }}</div></div>
+      <div class="card"><div class="card-header"><h3 class="card-title">Ata</h3></div><div class="card-body">{{ obj.minutes|linebreaksbr|default:"—" }}</div></div>
+      <div class="card"><div class="card-header"><h3 class="card-title">Decisões</h3></div><div class="card-body">{{ obj.decisions|linebreaksbr|default:"—" }}</div></div>
+    </div></div>
+</div>{% endblock %}

@@ -32,6 +32,7 @@ Status: ✅ conforme (layout, cabeçalho, tokens) · 🟡 conforme com pendênci
 | Financeiro (todas as abas) | `/projetos/<id>/financeiro/…` | finance | P | cabeçalho, abas, modal, hex nos gráficos | page_header, tabs, dialog, fields, charts | ✅ |
 | Perfil | `/contas/perfil/` | accounts | A | markup próprio | administration, form_card | ✅ |
 | Login / Cadastro | `/contas/entrar/`, `/contas/cadastro/` | accounts | Au | layout próprio | authentication, fields_stacked | ✅ |
+| Projetos internos e Reuniões | `/workspaces/<id>/projetos/`, `/workspaces/<id>/reunioes/`, `/reunioes/` | workprojects/meetings | P/G | novos | page_header, breadcrumbs, form_card | ✅ |
 | Erros 403/404/500 | — | core | Au | inexistentes | state | ✅ |
 | UI Gallery | `/design-system/` | core | G | nova | todos | ✅ |
 | Usuários, permissões, backup global, auditoria global, documentos | — | — | — | **não existem no Neo** (permissões = isolamento por dono; backup só financeiro por projeto) | — | 🟡 fora de escopo |

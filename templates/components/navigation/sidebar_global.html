@@ -4,9 +4,10 @@
   <a class="neo-nav-link {% if ns == 'dashboard' and name == 'home' %}active{% endif %}" href="{% url 'dashboard:home' %}" title="Dashboard"><i class="ti ti-layout-dashboard"></i><span class="neo-label">Dashboard</span></a>
   <a class="neo-nav-link {% if ns == 'calendar' %}active{% endif %}" href="{% url 'calendar:index' %}" title="Calendário"><i class="ti ti-calendar"></i><span class="neo-label">Calendário</span></a>
   <a class="neo-nav-link {% if ns == 'tasks' %}active{% endif %}" href="{% url 'tasks:list' %}" title="Tarefas"><i class="ti ti-list-check"></i><span class="neo-label">Tarefas</span>{% if nav_open_count %}<span class="neo-count">{{ nav_open_count }}</span>{% endif %}</a>
-  {% include "components/navigation/nav_soon.html" with icon="users" label="Reuniões" %}
+  <a class="neo-nav-link {% if ns == 'meetings_global' %}active{% endif %}" href="{% url 'meetings_global:list' %}" title="Reuniões"><i class="ti ti-users"></i><span class="neo-label">Reuniões</span></a>
   <a class="neo-nav-link {% if ns == 'notes' %}active{% endif %}" href="{% url 'notes:list' %}" title="Anotações"><i class="ti ti-notes"></i><span class="neo-label">Anotações</span></a>
   <a class="neo-nav-link {% if ns == 'analytics' %}active{% endif %}" href="{% url 'analytics:index' %}" title="Relatórios"><i class="ti ti-chart-bar"></i><span class="neo-label">Relatórios</span></a>
+  <a class="neo-nav-link {% if ns == 'projects' and name != 'type_list' %}active{% endif %}" href="{% url 'projects:list' %}" title="Workspaces"><i class="ti ti-layout-grid"></i><span class="neo-label">Workspaces</span></a>
   <a class="neo-nav-link {% if ns == 'accounts' %}active{% endif %}" href="{% url 'accounts:profile' %}" title="Configurações"><i class="ti ti-settings"></i><span class="neo-label">Configurações</span></a>
 </nav>
 {% endwith %}

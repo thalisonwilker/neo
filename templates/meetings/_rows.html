@@ -1,0 +1,5 @@
+{% load neo %}{% for m in items %}<a class="list-group-item d-flex align-items-center gap-3" href="{{ m.get_absolute_url }}">
+  <span class="neo-icon-box"><i class="ti ti-users"></i></span>
+  <span class="flex-fill"><b>{{ m.title }}</b><span class="d-block text-secondary small">{{ m.starts_at|date:"d/m/Y H:i" }}{% if show_ws %} · {{ m.workspace.name }}{% endif %}{% if m.work_project %} · {{ m.work_project.name }}{% endif %}{% if m.location %} · {{ m.location }}{% endif %}</span></span>
+  <span class="badge bg-{% if m.status == 'done' %}green{% elif m.status == 'canceled' %}secondary{% else %}blue{% endif %}-lt">{{ m.get_status_display }}</span></a>
+{% empty %}<div class="list-group-item text-secondary">{{ empty }}</div>{% endfor %}

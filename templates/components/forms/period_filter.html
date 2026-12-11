@@ -1,4 +1,4 @@
 <form class="d-flex gap-2" method="get">
   <select class="form-select" name="periodo" onchange="this.form.submit()" aria-label="Período">{% for v,l in periods.items %}<option value="{{ v }}" {% if v == period %}selected{% endif %}>Últimos {{ l }}</option>{% endfor %}</select>
-  <select class="form-select" name="tipo" onchange="this.form.submit()" aria-label="Tipo de projeto"><option value="">Todos os tipos</option>{% for t in types %}<option value="{{ t.pk }}" {% if t.pk == type_id %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+  <select class="form-select" name="tipo" onchange="this.form.submit()" aria-label="Tipo de workspace"><option value="">Todos os tipos</option>{% for t in types %}<option value="{{ t.pk }}" {% if t.pk == type_id %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
 </form>

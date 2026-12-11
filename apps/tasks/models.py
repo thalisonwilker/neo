@@ -33,8 +33,10 @@ class Task(OwnedModel):
 
     title = models.CharField("título", max_length=200)
     description = models.TextField("descrição", blank=True)
-    project = models.ForeignKey("projects.Project", verbose_name="projeto", null=True, blank=True,
+    project = models.ForeignKey("projects.Project", verbose_name="workspace", null=True, blank=True,
                                 on_delete=models.CASCADE, related_name="tasks")
+    work_project = models.ForeignKey("workprojects.WorkProject", verbose_name="projeto", null=True, blank=True,
+                                     on_delete=models.SET_NULL, related_name="tasks")
     parent = models.ForeignKey("self", verbose_name="tarefa pai", null=True, blank=True,
                                on_delete=models.CASCADE, related_name="subtasks")
     status = models.CharField("status", max_length=8, choices=Status.choices, default=Status.TODO)

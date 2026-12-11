@@ -3,6 +3,6 @@
 {% include "components/headers/page_header.html" with title="Atividades" description="Histórico de alterações do projeto." icon="activity" %}
 <div class="neo-card"><div class="py-2">
   {% for a in activities %}<div class="neo-feed-item"><i class="ti ti-{{ a.description|activity_icon }}"></i><span><span class="t d-block">{{ a.description }}</span><span class="s">{{ a.created_at|rel_datetime }} · {{ a.created_at|ago }}</span></span></div>
-  {% empty %}{% include "components/feedback/empty_state.html" with icon="activity" text="Nenhuma atividade registrada neste projeto." %}{% endfor %}
+  {% empty %}{% include "components/feedback/empty_state.html" with icon="activity" text="Nenhuma atividade registrada neste workspace." %}{% endfor %}
 </div></div>
 {% endblock %}

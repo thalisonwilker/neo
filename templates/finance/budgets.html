@@ -16,5 +16,5 @@
     <div class="fin-kpi tone-yellow"><small>Disponível projetado</small><b class="{{ s.available_projected|tone }}">{{ s.available_projected|money:b.currency }}</b></div>
     <div class="fin-kpi tone-blue"><small>Projeção de gastos</small><b>{{ s.projection|money:b.currency }}</b><em>desvio {{ s.deviation|money:b.currency }}</em></div></div></div></div>{% endwith %}
 {% empty %}<div class="neo-card"><div class="neo-empty">Nenhum orçamento. Orçamentos só alertam; o bloqueio é opcional e explícito. <a href="{% url 'finance:budget_create' project.pk %}">Criar orçamento</a></div></div>{% endfor %}
-{% if items|length > 1 %}<p class="small text-secondary">Orçamentos podem se sobrepor: cada um mede apenas o seu escopo e os totais do projeto vêm das movimentações, então nenhuma despesa é somada duas vezes.</p>{% endif %}
+{% if items|length > 1 %}<p class="small text-secondary">Orçamentos podem se sobrepor: cada um mede apenas o seu escopo e os totais do workspace vêm das movimentações, então nenhuma despesa é somada duas vezes.</p>{% endif %}
 {% endblock %}

@@ -10,7 +10,7 @@ class Event(OwnedModel):
     start = models.DateTimeField("início")
     end = models.DateTimeField("fim", null=True, blank=True)
     all_day = models.BooleanField("dia inteiro", default=False)
-    project = models.ForeignKey("projects.Project", verbose_name="projeto", null=True, blank=True,
+    project = models.ForeignKey("projects.Project", verbose_name="workspace", null=True, blank=True,
                                 on_delete=models.SET_NULL, related_name="events")
 
     class Meta:
