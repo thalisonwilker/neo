@@ -23,7 +23,7 @@
         <button class="btn btn-icon" type="button" data-bs-toggle="dropdown" aria-label="Mais ações" aria-haspopup="true"><i class="ti ti-dots" aria-hidden="true"></i></button>
         <div class="dropdown-menu dropdown-menu-end">
           <form method="post" action="{% url 'workprojects:archive' ws.pk obj.pk %}">{% csrf_token %}<button class="dropdown-item" type="submit"><i class="ti ti-{% if obj.archived %}archive-off{% else %}archive{% endif %} me-2" aria-hidden="true"></i>{% if obj.archived %}Restaurar{% else %}Arquivar{% endif %}</button></form>
-          <form method="post" action="{% url 'workprojects:delete' ws.pk obj.pk %}" onsubmit="return confirm('Excluir este projeto? As tarefas serão mantidas.')">{% csrf_token %}<button class="dropdown-item text-danger" type="submit"><i class="ti ti-trash me-2" aria-hidden="true"></i>Excluir</button></form>
+          <form method="post" action="{% url 'workprojects:delete' ws.pk obj.pk %}" onsubmit="return confirm('Excluir este projeto? Repositórios, domínios e recursos serão excluídos; as tarefas serão mantidas.')">{% csrf_token %}<button class="dropdown-item text-danger" type="submit"><i class="ti ti-trash me-2" aria-hidden="true"></i>Excluir</button></form>
         </div>
       </div>
     </div>
@@ -51,6 +51,25 @@
         </dl></section>
       {% if upcoming %}<section class="card"><div class="card-header"><h2 class="card-title">Próximas entregas</h2></div>
         <div class="list-group list-group-flush">{% for t in upcoming %}<a class="list-group-item" href="{{ t.get_absolute_url }}">{{ t.title }}<div class="neo-text-muted small"><i class="ti ti-calendar-event" aria-hidden="true"></i> {{ t.due_date|date:"d/m/Y" }}</div></a>{% endfor %}</div></section>{% endif %}
+      {% url 'workprojects:update' ws.pk obj.pk as edit %}
+      {% if obj.task_provider or obj.task_url or obj.task_ref %}<section class="card"><div class="card-header"><h2 class="card-title">Gestão de tarefas</h2><div class="card-actions"><a href="{{ edit }}#desenvolvimento">Editar</a></div></div>
+        <dl class="neo-props">
+          {% if obj.task_provider %}<div><dt>Provedor</dt><dd>{{ obj.get_task_provider_display }}</dd></div>{% endif %}
+          {% if obj.task_ref %}<div><dt>Identificador</dt><dd class="text-break">{{ obj.task_ref }}</dd></div>{% endif %}
+          {% if obj.task_url %}<div><dt>Quadro</dt><dd><a href="{{ obj.task_url }}" target="_blank" rel="noopener noreferrer">Abrir<i class="ti ti-external-link ms-1" aria-hidden="true"></i></a></dd></div>{% endif %}
+        </dl></section>{% endif %}
+      {% if repositories %}<section class="card"><div class="card-header"><h2 class="card-title">Repositórios Git</h2><div class="card-actions"><a href="{{ edit }}#desenvolvimento">Editar</a></div></div>
+        <div class="list-group list-group-flush">{% for r in repositories %}<div class="list-group-item">{% if r.url %}<a class="text-break" href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.name }}<i class="ti ti-external-link ms-1" aria-hidden="true"></i></a>{% else %}<span class="text-break">{{ r.name }}</span>{% endif %}<div class="neo-text-muted small">{% if r.is_primary %}Principal{% if r.provider %} · {% endif %}{% endif %}{% if r.provider %}{{ r.get_provider_display }}{% endif %}{% if r.default_branch %} · {{ r.default_branch }}{% endif %}</div></div>{% endfor %}</div></section>{% endif %}
+      {% if domains %}<section class="card"><div class="card-header"><h2 class="card-title">Domínios e URLs</h2><div class="card-actions"><a href="{{ edit }}#ambiente">Editar</a></div></div>
+        <div class="list-group list-group-flush">{% for d in domains %}<div class="list-group-item">{% if d.url %}<a class="text-break" href="{{ d.url }}" target="_blank" rel="noopener noreferrer">{{ d.name }}<i class="ti ti-external-link ms-1" aria-hidden="true"></i></a>{% else %}<span class="text-break">{{ d.name }}</span>{% endif %}<div class="neo-text-muted small">{% if d.is_primary %}Principal · {% endif %}{% if d.environment %}{{ d.get_environment_display }}{% endif %}{% if d.renewal_date %} · renova em {{ d.renewal_date|date:"d/m/Y" }}{% endif %}</div></div>{% endfor %}</div></section>{% endif %}
+      {% if resources or obj.stack %}<section class="card"><div class="card-header"><h2 class="card-title">Infraestrutura</h2><div class="card-actions"><a href="{{ edit }}#ambiente">Editar</a></div></div>
+        {% if obj.stack %}<div class="card-body neo-task-badges">{% for t in obj.stack_list %}<span class="neo-chip">{{ t }}</span>{% endfor %}</div>{% endif %}
+        <div class="list-group list-group-flush">{% for r in resources %}<div class="list-group-item"><span class="text-break">{{ r.name }}</span><div class="neo-text-muted small">{{ r.get_status_display }}{% if r.kind %} · {{ r.kind }}{% endif %}{% if r.environment %} · {{ r.get_environment_display }}{% endif %}{% if r.renewal_date %} · renova em {{ r.renewal_date|date:"d/m/Y" }}{% endif %}</div></div>{% endfor %}</div></section>{% endif %}
+      {% if obj.budget_initial is not None or obj.budget_max is not None %}<section class="card"><div class="card-header"><h2 class="card-title">Orçamento</h2><div class="card-actions"><a href="{{ edit }}#gestao">Editar</a></div></div>
+        <dl class="neo-props">
+          {% if obj.budget_initial is not None %}<div><dt>Inicial</dt><dd>{{ ws.finance_currency }} {{ obj.budget_initial }}</dd></div>{% endif %}
+          {% if obj.budget_max is not None %}<div><dt>Máximo</dt><dd>{{ ws.finance_currency }} {{ obj.budget_max }}</dd></div>{% endif %}
+        </dl></section>{% endif %}
       {% if meetings %}<section class="card"><div class="card-header"><h2 class="card-title">Reuniões</h2><div class="card-actions"><a href="{% url 'meetings:create' ws.pk %}?work_project={{ obj.pk }}"><i class="ti ti-plus" aria-hidden="true"></i> Nova</a></div></div>
         <div class="list-group list-group-flush">{% for m in meetings %}<a class="list-group-item" href="{{ m.get_absolute_url }}">{{ m.title }}<div class="neo-text-muted small">{{ m.starts_at|date:"d/m/Y H:i" }}</div></a>{% endfor %}</div></section>{% endif %}
     </aside>

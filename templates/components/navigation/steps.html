@@ -1,0 +1,4 @@
+{% comment %}Passos de um formulário único (project-steps.js). Sem JS funcionam como âncoras. Params: items [(âncora, rótulo)].{% endcomment %}
+<nav class="neo-steps-wrap" aria-label="Passos"><ol class="neo-steps">{% for key, text in items %}
+  <li><a href="#{{ key }}" data-neo-step-link="{{ key }}"><span class="neo-step-num" aria-hidden="true">{{ forloop.counter }}</span><span>{{ text }}</span><i class="ti ti-alert-triangle neo-step-error" title="Há campos a revisar" aria-label="Há campos a revisar" role="img" hidden></i></a></li>{% endfor %}
+</ol></nav>

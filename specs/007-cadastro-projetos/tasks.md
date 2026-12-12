@@ -22,13 +22,15 @@
 - [x] T013 Atualizar `specs/006-contexto-de-projeto/spec.md` e `docs/design-system/navigation.md`
 
 ## Fase 4 — US3 Recursos (P2)
-- [ ] T014 Testes: CRUD, isolamento, principal único, recusa de segredos, renovações no calendário
-- [ ] T015 `validators.py` (URL http/https sem credencial; segredos evidentes)
-- [ ] T016 Modelos Repository, Domain, Resource + migração
-- [ ] T017 [P] Telas de repositórios
-- [ ] T018 [P] Telas de domínios e URLs
-- [ ] T019 [P] Telas de infraestrutura e stack
+- [ ] T014 Testes: CRUD, isolamento, principal único e recusa de segredos prontos; faltam renovações no calendário
+- [x] T015 `validators.py` (URL http/https sem credencial; segredos evidentes)
+- [x] T016 Modelos Repository, Domain, Resource + migração
+- [x] T017 [P] Telas de repositórios — entregue como seção das configurações (FR-027), sem rota própria
+- [x] T018 [P] Telas de domínios e URLs — entregue como seção das configurações (FR-027), sem rota própria
+- [x] T019 [P] Telas de infraestrutura e stack — entregue como seção das configurações (FR-027), sem rota própria
 - [ ] T020 Renovações no feed (`apps/calendar_app/views.py`) e cards do dashboard
+
+- [x] T046 Cadastro e configurações em passos (FR-027); itens editados nas próprias seções; orçamento inicial e máximo
 
 ## Fase 5 — US4 Financeiro (P2)
 - [x] T021 Testes de isolamento financeiro por projeto (orçamento inicial/máximo e alerta seguem em T024)

@@ -1,0 +1,59 @@
+// Formulário em passos (um único POST) e listas de itens repetíveis. Sem JS, todas as seções ficam visíveis.
+(function () {
+  var form = document.querySelector('[data-neo-steps]');
+  if (!form) return;
+  var steps = Array.prototype.slice.call(form.querySelectorAll('[data-neo-step]'));
+  var links = Array.prototype.slice.call(form.querySelectorAll('[data-neo-step-link]'));
+  var prev = form.querySelector('[data-neo-step-prev]'), next = form.querySelector('[data-neo-step-next]');
+  var current = 0;
+
+  function show(i, focus) {
+    current = Math.max(0, Math.min(steps.length - 1, i));
+    steps.forEach(function (s, n) { s.hidden = n !== current; });
+    links.forEach(function (a, n) {
+      a.classList.toggle('active', n === current);
+      if (n === current) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current');
+    });
+    var list = links[current].closest('ol'); // em telas estreitas, mantém o passo atual à vista
+    list.scrollLeft += links[current].getBoundingClientRect().left - list.getBoundingClientRect().left
+      - (list.clientWidth - links[current].offsetWidth) / 2;
+    var guided = form.hasAttribute('data-neo-steps-guided');
+    prev.hidden = !guided || current === 0;
+    next.hidden = !guided || current === steps.length - 1;
+    history.replaceState(history.state, '', '#' + steps[current].dataset.neoStep);
+    if (focus) links[current].focus();
+  }
+  function indexOf(key) { return steps.findIndex(function (s) { return s.dataset.neoStep === key; }); }
+
+  links.forEach(function (a, n) { a.addEventListener('click', function (e) { e.preventDefault(); show(n); }); });
+  prev.addEventListener('click', function () { show(current - 1, true); });
+  next.addEventListener('click', function () { show(current + 1, true); });
+
+  // Marca os passos com erro e abre o primeiro deles.
+  var first = -1;
+  steps.forEach(function (s, n) {
+    if (!s.querySelector('.neo-field-error, .neo-alert-danger')) return;
+    links[n].querySelector('.neo-step-error').hidden = false;
+    if (first < 0) first = n;
+  });
+  show(first >= 0 ? first : indexOf(location.hash.slice(1)));
+
+  form.addEventListener('click', function (e) {
+    var add = e.target.closest('[data-neo-items-add]'), remove = e.target.closest('[data-neo-items-remove]');
+    if (add) {
+      var box = add.closest('[data-neo-items]');
+      var total = box.querySelector('[name$="-TOTAL_FORMS"]');
+      var html = box.querySelector('template').innerHTML.replace(/__prefix__/g, total.value);
+      box.querySelector('[data-neo-items-list]').insertAdjacentHTML('beforeend', html);
+      total.value = Number(total.value) + 1;
+      var empty = box.querySelector('[data-neo-items-empty]');
+      if (empty) empty.hidden = true;
+      box.querySelector('[data-neo-items-list] > :last-child input:not([type=hidden])').focus();
+    }
+    if (remove) { // linha ainda não salva: esconde e marca DELETE para não desalinhar os índices
+      var item = remove.closest('.neo-item');
+      item.querySelector('[name$="-DELETE"]').checked = true;
+      item.hidden = true;
+    }
+  });
+})();
