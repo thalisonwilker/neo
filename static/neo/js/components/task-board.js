@@ -41,6 +41,8 @@
       .then(function (res) {
         card.classList.remove('is-saving');
         if (!res.ok) { window.neoToast && neoToast(res.message || 'Não foi possível mover a tarefa.'); syncSelect(card, origin); return; }
+        // recarrega para perguntar sobre as subtarefas ou mostrar o tempo recém-calculado no card
+        if (res.reload || res.column === 'done') { location.reload(); return; }
         var target = body(res.column) || from;
         target.insertBefore(card, target.querySelector('.neo-board-empty'));
         syncSelect(card, res.column);

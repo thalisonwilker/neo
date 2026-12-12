@@ -1,0 +1,12 @@
+{% comment %}Pergunta sobre as subtarefas abertas (dialogs.js abre). Vars: task, subtasks.{% endcomment %}
+{% if task %}<dialog id="subtasks-prompt" class="neo-dialog neo-dialog-modal" aria-labelledby="subtasks-prompt-title" data-neo-autoopen>
+  <div class="neo-dialog-body">
+    <h2 class="neo-section-title" id="subtasks-prompt-title">Concluir as subtarefas também?</h2>
+    <p>“{{ task.title }}” foi concluída, mas ainda tem {{ subtasks|length }} subtarefa{{ subtasks|length|pluralize }} em aberto:</p>
+    <ul>{% for t in subtasks|slice:":8" %}<li class="text-break">{{ t.title }}</li>{% endfor %}{% if subtasks|length > 8 %}<li class="neo-text-muted">e mais {{ subtasks|length|add:"-8" }}</li>{% endif %}</ul>
+    <div class="neo-form-actions">
+      <form method="dialog"><button class="btn" type="submit">Manter em aberto</button></form>
+      <form method="post" action="{% url 'tasks:complete_subtasks' task.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-primary" type="submit"><i class="ti ti-checks me-1" aria-hidden="true"></i>Concluir subtarefas</button></form>
+    </div>
+  </div>
+</dialog>{% endif %}

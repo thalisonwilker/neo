@@ -12,6 +12,7 @@
         <div class="neo-board-card-meta">
           <span class="neo-text-muted">{% if t.work_project %}<i class="ti ti-folders" aria-hidden="true"></i> {{ t.work_project.name }}{% elif t.project %}<i class="ti ti-briefcase" aria-hidden="true"></i> {{ t.project.name }}{% else %}<i class="ti ti-inbox" aria-hidden="true"></i> Caixa de entrada{% endif %}</span>
           {% if t.due_date %}<span class="{% if t.is_overdue %}neo-text-danger{% else %}neo-text-muted{% endif %}"><i class="ti ti-calendar" aria-hidden="true"></i> {{ t.due_date|date:"d/m" }}</span>{% endif %}
+          {% if t.duration_label %}<span class="neo-text-muted" title="{% if t.status == 'done' %}Tempo entre Fazendo e Finalizadas{% else %}Em andamento há{% endif %}"><i class="ti ti-clock" aria-hidden="true"></i> {% if t.status == 'done' %}Levou{% else %}Há{% endif %} {{ t.duration_label }}</span>{% endif %}
           {% if t.sub_total %}<span class="neo-text-muted"><i class="ti ti-subtask" aria-hidden="true"></i> {{ t.sub_done }}/{{ t.sub_total }}</span>{% endif %}
           {% if t.status == 'blocked' %}<span class="badge bg-red-lt">Bloqueada</span>{% endif %}
         </div>

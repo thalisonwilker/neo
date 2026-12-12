@@ -43,6 +43,7 @@ class Task(OwnedModel):
     priority = models.PositiveSmallIntegerField("prioridade", choices=PRIORITIES, default=2)
     due_date = models.DateField("prazo", null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    started_at = models.DateTimeField("iniciada em", null=True, blank=True, editable=False)  # 1ª entrada em "Fazendo"
     recurrence = models.CharField("repetição", max_length=8, choices=Recurrence.choices, default=Recurrence.NONE)
     recurrence_interval = models.PositiveSmallIntegerField("a cada", default=1)
     # --- épicos e tarefas complexas ---
@@ -84,7 +85,30 @@ class Task(OwnedModel):
     def can_have_subtasks(self):
         return self.depth < self.MAX_DEPTH
 
+    @property
+    def duration(self):
+        """Tempo desde a 1ª entrada em "Fazendo" até a conclusão (ou até agora, se ainda em andamento)."""
+        if not self.started_at:
+            return None
+        end = self.completed_at if self.status == self.Status.DONE else \
+            timezone.now() if self.status == self.Status.DOING else None
+        return max(end - self.started_at, timedelta()) if end else None
+
+    @property
+    def duration_label(self):
+        if self.duration is None:
+            return ""
+        minutes = int(self.duration.total_seconds() // 60)
+        days, hours, minutes = minutes // 1440, minutes % 1440 // 60, minutes % 60
+        if days:
+            return f"{days} d {hours} h" if hours else f"{days} d"
+        if hours:
+            return f"{hours} h {minutes} min" if minutes else f"{hours} h"
+        return f"{minutes} min" if minutes else "menos de 1 min"
+
     def save(self, *args, **kwargs):
+        if self._state.adding and self.status == self.Status.DOING and not self.started_at:
+            self.started_at = timezone.now()
         # integridade: o épico precisa ser do mesmo projeto; subtarefas seguem o épico da tarefa pai
         if self.parent_id:
             self.epic_id = self.parent.epic_id
@@ -171,6 +195,8 @@ class Task(OwnedModel):
             return None
         was_done = self.status == self.Status.DONE
         self.status = status
+        if status == self.Status.DOING and not self.started_at:
+            self.started_at = timezone.now()
         new = None
         if status == self.Status.DONE:
             self.completed_at = timezone.now()
@@ -185,7 +211,7 @@ class Task(OwnedModel):
                     new.checklist.create(text=item.text, position=item.position)
         else:
             self.completed_at = None
-        self.save(update_fields=["status", "completed_at", "updated_at"])
+        self.save(update_fields=["status", "started_at", "completed_at", "updated_at"])
         return new
 
 

@@ -8,6 +8,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
@@ -239,6 +240,12 @@ class TaskUpdate(OwnedQuerysetMixin, OwnedFormMixin, UpdateView):
         ctx["breadcrumbs"] = _task_crumbs(ctx["workspace"], self.object.title)
         return ctx
 
+    def form_valid(self, form):
+        previous = form.initial.get("status")
+        resp = super().form_valid(form)
+        _ask_subtasks(self.request, self.object, previous)
+        return resp
+
     def get_success_url(self):
         return self.object.get_absolute_url()
 
@@ -302,8 +309,21 @@ def _dependency_guard(request, task, new_status):
     return False
 
 
+ASK_SUBTASKS = "ask_subtasks"  # id da tarefa recém-concluída com subtarefas abertas
+
+
+def _ask_subtasks(request, task, previous_status):
+    """Concluir a tarefa não conclui as subtarefas: a próxima página pergunta se é para concluí-las."""
+    if task.status == Task.Status.DONE and previous_status != Task.Status.DONE and services.open_subtasks(task):
+        request.session[ASK_SUBTASKS] = task.pk
+        return True
+    return False
+
+
 def _record_status(request, task, new_status):
+    previous = task.status
     spawned = task.set_status(new_status)
+    _ask_subtasks(request, task, previous)
     if task.project and new_status == Task.Status.DONE:
         log_activity(request.user, f"Tarefa “{task.title}” concluída.", task.project)
     return spawned
@@ -324,6 +344,7 @@ def set_status(request, pk):
         list(messages.get_messages(request))  # a mensagem do guard é devolvida no JSON, não na próxima página
         return JsonResponse({"ok": not blocked, "column": task.board_column, "status": task.status,
                              "status_label": task.get_status_display(), "late": task.board_column == "late",
+                             "reload": request.session.get(ASK_SUBTASKS) == task.pk,
                              "message": "Conclua as dependências pendentes antes de finalizar esta tarefa." if blocked else ""})
     if request.headers.get("HX-Request"):
         resp = HttpResponse(status=204)
@@ -369,6 +390,23 @@ def toggle_done(request, pk):
         resp["HX-Refresh"] = "true"
         return resp
     return redirect(request.POST.get("next") or task.get_absolute_url())
+
+
+@require_POST
+def complete_subtasks(request, pk):
+    task = get_object_or_404(Task, pk=pk, owner=request.user)
+    done, blocked = services.complete_subtasks(task)
+    if done:
+        messages.success(request, f"{len(done)} subtarefa(s) concluída(s).")
+        if task.project:
+            log_activity(request.user, f"{len(done)} subtarefa(s) de “{task.title}” concluída(s).", task.project)
+    if blocked:
+        names = ", ".join(f"“{t.title}”" for t in blocked[:3])
+        messages.warning(request, f"Continuam abertas por dependência pendente: {names}.")
+    target = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}):
+        target = task.get_absolute_url()
+    return redirect(target)
 
 
 # ---------- checklist (HTMX) ----------
