@@ -14,6 +14,7 @@ from apps.notes.models import Note
 from apps.projects.models import Project, ProjectType
 from apps.tasks import services as task_services
 from apps.tasks.models import Task, TaskDependency
+from apps.workprojects.models import WorkProject
 
 from . import services as svc
 from .models import Epic, EpicCriterion, EpicDependency, EpicStatus, Milestone
@@ -410,8 +411,11 @@ class ViewTests(Base):
         Milestone.objects.create(owner=self.a, project=self.proj, name="Go-live", due_date=self.today + timedelta(days=15))
         for q in ("?vista=lista", "?vista=kanban", "?prazo=atrasados", "?arquivados=1"):
             self.assertEqual(self.client.get(self.url("list") + q).status_code, 200, q)
+        wp = WorkProject.objects.create(owner=self.a, workspace=self.proj, name="Entrega")
+        Epic.objects.update(work_project=wp)
+        Milestone.objects.update(work_project=wp)
         for z in ("week", "month", "quarter"):
-            r = self.client.get(self.url("roadmap") + f"?zoom={z}")
+            r = self.client.get(self.url("roadmap") + f"?zoom={z}&wp={wp.pk}")
             self.assertContains(r, "Go-live")
             self.assertContains(r, "Grande")
         for tab in dict(__import__("apps.epics.views", fromlist=["TABS"]).TABS):

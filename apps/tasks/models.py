@@ -90,6 +90,8 @@ class Task(OwnedModel):
             self.epic_id = self.parent.epic_id
         elif self.epic_id and self.epic.project_id != self.project_id:
             self.epic = None
+        if not self.work_project_id and self.epic_id and self.epic.work_project_id and kwargs.get("update_fields") is None:
+            self.work_project_id = self.epic.work_project_id
         super().save(*args, **kwargs)
         update_fields = kwargs.get("update_fields")
         if update_fields is None or "project" in update_fields or "project_id" in update_fields:

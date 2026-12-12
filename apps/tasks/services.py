@@ -66,6 +66,11 @@ def set_work_project(task, work_project):
     task.project = workspace
     if moved:
         task.milestone = None
+    # épico e marco de outro projeto não acompanham a tarefa
+    if task.epic_id and task.epic.work_project_id not in (None, task.work_project_id):
+        task.epic = None
+    if task.milestone_id and task.milestone.work_project_id not in (None, task.work_project_id):
+        task.milestone = None
     task.save()  # propaga o workspace (e o épico) para as subtarefas
     # Subtarefas acompanham a pai, exceto as que já estão em outro projeto do mesmo workspace.
     follow = [t.pk for t in subtasks if moved or t.work_project_id in (None, old_id)]

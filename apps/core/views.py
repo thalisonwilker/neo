@@ -19,6 +19,28 @@ def search(request):
     return render(request, "core/search.html", ctx)
 
 
+def _demo_roadmap():
+    """Dados demonstrativos do componente de linha do tempo (relativos a hoje)."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from . import timeline
+
+    today = timezone.localdate()
+
+    def day(n):
+        return today + timedelta(days=n)
+
+    return timeline.build([
+        timeline.item("project", "Portal de exemplo", start=day(-40), end=day(60), pct=62),
+        timeline.item("epic", "Épico atrasado", code="EX-1", start=day(-30), end=day(-5), pct=40, late=True),
+        timeline.item("project", "Evolução contínua", start=day(-10), ongoing=True, pct=12),
+        timeline.item("milestone", "Marco de exemplo", end=day(30)),
+        timeline.item("epic", "Sem datas", code="EX-2"),
+    ], today=today)
+
+
 def design_system(request):
     """UI Gallery: referência visual dos componentes (somente staff ou DEBUG; dados apenas demonstrativos)."""
     from django.conf import settings
@@ -31,7 +53,7 @@ def design_system(request):
         ("--neo-text", "Texto principal"), ("--neo-muted", "Texto secundário"), ("--neo-primary", "Primária (informação geral)"),
         ("--neo-success", "Sucesso / receitas"), ("--neo-warning", "Atenção / previsões"), ("--neo-danger", "Erro / despesas"),
         ("--neo-purple", "Épicos e aportes"), ("--neo-cyan", "Informação")],
-        "spaces": [4, 8, 12, 16, 20, 24, 32, 40, 48]})
+        "spaces": [4, 8, 12, 16, 20, 24, 32, 40, 48], "road": _demo_roadmap()})
 
 
 def error_403(request, exception=None):

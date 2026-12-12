@@ -37,8 +37,11 @@ def feed(request):
     pid = request.GET.get("projeto") if request.GET.get("projeto", "").isdigit() else None
     out = []
     events = Event.objects.for_user(u).filter(start__lt=end).filter(start__gte=start - timedelta(days=60))
+    selected = find_project(u, Project.objects.for_user(u).filter(pk=pid).first(), request.GET.get("wp")) if pid else None
     if pid:
         events = events.filter(project_id=pid)
+    if selected:
+        events = events.filter(work_project=selected)
     for e in events:
         if (e.end or e.start) < start:
             continue
@@ -49,8 +52,6 @@ def feed(request):
     task_qs = Task.objects.for_user(u).filter(due_date__range=(sd, ed))
     if pid:
         task_qs = task_qs.filter(project_id=pid)
-    # projeto em contexto: só tarefas e reuniões têm esse vínculo
-    selected = find_project(u, Project.objects.for_user(u).filter(pk=pid).first(), request.GET.get("wp")) if pid else None
     if selected:
         task_qs = task_qs.filter(work_project=selected)
     for t in task_qs:
@@ -61,6 +62,11 @@ def feed(request):
     proj_qs = Project.objects.for_user(u).filter(due_date__range=(sd, ed)).exclude(status="archived").select_related("type")
     if pid:
         proj_qs = proj_qs.filter(pk=pid)
+    if selected:  # no projeto, o prazo que importa é o dele, não o do workspace
+        proj_qs = proj_qs.none()
+        if selected.due_date and sd <= selected.due_date <= ed:
+            out.append({"id": f"p-wp{selected.pk}", "title": f"Prazo: {selected.name}", "start": selected.due_date.isoformat(),
+                        "allDay": True, "url": selected.get_absolute_url()})
     for p in proj_qs:
         out.append({"id": f"p{p.pk}", "title": f"Prazo: {p.name}", "start": p.due_date.isoformat(), "allDay": True,
                     "url": p.get_absolute_url(), "color": p.type.color})
@@ -70,6 +76,8 @@ def feed(request):
     ms_qs = Milestone.objects.for_user(u).filter(due_date__range=(sd, ed), project__epics_enabled=True)
     if pid:
         epic_qs, ms_qs = epic_qs.filter(project_id=pid), ms_qs.filter(project_id=pid)
+    if selected:
+        epic_qs, ms_qs = epic_qs.filter(work_project=selected), ms_qs.filter(work_project=selected)
     for e in epic_qs:
         out.append({"id": f"x{e.pk}", "title": f"▣ {e.code} {e.name}", "start": e.due_date.isoformat(), "allDay": True,
                     "url": e.get_absolute_url(), "color": "#6B7280" if e.status.is_closed else e.color})
@@ -77,7 +85,7 @@ def feed(request):
         out.append({"id": f"m{m.pk}", "title": f"◆ {m.name}", "start": m.due_date.isoformat(), "allDay": True,
                     "url": reverse("epics:milestones", args=[m.project_id]),
                     "color": "#10B981" if m.status == "done" else "#F59E0B"})
-    out.extend(_finance_events(u, sd, ed, pid))
+    out.extend(_finance_events(u, sd, ed, pid, selected))
     out.extend(_meeting_events(u, start, end, pid, selected))
     kinds = {"e": "event", "t": "task", "p": "workspace", "x": "epic", "m": "milestone", "f": "finance", "r": "meeting"}
     for item in out:
@@ -148,6 +156,8 @@ class EventCreate(_EventModalMixin, CreateView):
             init.update({"start": f"{d}T09:00", "end": f"{d}T10:00"})
         if g.get("projeto", "").isdigit():
             init["project"] = g["projeto"]
+            if g.get("work_project", "").isdigit():
+                init["work_project"] = g["work_project"]
         return init
 
 
@@ -168,7 +178,7 @@ class EventDelete(OwnedQuerysetMixin, DeleteView):
         return resp
 
 
-def _finance_events(user, start, end, project_id):
+def _finance_events(user, start, end, project_id, work_project=None):
     """Vencimentos financeiros em aberto: contas a pagar (vermelho) e a receber (verde)."""
     from apps.finance import services as fin
     from apps.finance.templatetags.finance_tags import brl
@@ -176,6 +186,8 @@ def _finance_events(user, start, end, project_id):
         .select_related("project")
     if project_id:
         qs = qs.filter(project_id=project_id)
+    if work_project:
+        qs = qs.filter(work_project=work_project)
     out = []
     for t in qs:
         inflow = t.kind == "income"

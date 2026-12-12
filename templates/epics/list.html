@@ -9,11 +9,12 @@
     <div class="d-flex gap-2 flex-wrap">
       {% if mode != 'roadmap' %}<div class="btn-group"><a class="btn {% if mode == 'lista' %}active{% endif %}" href="{% url 'epics:list' project.pk %}?vista=lista"><i class="ti ti-list-tree me-1"></i>Lista</a>
         <a class="btn {% if mode == 'kanban' %}active{% endif %}" href="{% url 'epics:list' project.pk %}?vista=kanban"><i class="ti ti-layout-kanban me-1"></i>Kanban</a></div>{% endif %}
-      <a class="btn" href="{% url 'epics:statuses' project.pk %}" title="Personalizar status"><i class="ti ti-adjustments"></i></a>
-      <a class="btn btn-primary" href="{% url 'epics:create' project.pk %}"><i class="ti ti-plus me-1"></i>Novo {{ project.epic_singular|lower }}</a>
+      {% if road_level == 'projects' %}<a class="btn btn-primary" href="{% url 'workprojects:create' project.pk %}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Novo projeto</a>
+      {% else %}<a class="btn" href="{% url 'epics:statuses' project.pk %}" title="Personalizar status" aria-label="Personalizar status"><i class="ti ti-adjustments" aria-hidden="true"></i></a>
+      <a class="btn btn-primary" href="{% url 'epics:create' project.pk %}"><i class="ti ti-plus me-1"></i>Novo {{ project.epic_singular|lower }}</a>{% endif %}
     </div>
   </div>
-  {% include "epics/_filters.html" %}
+  {% if road_level != 'projects' %}{% include "epics/_filters.html" %}{% endif %}
   {% if mode == 'lista' %}{% include "epics/_lista.html" %}{% elif mode == 'kanban' %}{% include "epics/_kanban.html" %}{% else %}{% include "epics/_roadmap.html" %}{% endif %}
 </div>
 {% endblock %}

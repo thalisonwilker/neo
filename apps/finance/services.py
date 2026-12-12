@@ -99,11 +99,11 @@ def category_ids(category):
 # Registro, edição, cancelamento e histórico
 # ======================================================================
 TRACKED = ("kind", "planned_amount", "currency", "due_date", "competence_date", "category", "status", "account",
-           "to_account", "epic", "task", "milestone", "counterparty", "title")
+           "to_account", "epic", "task", "milestone", "counterparty", "title", "work_project")
 
 
 def _val(obj, field):
-    if field in ("category", "account", "to_account", "epic", "task", "milestone"):
+    if field in ("category", "account", "to_account", "epic", "task", "milestone", "work_project"):
         related = getattr(obj, field)
         return str(related) if related else ""
     v = getattr(obj, field)
@@ -145,6 +145,8 @@ def _check_budget_blocks(tx, previous_planned=ZERO):
         if b.epic_id and effective_epic_id(tx) != b.epic_id:
             continue
         if b.milestone_id and tx.milestone_id != b.milestone_id:
+            continue
+        if b.work_project_id and tx.work_project_id != b.work_project_id:
             continue
         s = budget_status(b)
         used = s["realized"] + s["committed"] - (previous_planned if tx.pk else ZERO) + tx.planned_amount
@@ -294,7 +296,7 @@ def create_refund(tx, user, amount, day=None, account=None):
     r = Tx(owner=user, project=tx.project, kind=Kind.REFUND, title=f"Estorno: {tx.title}"[:160], planned_amount=amount,
            currency=tx.currency, category=tx.category, due_date=day or timezone.localdate(), refund_of=tx,
            competence_date=day or timezone.localdate(), account=account or tx.account, epic=tx.epic, task=tx.task,
-           milestone=tx.milestone, status=Status.PENDING, counterparty=tx.counterparty)
+           milestone=tx.milestone, status=Status.PENDING, counterparty=tx.counterparty, work_project=tx.work_project)
     save_transaction(r, user)
     settle(r, user, amount, day, account or tx.account)
     return r
@@ -321,7 +323,8 @@ def _agg(qs, amount_expr, prefix=""):
     return {k: D(v) for k, v in res.items()}
 
 
-def _tx_filter(prefix="", projects=None, currency=None, category_ids_=None, epic_id=None, milestone_id=None):
+def _tx_filter(prefix="", projects=None, currency=None, category_ids_=None, epic_id=None, milestone_id=None,
+               work_project=None):
     q = Q(**{prefix + "kind__in": [k for k in Kind.values if k != Kind.TRANSFER]}) & ~Q(**{prefix + "status": Status.CANCELED})
     if projects is not None:
         q &= Q(**{prefix + "project__in": projects})
@@ -333,6 +336,8 @@ def _tx_filter(prefix="", projects=None, currency=None, category_ids_=None, epic
         q &= Q(**{prefix + "task__epic_id": epic_id}) | Q(**{prefix + "task__epic__isnull": True, prefix + "epic_id": epic_id})
     if milestone_id:
         q &= Q(**{prefix + "milestone_id": milestone_id})
+    if work_project:
+        q &= Q(**{prefix + "work_project": work_project})
     return q
 
 
@@ -394,10 +399,11 @@ def project_opening(projects, currency):
     return sum((D(p.finance_opening_balance) for p in projects if p.finance_currency == currency), ZERO)
 
 
-def indicators(user, projects, start, end, currency, category=None, epic_id=None):
+def indicators(user, projects, start, end, currency, category=None, epic_id=None, work_project=None):
     """Indicadores do dashboard para um conjunto de projetos e UMA moeda."""
     projects = list(projects)
-    flt = {"projects": projects, "currency": currency, "category_ids_": (category if isinstance(category, list) else category_ids(category)) or None, "epic_id": epic_id}
+    flt = {"projects": projects, "currency": currency, "category_ids_": (category if isinstance(category, list) else category_ids(category)) or None, "epic_id": epic_id,
+           "work_project": work_project}
     today = timezone.localdate()
     period = realized(user, start, end, **flt)
     upto = realized(user, None, min(end, today) if end else None, **flt)
@@ -405,10 +411,13 @@ def indicators(user, projects, start, end, currency, category=None, epic_id=None
     overdue = pending(user, today - timedelta(days=1), **flt)
     overdue_qs = open_transactions(user, **flt).filter(due_date__lt=today)
     od = _agg(overdue_qs, REMAINING)
-    balance = project_opening(projects, currency) + upto["inflow"] - upto["outflow"]
+    # saldo inicial é do workspace: dentro de um projeto, o saldo conta só as movimentações dele
+    opening = ZERO if work_project else project_opening(projects, currency)
+    balance = opening + upto["inflow"] - upto["outflow"]
     budgets = [b for b in FinancialBudget.objects.filter(owner=user, project__in=projects, status="active", currency=currency,
                                                          category__isnull=True, epic__isnull=True, milestone__isnull=True)
-               if (not start or b.end_date >= start) and (not end or b.start_date <= end)]
+               if (not start or b.end_date >= start) and (not end or b.start_date <= end)
+               and (not work_project or b.work_project_id == work_project.pk)]
     budget_total = sum((b.amount for b in budgets), ZERO) if budgets else None
     del overdue
     return {
@@ -429,7 +438,8 @@ def indicators(user, projects, start, end, currency, category=None, epic_id=None
 # ======================================================================
 def budget_status(b):
     cats = category_ids(b.category) or None
-    flt = {"projects": [b.project_id], "currency": b.currency, "category_ids_": cats, "epic_id": b.epic_id, "milestone_id": b.milestone_id}
+    flt = {"projects": [b.project_id], "currency": b.currency, "category_ids_": cats, "epic_id": b.epic_id, "milestone_id": b.milestone_id,
+           "work_project": b.work_project_id}
     owner = b.owner
     real = realized(owner, b.start_date, b.end_date, **flt)["expense_net"]
     pend_qs = open_transactions(owner, **flt).filter(due_date__gte=b.start_date, due_date__lte=b.end_date)
@@ -498,11 +508,11 @@ def _dir(kind, refund_kind):
     return 0
 
 
-def cash_flow(user, projects, gran, start, end, currency):
+def cash_flow(user, projects, gran, start, end, currency, work_project=None):
     """Série por período: saldo inicial, entradas/saídas realizadas e previstas, saldo final e projetado."""
     projects = list(projects)
-    flt = {"projects": projects, "currency": currency}
-    opening = project_opening(projects, currency)
+    flt = {"projects": projects, "currency": currency, "work_project": work_project}
+    opening = ZERO if work_project else project_opening(projects, currency)
     before = realized(user, None, start - timedelta(days=1), **flt)
     opening += before["inflow"] - before["outflow"]
     s_rows = settlements(user, **flt).filter(date__gte=start, date__lte=end).values_list(
@@ -537,11 +547,12 @@ def cash_flow(user, projects, gran, start, end, currency):
             "projected": out[-1]["projected"] if out else opening}
 
 
-def monthly_series(user, projects, currency, months=6, today=None):
+def monthly_series(user, projects, currency, months=6, today=None, work_project=None):
     today = today or timezone.localdate()
     first = add_months(today.replace(day=1), -(months - 1))
-    cf = cash_flow(user, projects, "month", first, add_months(today.replace(day=1), 1) - timedelta(days=1), currency)
-    flt = {"projects": list(projects), "currency": currency}
+    cf = cash_flow(user, projects, "month", first, add_months(today.replace(day=1), 1) - timedelta(days=1), currency,
+                   work_project)
+    flt = {"projects": list(projects), "currency": currency, "work_project": work_project}
     inc, exp = {}, {}
     for d_, kind, rk, amt in settlements(user, **flt).filter(date__gte=first).values_list(
             "date", "transaction__kind", "transaction__refund_of__kind", "amount"):
@@ -559,9 +570,9 @@ def monthly_series(user, projects, currency, months=6, today=None):
              "out_real": r["out_real"], "projected": r["projected"]} for r in cf["rows"]]
 
 
-def by_category(user, projects, currency, kind, start, end):
+def by_category(user, projects, currency, kind, start, end, work_project=None):
     """Despesas ou receitas realizadas por categoria (líquidas de estornos)."""
-    qs = settlements(user, projects=list(projects), currency=currency)
+    qs = settlements(user, projects=list(projects), currency=currency, work_project=work_project)
     if start:
         qs = qs.filter(date__gte=start)
     if end:
@@ -574,15 +585,15 @@ def by_category(user, projects, currency, kind, start, end):
     return sorted(out, key=lambda x: -x["total"])
 
 
-def cost_by_epic(user, project):
+def cost_by_epic(user, project, work_project=None):
     """Custo (despesas líquidas realizadas) e comprometido por épico efetivo."""
     eff = Coalesce("transaction__task__epic_id", "transaction__epic_id")
-    rows = settlements(user, projects=[project]).annotate(eff=eff).filter(eff__isnull=False) \
+    rows = settlements(user, projects=[project], work_project=work_project).annotate(eff=eff).filter(eff__isnull=False) \
         .filter(Q(transaction__kind="expense") | Q(transaction__kind="refund", transaction__refund_of__kind="expense")) \
         .values("eff").annotate(total=Sum(Case(When(transaction__kind="refund", then=-F("amount")), default=F("amount"), output_field=DEC)))
     cost = {r["eff"]: D(r["total"]) for r in rows}
     eff2 = Coalesce("task__epic_id", "epic_id")
-    prows = open_transactions(user, projects=[project]).filter(kind="expense").annotate(eff=eff2).filter(eff__isnull=False) \
+    prows = open_transactions(user, projects=[project], work_project=work_project).filter(kind="expense").annotate(eff=eff2).filter(eff__isnull=False) \
         .values("eff").annotate(total=Sum(REMAINING))
     committed = {r["eff"]: D(r["total"]) for r in prows}
     from apps.epics.models import Epic
@@ -643,7 +654,7 @@ def ensure_occurrences(rec, today=None):
                 _, was_new = Tx.objects.get_or_create(recurrence=rec, sequence=n, defaults={
                     "owner": rec.owner, "project": rec.project, "kind": rec.kind, "title": rec.title,
                     "planned_amount": rec.amount, "currency": rec.currency, "category": rec.category, "account": rec.account,
-                    "counterparty": rec.counterparty, "competence_date": due, "due_date": due, "status": Status.PENDING})
+                    "work_project": rec.work_project, "counterparty": rec.counterparty, "competence_date": due, "due_date": due, "status": Status.PENDING})
         except IntegrityError:
             was_new = False
         created += was_new
@@ -689,7 +700,7 @@ def create_installments(user, plan):
     for i, amount in enumerate(parts):
         due = due_for(plan.first_due, i, plan.frequency, plan.interval_days)
         tx, _ = Tx.objects.get_or_create(installment=plan, sequence=i, defaults={
-            "owner": user, "project": plan.project, "kind": plan.kind, "title": f"{plan.title} ({i + 1}/{plan.count})",
+            "owner": user, "project": plan.project, "work_project": plan.work_project, "kind": plan.kind, "title": f"{plan.title} ({i + 1}/{plan.count})",
             "planned_amount": amount, "currency": plan.currency, "competence_date": due, "due_date": due, "status": Status.PENDING})
         out.append(tx)
     log_activity(user, f"Parcelamento criado: {plan.title} em {plan.count}x", plan.project)

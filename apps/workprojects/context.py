@@ -16,6 +16,8 @@ SESSION_KEY = "neo_project_context"
 OPEN_STATUSES = tuple(s for s in WorkProject.Status.values if s not in WorkProject.CLOSED_STATUSES)
 INACTIVE_STATUSES = ("idea", "planned", "paused", "blocked")
 _UNLINKED = "não têm vínculo com projetos: exibindo dados do workspace inteiro."
+# telas do financeiro que são configuração do workspace, comum a todos os projetos
+_SHARED_FINANCE = ("categories", "category_create", "category_edit", "accounts", "account_create", "account_edit", "settings")
 
 
 def find_project(user, workspace, value):
@@ -61,7 +63,7 @@ def switch_url(workspace, full_path, value):
     """Para onde ir ao escolher `value` (id ou "todos") estando em `full_path`."""
     parts = urlsplit(full_path)
     path, params = parts.path, QueryDict(parts.query, mutable=True)
-    for name in (PARAM, "page", "work_project"):
+    for name in (PARAM, "page", "work_project", "epico", "tag", "responsavel"):
         params.pop(name, None)
     try:
         match = resolve(path)
@@ -73,6 +75,13 @@ def switch_url(workspace, full_path, value):
         path = (reverse("workprojects:list", args=[workspace.pk]) if value == ALL
                 else reverse(f"workprojects:{name}", args=[workspace.pk, value]))
         params = QueryDict(mutable=True)
+    elif namespace == "epics" and "pk" in match.kwargs:  # status são do workspace; o épico é do projeto
+        path, params = reverse("epics:list", args=[workspace.pk]), QueryDict(mutable=True)
+    elif namespace == "epics" and name == "milestone_edit":
+        path, params = reverse("epics:milestones", args=[workspace.pk]), QueryDict(mutable=True)
+    elif namespace == "finance" and name in ("tx_detail", "tx_edit", "budget_edit"):
+        target = "finance:budgets" if name == "budget_edit" else "finance:tx_list"
+        path, params = reverse(target, args=[workspace.pk]), QueryDict(mutable=True)
     elif namespace == "meetings" and name in ("detail", "update"):
         path, params = reverse("meetings:list", args=[workspace.pk]), QueryDict(mutable=True)
     elif namespace == "tasks" and name in ("detail", "update", "delete"):
@@ -82,20 +91,15 @@ def switch_url(workspace, full_path, value):
 
 
 def scope_note(match, project):
-    """Aviso para páginas que não filtram (ou filtram só em parte) pelo projeto selecionado."""
+    """Aviso para páginas que não filtram pelo projeto selecionado."""
     if not project or not match:
         return ""
-    key = (match.namespace, match.url_name)
     if match.namespace == "finance":
-        return f"Movimentações financeiras {_UNLINKED}"
-    if match.namespace == "epics":
-        return f"Épicos e roadmap {_UNLINKED}"
+        return ("Categorias, contas e configurações são do workspace e valem para todos os projetos."
+                if match.url_name in _SHARED_FINANCE else "")
     return {
-        ("dashboard", "project_notes"): f"Anotações {_UNLINKED}",
         ("dashboard", "project_goals"): f"Metas {_UNLINKED}",
         ("dashboard", "project_activities"): f"Atividades {_UNLINKED}",
-        ("dashboard", "project_calendar"): "Só tarefas e reuniões são filtradas pelo projeto; compromissos, "
-                                           "prazos, épicos e financeiro são do workspace inteiro.",
-        ("projects", "detail"): "Tarefas e produtividade são do projeto selecionado; os cards de projetos e o "
-                                "financeiro são do workspace inteiro.",
-    }.get(key, "")
+        ("projects", "detail"): "Tarefas, produtividade e financeiro são do projeto selecionado; os cards de "
+                                "projetos são do workspace inteiro.",
+    }.get((match.namespace, match.url_name), "")

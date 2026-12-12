@@ -20,4 +20,4 @@ O menu do workspace repetia quase todos os módulos do projeto, e os dois se con
 - **FR-06** Kanban sai do menu; continua como alternância Lista/Kanban em Tarefas.
 
 ## Fora de escopo
-Páginas e integrações de Git, IA, gerenciador de tarefas e Agenda; vínculo de épicos, roadmap, financeiro e anotações com projeto (spec 007, fases 5 e 6). Enquanto não houver vínculo, o aviso de "dados do workspace inteiro" continua.
+Páginas e integrações de Git, IA, gerenciador de tarefas e Agenda; O vínculo de épicos, roadmap, financeiro e anotações com projeto está descrito na spec 007 (fases 5 e 6).

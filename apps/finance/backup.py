@@ -41,12 +41,12 @@ def export_project(user, project, with_files=True):
     for r in project.finance_recurrences.filter(owner=user).select_related("category", "account"):
         data["recurrences"].append({"key": r.pk, "kind": r.kind, "title": r.title, "amount": _s(r.amount), "currency": r.currency,
                                     "category": r.category.name if r.category else None, "account": r.account.name if r.account else None,
-                                    "counterparty": r.counterparty, "frequency": r.frequency, "interval_days": r.interval_days,
+                                    "counterparty": r.counterparty, "frequency": r.frequency, "work_project": r.work_project and r.work_project.name, "interval_days": r.interval_days,
                                     "start_date": _s(r.start_date), "end_date": _s(r.end_date), "occurrences": r.occurrences,
                                     "due_day": r.due_day, "is_subscription": r.is_subscription, "active": r.active})
     for i in project.finance_installments.filter(owner=user):
         data["installments"].append({"key": i.pk, "kind": i.kind, "title": i.title, "total_amount": _s(i.total_amount), "count": i.count,
-                                     "currency": i.currency, "first_due": _s(i.first_due), "frequency": i.frequency, "interval_days": i.interval_days})
+                                     "currency": i.currency, "first_due": _s(i.first_due), "work_project": i.work_project and i.work_project.name, "frequency": i.frequency, "interval_days": i.interval_days})
     for t in txs:
         item = {"uid": str(t.uid), "kind": t.kind, "title": t.title, "description": t.description, "planned_amount": _s(t.planned_amount),
                 "currency": t.currency, "category": t.category.name if t.category else None, "competence_date": _s(t.competence_date),
@@ -54,7 +54,7 @@ def export_project(user, project, with_files=True):
                 "account": t.account.name if t.account else None, "to_account": t.to_account.name if t.to_account else None,
                 "counterparty": t.counterparty, "epic": t.epic.number if t.epic else None, "milestone": t.milestone.name if t.milestone else None,
                 "notes": t.notes, "tags": [x.name for x in t.tags.all()], "recurrence": t.recurrence_id, "installment": t.installment_id,
-                "sequence": t.sequence, "refund_of": str(t.refund_of.uid) if t.refund_of else None, "external_id": t.external_id,
+                "sequence": t.sequence, "work_project": t.work_project and t.work_project.name, "refund_of": str(t.refund_of.uid) if t.refund_of else None, "external_id": t.external_id,
                 "canceled_at": _s(t.canceled_at),
                 "settlements": [{"amount": _s(s.amount), "date": _s(s.date), "account": s.account.name if s.account else None,
                                  "payment_method": s.payment_method, "notes": s.notes, "reversed_at": _s(s.reversed_at)}
@@ -75,7 +75,7 @@ def export_project(user, project, with_files=True):
         data["budgets"].append({"name": b.name, "amount": _s(b.amount), "currency": b.currency, "start_date": _s(b.start_date),
                                 "end_date": _s(b.end_date), "category": b.category.name if b.category else None, "epic": b.epic.number if b.epic else None,
                                 "milestone": b.milestone.name if b.milestone else None, "alert_levels": b.alert_levels, "status": b.status,
-                                "block_on_exceed": b.block_on_exceed})
+                                "block_on_exceed": b.block_on_exceed, "work_project": b.work_project and b.work_project.name})
     return data
 
 
@@ -102,18 +102,19 @@ def restore_project(user, project, data):
             "opening_balance": svc.D(a["opening_balance"])})
         obj.projects.add(project) if obj.projects.exists() else None
         accts[a["name"]] = obj
+    wps = {w.name: w for w in project.work_projects.filter(owner=user)}
     epics = {e.number: e for e in Epic.objects.filter(project=project, owner=user)}
     miles = {m.name: m for m in Milestone.objects.filter(project=project, owner=user)}
     recs, insts = {}, {}
     for r in data.get("recurrences", []):
         recs[r["key"]] = FinancialRecurrence.objects.create(
-            owner=user, project=project, kind=r["kind"], title=r["title"], amount=svc.D(r["amount"]), currency=r["currency"],
+            owner=user, project=project, work_project=wps.get(r.get("work_project")), kind=r["kind"], title=r["title"], amount=svc.D(r["amount"]), currency=r["currency"],
             category=cats.get(r["category"]), account=accts.get(r["account"]), counterparty=r["counterparty"], frequency=r["frequency"],
             interval_days=r["interval_days"], start_date=parse_date(r["start_date"]), end_date=parse_date(r["end_date"]) if r["end_date"] else None,
             occurrences=r["occurrences"], due_day=r["due_day"], is_subscription=r["is_subscription"], active=False)  # sem regerar ocorrências
     for i in data.get("installments", []):
         insts[i["key"]] = FinancialInstallment.objects.create(
-            owner=user, project=project, kind=i["kind"], title=i["title"], total_amount=svc.D(i["total_amount"]), count=i["count"],
+            owner=user, project=project, work_project=wps.get(i.get("work_project")), kind=i["kind"], title=i["title"], total_amount=svc.D(i["total_amount"]), count=i["count"],
             currency=i["currency"], first_due=parse_date(i["first_due"]), frequency=i["frequency"], interval_days=i["interval_days"])
     by_uid, created, skipped = {}, 0, 0
     pending_refunds = []
@@ -122,7 +123,7 @@ def restore_project(user, project, data):
         if Tx.objects.filter(uid=t["uid"]).exists():
             skipped += 1
             continue
-        tx = Tx(owner=user, project=project, uid=t["uid"], kind=t["kind"], title=t["title"], description=t["description"],
+        tx = Tx(owner=user, project=project, work_project=wps.get(t.get("work_project")), uid=t["uid"], kind=t["kind"], title=t["title"], description=t["description"],
                 planned_amount=svc.D(t["planned_amount"]), currency=t["currency"], category=cats.get(t["category"]),
                 competence_date=parse_date(t["competence_date"]), due_date=parse_date(t["due_date"]) if t["due_date"] else None,
                 status=t["status"], payment_method=t["payment_method"], account=accts.get(t["account"]), to_account=accts.get(t["to_account"]),
@@ -155,7 +156,7 @@ def restore_project(user, project, data):
         FinancialBudget.objects.get_or_create(project=project, owner=user, name=b["name"], start_date=parse_date(b["start_date"]), defaults={
             "amount": svc.D(b["amount"]), "currency": b["currency"], "end_date": parse_date(b["end_date"]), "category": cats.get(b["category"]),
             "epic": epics.get(b["epic"]), "milestone": miles.get(b["milestone"]), "alert_levels": b["alert_levels"], "status": b["status"],
-            "block_on_exceed": b["block_on_exceed"]})
+            "block_on_exceed": b["block_on_exceed"], "work_project": wps.get(b.get("work_project"))})
     problems = validate(user, project)
     if problems:
         raise ValidationError(problems)

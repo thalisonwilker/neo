@@ -10,11 +10,13 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from apps.core import timeline
 from apps.core.models import Activity, log_activity
 from apps.projects.models import Project
 from apps.tasks import services as task_services
 from apps.tasks.models import Task
 from apps.workprojects.context import current_project
+from apps.workprojects.models import WorkProject
 
 from . import services as svc
 from .forms import EpicForm, MilestoneForm, StatusForm
@@ -51,12 +53,19 @@ def _back(request, fallback):
     return redirect(nxt if nxt.startswith("/") else fallback)
 
 
+def _in_context(request, project, qs):
+    """Restringe ao projeto selecionado no cabeçalho (sem seleção, o workspace inteiro)."""
+    selected = current_project(request, project)
+    return qs.filter(work_project=selected) if selected else qs
+
+
 # ---------- listagem (lista / kanban / roadmap) ----------
 def _filtered(request, project):
     g = request.GET
     qs = Epic.objects.filter(project=project, owner=request.user).select_related("status", "project", "project__type") \
         .prefetch_related("tags")
     qs = qs if g.get("arquivados") == "1" else qs.filter(archived=False)
+    qs = _in_context(request, project, qs)
     if g.get("status", "").isdigit():
         qs = qs.filter(status_id=g["status"])
     if g.get("prioridade", "").isdigit():
@@ -76,18 +85,38 @@ def _filtered(request, project):
     return qs.distinct()
 
 
+def _roadmap_context(request, project, epics):
+    """Sem projeto selecionado, o Roadmap mostra os projetos; com projeto, os épicos e marcos dele."""
+    selected = current_project(request, project)
+    milestones = Milestone.objects.filter(project=project, owner=request.user)
+    ctx = {"zooms": [(k, v[0]) for k, v in timeline.ZOOMS.items()]}
+    if selected:
+        items = svc.roadmap_items(epics, list(milestones.filter(work_project=selected)))
+        ctx["road_level"] = "epics"
+    else:
+        items = svc.roadmap_project_items(
+            WorkProject.objects.for_user(request.user).filter(workspace=project, archived=False))
+        ctx["road_level"] = "projects"
+        ctx["loose_epics"] = Epic.objects.filter(project=project, owner=request.user, archived=False,
+                                                 work_project__isnull=True).count()
+        ctx["loose_milestones"] = milestones.filter(work_project__isnull=True).count()
+    ctx["road"] = timeline.build(items, request.GET.get("zoom", "month"))
+    return ctx
+
+
 def epic_list(request, project_pk, mode=None):
     project = _project(request, project_pk)
     mode = mode or request.GET.get("vista", "lista")
     mode = mode if mode in ("lista", "kanban", "roadmap") else "lista"
     epics = svc.annotate(_filtered(request, project))
+    in_context = _in_context(request, project, Epic.objects.filter(project=project, owner=request.user))
+    loose = Task.objects.filter(project=project, epic__isnull=True, parent__isnull=True)
     ctx = {"project": project, "mode": mode, "epics": epics,
            "breadcrumbs": _crumbs(project, (project.epic_plural if mode != "roadmap" else "Roadmap", None)), "statuses": svc.ensure_statuses(project),
            "priorities": Epic.Priority.choices,
-           "assignees": sorted(set(Epic.objects.filter(project=project).exclude(assignee="").values_list("assignee", flat=True))),
-           "tag_names": sorted(set(Epic.objects.filter(project=project).values_list("tags__name", flat=True)) - {None}),
-           "loose_tasks": Task.objects.filter(project=project, epic__isnull=True, parent__isnull=True)
-                          .exclude(status__in=("done", "canceled")).count()}
+           "assignees": sorted(set(in_context.exclude(assignee="").values_list("assignee", flat=True))),
+           "tag_names": sorted(set(in_context.values_list("tags__name", flat=True)) - {None}),
+           "loose_tasks": _in_context(request, project, loose).exclude(status__in=("done", "canceled")).count()}
     if mode == "lista":
         by_epic = defaultdict(list)
         all_tasks = list(Task.objects.filter(epic__in=epics).select_related("project"))
@@ -102,9 +131,7 @@ def epic_list(request, project_pk, mode=None):
             cols.setdefault(e.status_id, []).append(e)
         ctx["columns"] = [{"status": s, "epics": cols.get(s.pk, [])} for s in ctx["statuses"]]
     else:
-        ms = Milestone.objects.filter(project=project, owner=request.user).select_related("epic")
-        ctx.update(road=svc.roadmap(epics, list(ms), request.GET.get("zoom", "month")),
-                   zooms=[(k, v[0]) for k, v in svc.ZOOMS.items()])
+        ctx.update(_roadmap_context(request, project, epics))
     return render(request, "epics/list.html", ctx)
 
 
@@ -116,7 +143,8 @@ def roadmap(request, project_pk):
 def epic_form(request, project_pk, pk=None):
     project = _project(request, project_pk)
     epic = _epic(request, project, pk) if pk else None
-    form = EpicForm(request.POST or None, instance=epic, user=request.user, project=project)
+    form = EpicForm(request.POST or None, instance=epic, user=request.user, project=project,
+                    initial=None if epic else {"work_project": current_project(request, project)})
     if request.method == "POST" and form.is_valid():
         obj = form.save()
         log_activity(request.user, f"{obj.code} “{obj.name}” {'atualizado' if epic else 'criado'}.", project, ref=obj)
@@ -189,9 +217,12 @@ def _tabs(project):
 
 def _detail_ctx(request, project, epic, **extra):
     epic = svc.annotate([epic])[0]
+    others = Epic.objects.filter(project=project, owner=request.user, archived=False).exclude(pk=epic.pk)
+    if epic.work_project_id:
+        others = others.filter(work_project_id=epic.work_project_id)
     ctx = {"project": project, "epic": epic, "stats": epic.stats,
            "breadcrumbs": _crumbs(project, (project.epic_plural, reverse("epics:list", args=[project.pk])), (epic.code, None)),
-           "targets": Epic.objects.filter(project=project, owner=request.user, archived=False).exclude(pk=epic.pk), "tabs": _tabs(project), "tab_items": [(k, t, f"?aba={k}") for k, t in _tabs(project)], "unit": project.get_effort_unit_display(),
+           "targets": others, "tabs": _tabs(project), "tab_items": [(k, t, f"?aba={k}") for k, t in _tabs(project)], "unit": project.get_effort_unit_display(),
            "tree": svc.build_tree(epic), "criteria": list(epic.criteria.all())}
     ctx.update(extra)
     return ctx
@@ -209,7 +240,7 @@ def epic_detail(request, project_pk, pk):
         ctx["blocks"] = list(epic.dependents.filter(kind="depends").select_related("epic", "epic__status"))
         ctx["related"] = list(epic.dependencies.filter(kind="related").select_related("other")) + \
             list(epic.dependents.filter(kind="related").select_related("epic"))
-        ctx["candidates"] = Epic.objects.filter(project=project, owner=request.user, archived=False).exclude(pk=epic.pk)
+        ctx["candidates"] = ctx["targets"]
         ctx["relations"] = task_services.RELATIONS
     elif tab == "cronograma":
         ctx["timeline"] = [t for t in Task.objects.filter(epic=epic, parent__isnull=True).exclude(status="canceled")
@@ -286,7 +317,8 @@ def task_add(request, project_pk, pk):
         sibs = Task.objects.filter(epic=epic, parent=parent).count()
         t = Task.objects.create(owner=request.user, project=project, epic=epic, parent=parent, title=title,
                                 due_date=request.POST.get("due_date") or None, estimate=estimate, position=sibs,
-                                work_project=parent.work_project if parent else current_project(request, project))
+                                work_project=parent.work_project if parent else
+                                epic.work_project or current_project(request, project))
         log_activity(request.user, f"Tarefa “{t.title}” criada em {epic.code}.", project, ref=epic)
     return _tasks_response(request, project, epic, error=error)
 
@@ -410,13 +442,14 @@ def status_delete(request, project_pk, sid):
 def milestones(request, project_pk, mid=None):
     project = _project(request, project_pk)
     instance = get_object_or_404(Milestone, pk=mid, project=project, owner=request.user) if mid else None
-    form = MilestoneForm(request.POST or None, instance=instance, user=request.user, project=project)
+    form = MilestoneForm(request.POST or None, instance=instance, user=request.user, project=project,
+                         initial=None if instance else {"work_project": current_project(request, project)})
     if request.method == "POST" and form.is_valid():
         m = form.save()
         log_activity(request.user, f"Marco “{m.name}” {'atualizado' if instance else 'criado'}.", project, ref=m.epic)
         messages.success(request, "Marco salvo.")
         return redirect("epics:milestones", project.pk)
-    items = Milestone.objects.filter(project=project, owner=request.user).select_related("epic")
+    items = _in_context(request, project, Milestone.objects.filter(project=project, owner=request.user)).select_related("epic")
     return render(request, "epics/milestones.html", {"breadcrumbs": _crumbs(project, (project.epic_plural, reverse("epics:list", args=[project.pk])), ("Marcos", None)), "project": project, "form": form, "items": items, "editing": instance})
 
 
@@ -442,4 +475,5 @@ def project_widget(request, project_pk):
     """Seção "em andamento" do dashboard do projeto (carregada via HTMX)."""
     project = _project(request, project_pk)
     return render(request, "epics/_project_widget.html",
-                  {"project": project, "epics": svc.project_epics_in_progress(project)})
+                  {"project": project, "epics": svc.project_epics_in_progress(
+                      project, work_project=current_project(request, project))})

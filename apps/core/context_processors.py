@@ -121,12 +121,14 @@ def _project_menu(request, workspace, project):
         delivery += [_item("Épicos", "stack-2", scoped("epics:list"), ns == "epics" and not roadmap),
                      _item("Roadmap", "route", scoped("epics:roadmap"), roadmap)]
 
+    pending = project.tasks.exclude(status__in=("done", "canceled")).count()
+
     groups = [
         ("Execução", [
             _item("Visão geral", "layout-dashboard", own("detail"), ns == "workprojects" and name == "detail"),
             _item("Calendário", "calendar", scoped("dashboard:project_calendar"), name == "project_calendar"),
             _item("Tarefas", "list-check", scoped("dashboard:project_tasks"),
-                  ns == "tasks" or name in ("project_tasks", "project_kanban")),
+                  ns == "tasks" or name in ("project_tasks", "project_kanban"), pending),
             _item("Reuniões", "users", scoped("meetings:list"), ns == "meetings"),
             _item("Anotações", "notes", scoped("dashboard:project_notes"), name == "project_notes")]),
         ("Entrega", delivery),

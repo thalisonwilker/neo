@@ -42,6 +42,12 @@ Defino orçamento inicial e máximo, vinculo lançamentos ao projeto e acompanho
 ### US5 — Épicos, roadmap e anotações por projeto (P2)
 Vinculo épicos, marcos, anotações e compromissos a um projeto e as páginas passam a filtrar por ele.
 
+O Roadmap é uma linha do tempo no formato Gantt (FR-021 a FR-026).
+1. **Dado** o workspace sem projeto selecionado, **quando** abro o Roadmap, **então** vejo os projetos não arquivados dele, com percentual de conclusão.
+2. **Dado** um projeto selecionado, **então** vejo só os épicos e marcos dele.
+3. **Dado** um projeto de evolução contínua com início, **então** a barra não tem término e ele nunca aparece como atrasado.
+4. **Dado** um item sem datas ou com uma só, **então** nenhum prazo é inventado: vejo o aviso em texto ou um ponto na única data.
+
 ### US6 — Gerenciador externo de tarefas (P3)
 Conecto GitHub Issues, GitHub Projects ou Trello, testo a conexão, sincronizo manualmente e abro a tarefa na origem.
 1. **Quando** sincronizo duas vezes sem mudanças, **então** nenhuma tarefa é duplicada.
@@ -83,6 +89,14 @@ Conecto GitHub Issues, GitHub Projects ou Trello, testo a conexão, sincronizo m
 ### Financeiro
 - **FR-016** Orçamento inicial e máximo, opcionais; máximo ≥ inicial quando ambos existirem.
 - **FR-017** Acompanhar receitas, despesas, total investido (aportes − retiradas), disponível (máximo − despesas liquidadas) e percentual usado, mais o valor comprometido (em aberto). Alerta em ≥ 100%, sem bloqueio.
+
+### Roadmap (complementa a US5)
+- **FR-021** Coluna fixa com nome e percentual de conclusão; linha do tempo por meses (padrão; semanas e trimestres continuam disponíveis); separadores discretos entre linhas e períodos; linha da data atual identificada com o texto "Hoje".
+- **FR-022** Barras posicionadas proporcionalmente a início e prazo (prazo inclusivo), preenchidas pelo progresso já calculado pelo sistema (projeto: tarefas; épico: indicadores do épico). Sem base de cálculo no épico, exibe "sem tarefas".
+- **FR-023** Workspace → projetos; projeto selecionado → épicos (com os filtros existentes) e marcos, ordenados pela primeira data, sem data por último. Épicos e marcos sem projeto não entram na visão do workspace: um aviso informa a quantidade e leva à lista.
+- **FR-024** Evolução contínua: barra aberta a partir do início; sem início, só texto. Uma única data: ponto na data. Nenhuma data: "Sem datas definidas". Nenhum prazo é inventado.
+- **FR-025** O intervalo cobre todas as datas (limite de 36 meses, 52 semanas ou 20 trimestres; o que ficar fora é informado em texto). A rolagem horizontal fica dentro da linha do tempo, com a coluna de nomes fixa, e abre mostrando o dia atual.
+- **FR-026** Cores somente por tokens `--neo-*`, por significado (projeto, épico, marco, concluído, atrasado); a cor escolhida pelo usuário para o item não é usada no Roadmap. Estado sempre também em texto.
 
 ### Dashboard e navegação
 - **FR-018** Dashboard: informações gerais, progresso, tarefas, épicos/macros, próximas entregas, financeiro, repositórios, gerenciador, domínios, infraestrutura, renovações. Cards só quando há dados; atalhos externos abrem em nova aba.

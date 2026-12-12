@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.core.models import OwnedModel, Tag
+from apps.workprojects.links import work_project_field
 
 MONEY = {"max_digits": 14, "decimal_places": 2}
 CURRENCIES = [("BRL", "Real (R$)"), ("USD", "Dólar (US$)"), ("EUR", "Euro (€)")]
@@ -108,6 +109,7 @@ class FinancialAccount(OwnedModel):
 class FinancialRecurrence(OwnedModel):
     """Modelo de movimentação recorrente; as ocorrências são `FinancialTransaction` (idempotentes)."""
     project = models.ForeignKey("projects.Project", on_delete=models.CASCADE, related_name="finance_recurrences")
+    work_project = work_project_field("finance_recurrences")
     kind = models.CharField("tipo", max_length=12, choices=[(Kind.INCOME, "Receita"), (Kind.EXPENSE, "Despesa")])
     title = models.CharField("título", max_length=160)
     amount = models.DecimalField("valor", **MONEY)
@@ -135,6 +137,7 @@ class FinancialRecurrence(OwnedModel):
 class FinancialInstallment(OwnedModel):
     """Plano de parcelamento: o total das parcelas sempre fecha com o valor original."""
     project = models.ForeignKey("projects.Project", on_delete=models.CASCADE, related_name="finance_installments")
+    work_project = work_project_field("finance_installments")
     kind = models.CharField("tipo", max_length=12, choices=[(Kind.INCOME, "Receita"), (Kind.EXPENSE, "Despesa")], default=Kind.EXPENSE)
     title = models.CharField("título", max_length=160)
     total_amount = models.DecimalField("valor total", **MONEY)
@@ -154,6 +157,7 @@ class FinancialInstallment(OwnedModel):
 class FinancialTransaction(OwnedModel):
     uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     project = models.ForeignKey("projects.Project", verbose_name="projeto", on_delete=models.CASCADE, related_name="finance_transactions")
+    work_project = work_project_field("finance_transactions")
     kind = models.CharField("tipo", max_length=12, choices=Kind.choices)
     title = models.CharField("título", max_length=160)
     description = models.TextField("descrição", blank=True)
@@ -200,6 +204,12 @@ class FinancialTransaction(OwnedModel):
 
     def __str__(self):
         return self.title
+
+    def save(self, *args, **kwargs):
+        if not self.work_project_id:
+            parent = (self.task if self.task_id else None) or (self.epic if self.epic_id else None)
+            self.work_project_id = parent.work_project_id if parent else None
+        super().save(*args, **kwargs)
 
     def get_absolute_url(self):
         return reverse("finance:tx_detail", args=[self.project_id, self.pk])
@@ -296,6 +306,7 @@ class FinancialBudget(OwnedModel):
         ARCHIVED = "archived", "Arquivado"
 
     project = models.ForeignKey("projects.Project", on_delete=models.CASCADE, related_name="finance_budgets")
+    work_project = work_project_field("finance_budgets")
     name = models.CharField("nome", max_length=120)
     amount = models.DecimalField("valor limite", **MONEY)
     currency = models.CharField("moeda", max_length=3, choices=CURRENCIES, default="BRL")

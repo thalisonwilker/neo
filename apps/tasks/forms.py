@@ -78,6 +78,12 @@ class TaskForm(OwnedModelForm):
             obj = data.get(name)
             if obj and (project is None or obj.project_id != project.pk):
                 self.add_error(name, "Precisa pertencer ao mesmo projeto da tarefa.")
+        for name in ("epic", "milestone"):
+            linked = getattr(data.get(name), "work_project", None)
+            if linked and wp and linked.pk != wp.pk:
+                self.add_error(name, "Pertence a outro projeto.")
+            elif linked and not wp:
+                wp = data["work_project"] = linked
         if data.get("start_date") and data.get("due_date") and data["due_date"] < data["start_date"]:
             self.add_error("due_date", "O prazo não pode ser anterior ao início.")
         if data.get("recurrence") != Task.Recurrence.NONE and not data.get("due_date"):
