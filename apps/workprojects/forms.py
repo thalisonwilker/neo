@@ -15,7 +15,7 @@ class WorkProjectForm(TagsFormMixin, OwnedModelForm):
     # fora do Meta: "Arquivado" não é um valor de `status`, apenas liga `archived`
     status = forms.ChoiceField(label="Status", choices=STATUS_CHOICES, required=False)
 
-    IDENTIFICATION = ("name", "kind", "summary", "description", "color", "icon", "tags_text", "status", "priority",
+    IDENTIFICATION = ("name", "summary", "description", "kind", "color", "icon", "tags_text", "status", "priority",
                       "favorite")
     PLANNING = (*WorkProject.PLANNING_FIELDS, "ongoing", "start_date", "due_date")
     TASKS = ("task_provider", "task_url", "task_ref")
@@ -47,6 +47,11 @@ class WorkProjectForm(TagsFormMixin, OwnedModelForm):
             if name in fields:
                 fields[name].required = False
         fields["name"].widget.attrs.update(placeholder="Ex.: Novo site institucional", autofocus=True)
+        if self.instance.pk:
+            fields["name"].help_text = f"Slug: {self.instance.slug} (não muda ao renomear)."
+        else:
+            fields["name"].help_text = "O slug é gerado automaticamente a partir do nome."
+            fields["name"].widget.attrs["data-neo-slug-source"] = "1"
         fields["kind"].required = True
         if not self.instance.pk:
             self.initial["kind"] = ""

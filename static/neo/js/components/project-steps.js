@@ -38,6 +38,20 @@
   });
   show(first >= 0 ? first : indexOf(location.hash.slice(1)));
 
+  // Prévia do slug (o servidor é quem define: nomes repetidos ganham sufixo).
+  var source = form.querySelector('[data-neo-slug-source]');
+  var hint = source && source.parentElement.querySelector('.form-hint');
+  if (hint) {
+    var initial = hint.textContent;
+    var preview = function () {
+      var slug = source.value.normalize('NFKD').replace(/[^\x00-\x7f]/g, '').toLowerCase()
+        .replace(/[^a-z0-9_\s-]/g, '').replace(/[-\s]+/g, '-').replace(/^[-_]+|[-_]+$/g, '').slice(0, 150);
+      hint.textContent = slug ? 'Slug: ' + slug + ' (gerado automaticamente).' : initial;
+    };
+    source.addEventListener('input', preview);
+    preview();
+  }
+
   form.addEventListener('click', function (e) {
     var add = e.target.closest('[data-neo-items-add]'), remove = e.target.closest('[data-neo-items-remove]');
     if (add) {

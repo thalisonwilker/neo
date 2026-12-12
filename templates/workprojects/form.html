@@ -10,8 +10,7 @@
     <div class="neo-stack" data-neo-step="identificacao">
       <section class="neo-card" aria-labelledby="wp-about">
         <div class="neo-card-head"><h3 id="wp-about"><i class="ti ti-id" aria-hidden="true"></i>Identificação</h3></div>
-        <div class="neo-card-body">{% include "components/forms/fields.html" with form=form.identification_fields %}
-          {% if obj %}<p class="form-hint mt-3 mb-0">Slug: <code>{{ obj.slug }}</code></p>{% endif %}</div>
+        <div class="neo-card-body">{% include "components/forms/fields.html" with form=form.identification_fields %}</div>
       </section>
     </div>
     <div class="neo-stack" data-neo-step="planejamento">
