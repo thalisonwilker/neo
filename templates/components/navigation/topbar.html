@@ -6,16 +6,7 @@
     <input type="search" name="q" class="form-control" placeholder="Buscar workspaces, tarefas, anotações…" value="{{ request.GET.q|default:'' }}" aria-label="Busca global">
   </form>
   <div class="ms-auto d-flex align-items-center gap-2">
-    <div class="dropdown">
-      <button class="btn btn-primary" data-bs-toggle="dropdown" aria-label="Criar novo"><i class="ti ti-plus me-1"></i><span class="neo-create-label">Criar novo</span><i class="ti ti-chevron-down ms-2 neo-create-label"></i></button>
-      <div class="dropdown-menu dropdown-menu-end">
-        <a class="dropdown-item" href="{% url 'tasks:create' %}{% if ws_project %}?projeto={{ ws_project.pk }}{% endif %}"><i class="ti ti-checkbox me-2"></i>Nova tarefa</a>
-        <a class="dropdown-item" href="{% url 'projects:create' %}"><i class="ti ti-folder me-2"></i>Novo workspace</a>
-        <a class="dropdown-item" href="{% url 'calendar:create' %}"><i class="ti ti-calendar-event me-2"></i>Novo compromisso</a>
-        <a class="dropdown-item" href="{% url 'notes:create' %}{% if ws_project %}?projeto={{ ws_project.pk }}{% endif %}"><i class="ti ti-note me-2"></i>Nova anotação</a>
-        <a class="dropdown-item" href="{% url 'goals:create' %}"><i class="ti ti-target me-2"></i>Nova meta</a>
-      </div>
-    </div>
+    {% if ws_project %}{% include "components/navigation/project_selector.html" %}{% endif %}
     <div class="dropdown">
       <button class="btn btn-icon" data-bs-toggle="dropdown" aria-label="Notificações"><i class="ti ti-bell"></i>{% if nav_overdue_count or fin_notifications %}<span class="neo-badge-dot"></span>{% endif %}</button>
       <div class="dropdown-menu dropdown-menu-end p-0" style="min-width:320px">

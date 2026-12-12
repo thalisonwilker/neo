@@ -17,7 +17,8 @@ Motivo de manter os nomes de código: renomear `Project`→`Workspace` em todas 
 4. **Reuniões** (novo): título, início/fim, local/link, participantes, pauta, ata, decisões, status (agendada/realizada/cancelada), projeto opcional; CRUD em `/workspaces/<id>/reunioes/`; aparecem no calendário (global e do workspace); lista global agregada em `/reunioes/` (menu global).
 5. Isolamento por `owner`; vínculos devem pertencer ao mesmo workspace.
 6. Dados existentes preservados (migração só adiciona).
-7. Menu global: Dashboard, Calendário, Tarefas, Reuniões, Anotações, Relatórios, Workspaces, Configurações.
+7. No detalhe da tarefa, um select permite adicionar a tarefa a um projeto, trocar de projeto (de qualquer workspace do usuário) ou removê-la. O workspace da tarefa passa a ser o do projeto e as subtarefas acompanham; com vínculos de dependência a troca de workspace é recusada. Subtarefa só escolhe projetos do workspace da tarefa pai.
+8. Menu global: Dashboard, Calendário, Tarefas, Reuniões, Anotações, Relatórios, Workspaces, Configurações.
 
 ## Fora de escopo
 Renomear modelos/tabelas; IA e Integrações (continuam "em breve"); compartilhamento de workspaces.

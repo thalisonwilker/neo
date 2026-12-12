@@ -1,10 +1,10 @@
 {% extends "base.html" %}{% block title %}Calendário{% endblock %}
 {% block head %}<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>{% endblock %}
 {% block content %}
-<div class="neo-stack" id="cal-app" data-feed="{% url 'calendar:feed' %}{% if ws_project %}?projeto={{ ws_project.pk }}{% endif %}"
+<div class="neo-stack" id="cal-app" data-feed="{% url 'calendar:feed' %}{% if ws_project %}?projeto={{ ws_project.pk }}{% if wp_current %}&wp={{ wp_current.pk }}{% endif %}{% endif %}"
      data-new="{% url 'calendar:create' %}" data-query="{% if ws_project %}projeto={{ ws_project.pk }}{% endif %}">
   <header class="neo-page-header"><div class="neo-page-header-main"><span class="neo-page-icon" aria-hidden="true"><i class="ti ti-calendar"></i></span>
-    <div><h1 class="neo-page-title">Calendário</h1><p class="neo-page-desc">Eventos, tarefas, reuniões e prazos num só lugar.</p></div></div>
+    <div><h1 class="neo-page-title">Calendário</h1><p class="neo-page-desc">{% if ws_project %}{% include "components/navigation/scope_label.html" %}{% else %}Eventos, tarefas, reuniões e prazos num só lugar.{% endif %}</p></div></div>
     <div class="neo-page-actions"><button type="button" class="btn btn-primary" id="cal-new"><i class="ti ti-plus me-1" aria-hidden="true"></i>Novo evento</button></div></header>
 
   <section class="neo-cal" aria-label="Calendário">

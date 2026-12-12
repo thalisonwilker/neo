@@ -1,7 +1,8 @@
 {% extends "base.html" %}{% block title %}Reuniões · {{ ws.name }}{% endblock %}
 {% block content %}<div class="neo-stack">
   {% url 'meetings:create' ws.pk as create %}
-  {% include "components/headers/page_header.html" with title="Reuniões" description="Pautas, atas e decisões deste workspace." icon="users" primary_url=create primary_label="Nova reunião" %}
+  {% if wp_current %}{% with desc="Projeto: "|add:wp_current.name %}{% include "components/headers/page_header.html" with title="Reuniões" description=desc icon="users" primary_url=create primary_label="Nova reunião" %}{% endwith %}
+  {% else %}{% include "components/headers/page_header.html" with title="Reuniões" description="Todos os projetos do workspace." icon="users" primary_url=create primary_label="Nova reunião" %}{% endif %}
   {% include "meetings/_filters.html" %}
   {% include "meetings/_board.html" %}
 </div>{% endblock %}

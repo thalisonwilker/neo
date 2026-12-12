@@ -175,6 +175,7 @@ class Task(OwnedModel):
             if self.recurrence != self.Recurrence.NONE and not was_done:
                 new = Task.objects.create(
                     owner=self.owner, title=self.title, description=self.description, project=self.project,
+                    work_project=self.work_project,
                     parent=self.parent, priority=self.priority, due_date=self.next_due(), epic=self.epic,
                     estimate=self.estimate, position=self.position,
                     recurrence=self.recurrence, recurrence_interval=self.recurrence_interval)

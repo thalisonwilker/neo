@@ -1,8 +1,10 @@
 """Regras de dependência entre tarefas (reutilizáveis por views e por apps que agregam)."""
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 
 from apps.core.graph import reaches
+from apps.workprojects.models import WorkProject
 
 from .models import Task, TaskDependency
 
@@ -36,6 +38,41 @@ def link(task, other, relation):
     if not created:
         raise ValidationError("Esse vínculo já existe.")
     return dep
+
+
+def available_work_projects(task):
+    """Projetos que podem receber a tarefa. Subtarefa fica limitada ao workspace da tarefa pai."""
+    qs = (WorkProject.objects.filter(owner_id=task.owner_id)
+          .filter(Q(archived=False) & ~Q(workspace__status="archived") | Q(pk=task.work_project_id))
+          .select_related("workspace").order_by("workspace__name", "workspace_id", "name"))
+    if task.parent_id:
+        qs = qs.filter(workspace_id=task.parent.project_id)
+    return qs
+
+
+@transaction.atomic
+def set_work_project(task, work_project):
+    """Define (ou remove, com None) o projeto da tarefa; o workspace passa a ser o do projeto.
+    Retorna True quando a tarefa mudou de workspace."""
+    old_id, old_workspace_id = task.work_project_id, task.project_id
+    workspace = work_project.workspace if work_project else task.project
+    moved = old_workspace_id != (workspace.pk if workspace else None)
+    subtasks = [t for t, _ in task.descendants()]
+    ids = [task.pk, *(t.pk for t in subtasks)]
+    if moved and TaskDependency.objects.filter(Q(task_id__in=ids) & ~Q(other_id__in=ids)
+                                               | Q(other_id__in=ids) & ~Q(task_id__in=ids)).exists():
+        raise ValidationError("Remova os vínculos com outras tarefas antes de mudar de workspace.")
+    task.work_project = work_project
+    task.project = workspace
+    if moved:
+        task.milestone = None
+    task.save()  # propaga o workspace (e o épico) para as subtarefas
+    # Subtarefas acompanham a pai, exceto as que já estão em outro projeto do mesmo workspace.
+    follow = [t.pk for t in subtasks if moved or t.work_project_id in (None, old_id)]
+    Task.objects.filter(pk__in=follow).update(work_project=work_project)
+    if moved:
+        Task.objects.filter(pk__in=ids).update(milestone=None)
+    return moved
 
 
 def pending_dependencies(task):

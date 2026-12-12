@@ -18,6 +18,10 @@ class WorkProjectForm(OwnedModelForm):
     def __init__(self, *a, workspace=None, **k):
         super().__init__(*a, **k)
         self.workspace = workspace
+        self.fields["name"].widget.attrs.update(placeholder="Ex.: Novo site institucional", autofocus=True)
+        self.fields["description"].widget.attrs.update(rows=8, placeholder="Objetivo, escopo e o que precisa ser entregue.")
+        if "due_date" in self.fields:
+            self.fields["due_date"].help_text = "Depois desta data o projeto aparece como atrasado."
 
     def clean_name(self):
         name = self.cleaned_data["name"].strip()
@@ -35,3 +39,14 @@ class WorkProjectForm(OwnedModelForm):
     def save(self, commit=True):
         self.instance.workspace = self.workspace
         return super().save(commit)
+
+
+class QuickProjectForm(WorkProjectForm):
+    """Criação rápida pelo cabeçalho: só o essencial (o restante fica no formulário completo)."""
+
+    class Meta(WorkProjectForm.Meta):
+        fields = ("name", "description", "status", "priority")
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self.fields["description"].widget.attrs.update(rows=3)

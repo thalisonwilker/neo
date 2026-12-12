@@ -3,13 +3,13 @@
 <div class="neo-stack">
   <header class="neo-page-header">
     <div class="neo-page-header-main"><span class="neo-page-icon" aria-hidden="true"><i class="ti ti-{% if view_mode == 'kanban' %}layout-kanban{% else %}list-check{% endif %}"></i></span>
-      <div><h1 class="neo-page-title">Tarefas</h1><p class="neo-page-desc">{% if ws_project %}{{ ws_project.name }}{% else %}Todas as suas tarefas{% endif %}{% if view_mode == 'lista' and is_paginated %} · {{ paginator.count }} no total{% endif %}</p></div></div>
+      <div><h1 class="neo-page-title">Tarefas</h1><p class="neo-page-desc">{% if ws_project %}{% include "components/navigation/scope_label.html" %}{% else %}Todas as suas tarefas{% endif %}{% if view_mode == 'lista' and is_paginated %} · {{ paginator.count }} no total{% endif %}</p></div></div>
     <div class="neo-page-actions">
       <div class="neo-seg" role="group" aria-label="Visualização">
         <a href="{{ urls.list }}" class="{% if view_mode == 'lista' %}active{% endif %}" {% if view_mode == 'lista' %}aria-current="page"{% endif %}><i class="ti ti-list" aria-hidden="true"></i> Lista</a>
         <a href="{{ urls.board }}" class="{% if view_mode == 'kanban' %}active{% endif %}" {% if view_mode == 'kanban' %}aria-current="page"{% endif %}><i class="ti ti-layout-kanban" aria-hidden="true"></i> Kanban</a>
       </div>
-      <a class="btn btn-primary" href="{% url 'tasks:create' %}{% if ws_project %}?projeto={{ ws_project.pk }}{% endif %}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Nova tarefa</a>
+      <a class="btn btn-primary" href="{% url 'tasks:create' %}{% if ws_project %}?projeto={{ ws_project.pk }}{% if wp_current %}&wp={{ wp_current.pk }}{% endif %}{% endif %}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Nova tarefa</a>
     </div>
   </header>
   {% include "tasks/_filters.html" %}

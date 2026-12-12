@@ -1,12 +1,17 @@
 from django.contrib import messages
+from django.db.models import Case, Count, F, Q, Value, When
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from apps.core.workspace import get_workspace
 from apps.tasks.models import Task
 
-from .forms import WorkProjectForm
+from .context import switch_url
+from .forms import QuickProjectForm, WorkProjectForm
 from .models import WorkProject
 
 
@@ -19,35 +24,94 @@ def _obj(request, ws, pk):
     return get_object_or_404(WorkProject, pk=pk, workspace=ws, owner=request.user)
 
 
+# Abas da listagem: (chave, rótulo, query string, filtro). Os mesmos grupos dos cards do dashboard do workspace.
+GROUPS = [
+    ("abertos", "Em aberto", "", Q(archived=False) & ~Q(status__in=("done", "canceled"))),
+    ("inativos", "Inativos", "?grupo=inativos", Q(archived=False, status__in=("planned", "paused"))),
+    ("encerrados", "Encerrados", "?grupo=encerrados", Q(archived=False, status__in=("done", "canceled"))),
+    ("arquivados", "Arquivados", "?arquivados=1", Q(archived=True)),
+]
+SORTS = {
+    "recentes": ("Mais recentes", ("-created_at",)),
+    "prazo": ("Prazo mais próximo", (F("due_date").asc(nulls_last=True), "name")),
+    "prioridade": ("Maior prioridade", ("-priority", "name")),
+    "nome": ("Nome (A–Z)", ("name",)),
+}
+
+
 def project_list(request, workspace_pk):
     ws = get_workspace(request, workspace_pk)
-    qs = WorkProject.objects.for_user(request.user).filter(workspace=ws)
-    status = request.GET.get("status", "")
-    if request.GET.get("arquivados") == "1":
-        qs = qs.filter(archived=True)
+    base = WorkProject.objects.for_user(request.user).filter(workspace=ws)
+    g = request.GET
+    status = g.get("status", "") if g.get("status") in WorkProject.Status.values else ""
+    if g.get("arquivados") == "1":
+        current, status = "arquivados", ""
+    elif status:
+        current = "encerrados" if status in ("done", "canceled") else "abertos"
     else:
-        qs = qs.filter(archived=False)
-        if status in WorkProject.Status.values:
-            qs = qs.filter(status=status)
-        elif request.GET.get("grupo") == "inativos":
-            qs = qs.filter(status__in=("planned", "paused"))
-        elif request.GET.get("grupo") == "encerrados":
-            qs = qs.filter(status__in=("done", "canceled"))
+        current = g.get("grupo") if g.get("grupo") in ("inativos", "encerrados") else "abertos"
+    qs = base.filter(archived=False, status=status) if status else base.filter(
+        next(f for key, _, _, f in GROUPS if key == current))
+    query = g.get("q", "").strip()
+    if query:
+        qs = qs.filter(Q(name__icontains=query) | Q(description__icontains=query))
+    sort = g.get("ordem") if g.get("ordem") in SORTS else "recentes"
+    live = ~Q(tasks__status="canceled")
+    items = list(qs.annotate(task_total=Count("tasks", filter=live),
+                             task_done=Count("tasks", filter=live & Q(tasks__status="done")))
+                 .order_by(*SORTS[sort][1]))
+    for p in items:
+        if p.task_total:
+            p.pct = round(p.task_done * 100 / p.task_total)
         else:
-            qs = qs.exclude(status__in=("done", "canceled"))
-    if request.GET.get("q"):
-        qs = qs.filter(name__icontains=request.GET["q"])
+            p.pct = 100 if p.status == WorkProject.Status.DONE else 0
+
+    counts = base.aggregate(total=Count("pk"), **{key: Count("pk", filter=f) for key, _, _, f in GROUPS})
+    url = reverse("workprojects:list", args=[ws.pk])
     return render(request, "workprojects/list.html", {
-        "ws": ws, "items": qs, "statuses": WorkProject.Status.choices, "breadcrumbs": _crumbs(ws)[:2] + [("Projetos", None)]})
+        "ws": ws, "items": items, "has_projects": bool(counts["total"]), "current": current,
+        "tabs": [(key, f"{label} ({counts[key]})", url + qstring) for key, label, qstring, _ in GROUPS],
+        "status_label": WorkProject.Status(status).label if status else "", "status": status,
+        "q": query, "sort": sort, "sorts": [(key, label) for key, (label, _) in SORTS.items()],
+        "breadcrumbs": _crumbs(ws)[:2] + [("Projetos", None)]})
+
+
+def _due_hint(obj):
+    """Texto de prazo relativo a hoje; vazio sem prazo ou com o projeto encerrado."""
+    if not obj.due_date or obj.status in ("done", "canceled"):
+        return ""
+    days = (obj.due_date - timezone.localdate()).days
+    if days == 0:
+        return "Vence hoje"
+    n = f"{abs(days)} dia{'s' if abs(days) > 1 else ''}"
+    return f"Atrasado há {n}" if days < 0 else f"Falta{'m' if days > 1 else ''} {n}"
 
 
 def project_detail(request, workspace_pk, pk):
     ws = get_workspace(request, workspace_pk)
     obj = _obj(request, ws, pk)
-    tasks = obj.tasks.filter(parent__isnull=True).select_related("project").order_by("status", "due_date")
+    closed = Case(When(status__in=("done", "canceled"), then=Value(1)), default=Value(0))
+    tasks = (obj.tasks.filter(parent__isnull=True).select_related("project")
+             .order_by(closed, F("due_date").asc(nulls_last=True), "-created_at"))
+    live = obj.tasks.exclude(status="canceled")
     return render(request, "workprojects/detail.html", {
-        "ws": ws, "obj": obj, "tasks": tasks, "meetings": obj.meetings.all()[:5],
+        "ws": ws, "obj": obj, "tasks": tasks, "meetings": obj.meetings.filter(archived=False).order_by("-starts_at")[:5],
+        "task_total": live.count(), "task_done": live.filter(status="done").count(), "pct": obj.progress,
+        "due_hint": _due_hint(obj), "statuses": WorkProject.Status.choices,
         "breadcrumbs": _crumbs(ws, (obj.name, None))})
+
+
+@require_POST
+def project_status(request, workspace_pk, pk):
+    ws = get_workspace(request, workspace_pk)
+    obj = _obj(request, ws, pk)
+    status = request.POST.get("status")
+    if status not in WorkProject.Status.values:
+        return HttpResponseBadRequest()
+    obj.status = status
+    obj.save(update_fields=["status", "updated_at"])
+    messages.success(request, f"Status alterado para {obj.get_status_display()}.")
+    return redirect(obj.get_absolute_url())
 
 
 def project_form(request, workspace_pk, pk=None):
@@ -59,7 +123,30 @@ def project_form(request, workspace_pk, pk=None):
         messages.success(request, "Projeto salvo.")
         return redirect(saved.get_absolute_url())
     return render(request, "workprojects/form.html", {
-        "ws": ws, "form": form, "obj": obj, "breadcrumbs": _crumbs(ws, ("Editar" if obj else "Novo projeto", None))})
+        "ws": ws, "form": form, "obj": obj,
+        "main_fields": [form["name"], form["description"]],
+        "plan_fields": [form[n] for n in ("status", "priority", "start_date", "due_date")],
+        # Editando, o registro em memória pode ter dados inválidos do POST: o link usa só as chaves.
+        "back": reverse("workprojects:detail", args=[ws.pk, pk]) if pk else reverse("workprojects:list", args=[ws.pk]),
+        "breadcrumbs": _crumbs(ws, ("Editar" if obj else "Novo projeto", None))})
+
+
+def project_quick(request, workspace_pk):
+    """Criação rápida (modal do cabeçalho): salva e volta para a página atual já no novo projeto."""
+    ws = get_workspace(request, workspace_pk)
+    target = request.POST.get("next") or request.GET.get("next", "")
+    if not (target.startswith("/") and url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()})):
+        target = ws.get_absolute_url()
+    htmx = request.headers.get("HX-Request") == "true"
+    form = QuickProjectForm(request.POST or None, user=request.user, workspace=ws)
+    if request.method == "POST" and form.is_valid():
+        saved = form.save()
+        messages.success(request, f"Projeto “{saved.name}” criado.")
+        url = switch_url(ws, target, saved.pk)
+        return HttpResponse(status=204, headers={"HX-Redirect": url}) if htmx else redirect(url)
+    if not htmx:
+        return redirect("workprojects:create", ws.pk)
+    return render(request, "workprojects/_quick_form.html", {"ws": ws, "form": form, "next": target})
 
 
 @require_POST

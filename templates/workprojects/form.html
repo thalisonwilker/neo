@@ -1,5 +1,23 @@
-{% extends "base.html" %}{% block title %}{% if obj %}Editar projeto{% else %}Novo projeto{% endif %}{% endblock %}
-{% block content %}<div class="neo-stack">
+{% extends "base.html" %}{% block title %}{% if obj %}Editar projeto{% else %}Novo projeto{% endif %} · {{ ws.name }}{% endblock %}
+{% block content %}<div class="neo-stack neo-form-wide">
   {% include "components/navigation/breadcrumbs.html" with crumbs=breadcrumbs %}
-  <div class="neo-form-narrow">{% url 'workprojects:list' ws.pk as back %}{% include "components/forms/form_card.html" with form=form title="Projeto" cancel=back %}</div>
+  {% if obj %}{% include "components/headers/page_header.html" with title="Editar projeto" description="Ajuste os dados, o status e os prazos." icon="folders" %}
+  {% else %}{% include "components/headers/page_header.html" with title="Novo projeto" description="Só o nome é necessário para começar; o resto pode ser ajustado depois." icon="folders" %}{% endif %}
+  <form method="post" novalidate data-neo-submit>{% csrf_token %}
+    {% if form.non_field_errors %}{% include "components/feedback/alert.html" with kind="danger" text=form.non_field_errors %}{% endif %}
+    <div class="neo-form-split">
+      <section class="neo-card" aria-labelledby="wp-about">
+        <div class="neo-card-head"><h3 id="wp-about"><i class="ti ti-file-text" aria-hidden="true"></i>Sobre o projeto</h3></div>
+        <div class="neo-card-body">{% include "components/forms/fields_stacked.html" with form=main_fields %}</div>
+      </section>
+      <section class="neo-card" aria-labelledby="wp-plan">
+        <div class="neo-card-head"><h3 id="wp-plan"><i class="ti ti-calendar-event" aria-hidden="true"></i>Planejamento</h3></div>
+        <div class="neo-card-body">{% include "components/forms/fields_stacked.html" with form=plan_fields %}</div>
+      </section>
+    </div>
+    <div class="neo-form-actions">
+      <a class="btn" href="{{ back }}">Cancelar</a>
+      <button class="btn btn-primary" type="submit"><i class="ti ti-check me-1" aria-hidden="true"></i>{% if obj %}Salvar alterações{% else %}Criar projeto{% endif %}</button>
+    </div>
+  </form>
 </div>{% endblock %}

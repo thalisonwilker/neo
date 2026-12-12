@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -6,7 +7,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.projects.models import Project, ProjectType
-from apps.tasks.models import ChecklistItem, Task, add_months
+from apps.tasks.models import ChecklistItem, Task, TaskDependency, add_months
+from apps.workprojects.models import WorkProject
 
 User = get_user_model()
 
@@ -350,6 +352,24 @@ class TaskBoardAndListTests(TestCase):
         self.assertEqual(self.client.post(reverse("tasks:set_status", args=[other.pk]), {"status": "done"}, **h).status_code, 404)
 
 
+class TaskListQueryTests(Base):
+    def test_list_is_ordered_and_counts_subtasks(self):
+        parent = Task.objects.create(owner=self.a, title="Pai")
+        Task.objects.create(owner=self.a, title="Feita", parent=parent, status="done")
+        Task.objects.create(owner=self.a, title="Aberta", parent=parent)
+        r = self.client.get(reverse("tasks:list"))
+        self.assertTrue(r.context["paginator"].object_list.ordered)
+        task = r.context["tasks"][0]
+        self.assertEqual((task.sub_done, task.sub_total), (1, 2))
+
+    def test_kanban_limits_cards_per_column(self):
+        Task.objects.bulk_create(Task(owner=self.a, title=f"T{i}") for i in range(3))
+        with mock.patch("apps.tasks.views.KANBAN_COLUMN_LIMIT", 2):
+            r = self.client.get(reverse("tasks:kanban"))
+        col = r.context["columns"][0]
+        self.assertEqual((len(col["tasks"]), col["hidden"]), (2, 1))
+
+
 class SubtasksCountAsTasksTests(TestCase):
     def setUp(self):
         self.u = User.objects.create_user("s", "s@x.com", "Senha-forte-123")
@@ -380,9 +400,80 @@ class TaskDetailLayoutTests(TestCase):
         root = Task.objects.create(owner=self.u, title="Raiz")
         sub = Task.objects.create(owner=self.u, title="Filha", parent=root)
         r = self.client.get(reverse("tasks:detail", args=[sub.pk]))
-        for txt in ("neo-task-trail", "Raiz", sub.code, "Adicionar descrição", "Alterar status", "Nenhum comentário ainda."):
+        for txt in ("neo-breadcrumb", "Raiz", sub.code, "Adicionar descrição", "Alterar status", "Nenhum comentário ainda."):
             self.assertContains(r, txt)
         r = self.client.post(reverse("tasks:set_status", args=[sub.pk]), {"status": "doing", "next": reverse("tasks:detail", args=[sub.pk])})
         self.assertRedirects(r, reverse("tasks:detail", args=[sub.pk]))
         sub.refresh_from_db()
         self.assertEqual(sub.status, "doing")
+
+
+class TaskSetWorkProjectTests(Base):
+    def setUp(self):
+        super().setUp()
+        kind = ProjectType.objects.get(owner=self.a, name="Trabalho")
+        self.ws1 = Project.objects.create(owner=self.a, name="Um", type=kind)
+        self.ws2 = Project.objects.create(owner=self.a, name="Dois", type=kind)
+        self.p1 = WorkProject.objects.create(owner=self.a, workspace=self.ws1, name="Alfa")
+        self.p2 = WorkProject.objects.create(owner=self.a, workspace=self.ws2, name="Beta")
+
+    def move(self, task, project):
+        r = self.client.post(reverse("tasks:set_work_project", args=[task.pk]),
+                             {"work_project": project.pk if project else ""})
+        task.refresh_from_db()
+        return r
+
+    def test_inbox_task_can_be_added_moved_and_removed(self):
+        task = Task.objects.create(owner=self.a, title="Solta")
+        sub = Task.objects.create(owner=self.a, title="Filha", parent=task)
+        r = self.client.get(reverse("tasks:detail", args=[task.pk]))
+        self.assertContains(r, "Alterar projeto")
+        self.assertContains(r, '<optgroup label="Dois">')
+        for project in (self.p1, self.p2):
+            self.move(task, project)
+            sub.refresh_from_db()
+            for t in (task, sub):
+                self.assertEqual((t.work_project, t.project), (project, project.workspace))
+        self.move(task, None)
+        sub.refresh_from_db()
+        self.assertEqual((task.work_project, task.project, sub.work_project), (None, self.ws2, None))
+
+    def test_links_block_workspace_change(self):
+        task = Task.objects.create(owner=self.a, title="A", project=self.ws1)
+        other = Task.objects.create(owner=self.a, title="B", project=self.ws1)
+        TaskDependency.objects.create(task=task, other=other)
+        self.move(task, self.p2)
+        self.assertEqual((task.project, task.work_project), (self.ws1, None))
+        self.move(task, self.p1)
+        self.assertEqual(task.work_project, self.p1)
+
+    def test_subtask_is_limited_to_parent_workspace(self):
+        parent = Task.objects.create(owner=self.a, title="Pai", project=self.ws1)
+        sub = Task.objects.create(owner=self.a, title="Filha", parent=parent, project=self.ws1)
+        self.assertEqual(self.move(sub, self.p2).status_code, 404)
+        self.move(sub, self.p1)
+        self.assertEqual(sub.work_project, self.p1)
+
+    def test_cannot_use_another_users_project(self):
+        kind = ProjectType.objects.create(owner=self.b, name="X")
+        ws = Project.objects.create(owner=self.b, name="Alheio", type=kind)
+        foreign = WorkProject.objects.create(owner=self.b, workspace=ws, name="Gama")
+        task = Task.objects.create(owner=self.a, title="Minha")
+        self.assertEqual(self.move(task, foreign).status_code, 404)
+        self.assertIsNone(task.work_project)
+
+    def test_recurrence_keeps_project(self):
+        task = Task.objects.create(owner=self.a, title="R", project=self.ws1, work_project=self.p1,
+                                   recurrence="daily", due_date=date.today())
+        self.assertEqual(task.set_status("done").work_project, self.p1)
+
+    def test_detail_offers_markdown_copy_only_with_description(self):
+        task = Task.objects.create(owner=self.a, title="Doc")
+        url = reverse("tasks:detail", args=[task.pk])
+        self.assertNotContains(self.client.get(url), "data-neo-copy")
+        task.description = "# Título\n- item </script>"
+        task.save()
+        r = self.client.get(url)
+        self.assertContains(r, "data-neo-copy")
+        self.assertContains(r, 'id="task-description-md"')
+        self.assertNotContains(r, "item </script>")

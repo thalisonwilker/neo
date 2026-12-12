@@ -2,20 +2,23 @@
 {% block content %}
 {% with task=object %}
 <div class="neo-stack">
-<header class="neo-page-header">
-  <div class="neo-minw0">
-    {% if ancestors %}<nav class="neo-task-trail" aria-label="Hierarquia da tarefa"><i class="ti ti-corner-down-right" aria-hidden="true"></i>{% for a in ancestors %}<a href="{{ a.get_absolute_url }}">{{ a.title }}</a>{% if not forloop.last %}<i class="ti ti-chevron-right" aria-hidden="true"></i>{% endif %}{% endfor %}</nav>{% endif %}
-    <h1 class="neo-page-title">{{ task.title }}</h1>
-    <div class="neo-task-badges">
-      <span class="neo-mono neo-text-muted">{{ task.code }}</span>
-      <span class="badge bg-{{ task.status|status_color }}-lt">{{ task.get_status_display }}</span>
-      <span class="badge bg-{{ task.priority|prio_color }}-lt">{{ task.get_priority_display }}</span>
-      {% if task.due_date %}<span class="neo-chip {% if task.is_overdue %}is-late{% endif %}"><i class="ti ti-calendar" aria-hidden="true"></i>{{ task.due_date|date:"d/m/Y" }}</span>{% endif %}
-      {% if pending_deps %}<span class="badge bg-orange-lt"><i class="ti ti-lock" aria-hidden="true"></i> Bloqueada por dependência</span>{% endif %}
+{% include "components/navigation/breadcrumbs.html" with crumbs=breadcrumbs %}
+<header class="neo-page-header neo-task-header">
+  <div class="neo-page-header-main">
+    <span class="neo-page-icon" aria-hidden="true"><i class="ti ti-{% if task.parent_id %}subtask{% else %}list-check{% endif %}"></i></span>
+    <div class="neo-minw0">
+      <h1 class="neo-page-title">{{ task.title }}</h1>
+      <div class="neo-task-badges">
+        <span class="neo-mono neo-text-muted">{{ task.code }}</span>
+        <span class="badge bg-{{ task.status|status_color }}-lt">{{ task.get_status_display }}</span>
+        <span class="badge bg-{{ task.priority|prio_color }}-lt">Prioridade {{ task.get_priority_display|lower }}</span>
+        {% if task.due_date %}<span class="neo-chip {% if task.is_overdue %}is-late{% endif %}"><i class="ti ti-{% if task.is_overdue %}alert-triangle{% else %}calendar{% endif %}" aria-hidden="true"></i>{{ task.due_date|date:"d/m/Y" }}</span>{% endif %}
+        {% if pending_deps %}<span class="badge bg-orange-lt"><i class="ti ti-lock" aria-hidden="true"></i> Bloqueada por dependência</span>{% endif %}
+      </div>
     </div>
   </div>
   <div class="neo-page-actions">
-    <form method="post" action="{% url 'tasks:toggle_done' task.pk %}">{% csrf_token %}{% if pending_deps and task.status != 'done' %}<input type="hidden" name="force" value="1">{% endif %}<button class="btn btn-success"><i class="ti ti-check me-1" aria-hidden="true"></i>{% if task.status == 'done' %}Reabrir{% elif pending_deps %}Concluir mesmo assim{% else %}Concluir{% endif %}</button></form>
+    <form method="post" action="{% url 'tasks:toggle_done' task.pk %}">{% csrf_token %}{% if pending_deps and task.status != 'done' %}<input type="hidden" name="force" value="1">{% endif %}<button class="btn btn-primary"><i class="ti ti-check me-1" aria-hidden="true"></i>{% if task.status == 'done' %}Reabrir{% elif pending_deps %}Concluir mesmo assim{% else %}Concluir{% endif %}</button></form>
     <a class="btn" href="{% url 'tasks:update' task.pk %}"><i class="ti ti-edit me-1" aria-hidden="true"></i>Editar</a>
     <div class="dropdown">
       <button class="btn btn-icon" data-bs-toggle="dropdown" aria-label="Mais ações" aria-haspopup="true"><i class="ti ti-dots" aria-hidden="true"></i></button>
@@ -29,7 +32,7 @@
 
 <div class="neo-task-layout neo-compact">
   <div class="neo-stack neo-minw0">
-    <section class="card"><div class="card-header"><h2 class="card-title">Descrição</h2></div>
+    <section class="card"><div class="card-header"><h2 class="card-title">Descrição</h2>{% if task.description %}<div class="card-actions"><button type="button" class="btn btn-sm" data-neo-copy="task-description-md"><i class="ti ti-copy me-1" aria-hidden="true"></i>Copiar Markdown</button></div>{{ task.description|json_script:"task-description-md" }}{% endif %}</div>
       <div class="card-body"><div class="markdown">{% if task.description %}{{ task.description|markdown_safe }}{% else %}<a class="neo-empty-link" href="{% url 'tasks:update' task.pk %}"><i class="ti ti-plus" aria-hidden="true"></i> Adicionar descrição</a>{% endif %}</div>
         {% if task.acceptance_criteria %}<div class="mt-3"><b>Critérios de aceitação</b><div class="neo-text-muted">{{ task.acceptance_criteria|linebreaksbr }}</div></div>{% endif %}</div></section>
 
@@ -38,7 +41,7 @@
       {% if sub_total %}<div class="neo-task-progress"><span class="track"><span class="fill" style="width:{{ sub_pct }}%"></span></span><b>{{ sub_pct }}%</b></div>{% endif %}
       <div class="list-group list-group-flush">{% for t, level in subtasks %}{% include "tasks/_row.html" with t=t next=request.path level=level %}{% empty %}<div class="list-group-item neo-empty-row">Nenhuma subtarefa ainda.</div>{% endfor %}</div></section>
 
-    <section class="card"><div class="card-header"><h2 class="card-title">Checklist</h2></div><div class="card-body">{% include "tasks/_checklist.html" %}</div></section>
+    <section class="card">{% include "tasks/_checklist.html" %}</section>
     {% include "tasks/_comments.html" %}
   </div>
 
@@ -48,7 +51,7 @@
         <div><dt>Status</dt><dd><form method="post" action="{% url 'tasks:set_status' task.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><select name="status" class="neo-prop-select" onchange="this.form.submit()" aria-label="Alterar status">{% for v, l in statuses %}<option value="{{ v }}" {% if v == task.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></form></dd></div>
         <div><dt>Prioridade</dt><dd><span class="badge bg-{{ task.priority|prio_color }}-lt">{{ task.get_priority_display }}</span></dd></div>
         <div><dt>Workspace</dt><dd>{% if task.project %}<a href="{{ task.project.get_absolute_url }}">{{ task.project.name }}</a>{% else %}<span class="neo-text-muted">Caixa de entrada</span>{% endif %}</dd></div>
-        <div><dt>Projeto</dt><dd>{% if task.work_project %}<a href="{{ task.work_project.get_absolute_url }}">{{ task.work_project.name }}</a>{% else %}<span class="neo-text-muted">—</span>{% endif %}</dd></div>
+        <div><dt>Projeto</dt><dd>{% if available_projects %}<form method="post" action="{% url 'tasks:set_work_project' task.pk %}" class="neo-prop-project">{% csrf_token %}<select name="work_project" class="neo-prop-select" onchange="this.form.submit()" aria-label="Alterar projeto"><option value="">Sem projeto</option>{% regroup available_projects by workspace as project_groups %}{% for group in project_groups %}<optgroup label="{{ group.grouper.name }}">{% for p in group.list %}<option value="{{ p.pk }}" {% if p.pk == task.work_project_id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</optgroup>{% endfor %}</select></form>{% else %}<span class="neo-text-muted">{% if task.parent_id and not task.project_id %}Defina o projeto na tarefa principal{% else %}Nenhum projeto disponível{% endif %}</span>{% endif %}</dd></div>
         {% if task.epic %}<div><dt>Épico</dt><dd><a href="{{ task.epic.get_absolute_url }}">{{ task.epic.code }} {{ task.epic.name }}</a></dd></div>{% endif %}
         <div><dt>Início</dt><dd>{{ task.start_date|date:"d/m/Y"|default:"—" }}</dd></div>
         <div><dt>Prazo</dt><dd class="{% if task.is_overdue %}neo-text-danger{% endif %}">{{ task.due_date|date:"d/m/Y"|default:"—" }}</dd></div>

@@ -1,4 +1,4 @@
 {% load neo %}
-<div class="card"><div class="card-header"><h3 class="card-title">Comentários</h3></div>
+<section class="card"><div class="card-header"><h2 class="card-title">Comentários</h2></div>
   <div class="list-group list-group-flush">{% for c in comments %}<div class="list-group-item"><div>{{ c.body|linebreaksbr }}</div><div class="small text-secondary">{{ c.created_at|rel_datetime }}</div></div>{% empty %}<div class="list-group-item neo-empty-row">Nenhum comentário ainda.</div>{% endfor %}</div>
-  <form class="card-footer d-flex gap-2" method="post" action="{% url 'tasks:comment_add' task.pk %}">{% csrf_token %}<input class="form-control form-control-sm" name="body" placeholder="Comentar…" required><button class="btn btn-sm btn-primary">Enviar</button></form></div>
+  <form class="card-footer neo-inline-form" method="post" action="{% url 'tasks:comment_add' task.pk %}">{% csrf_token %}<input class="form-control" name="body" placeholder="Comentar…" aria-label="Comentário" required><button class="btn">Enviar</button></form></section>

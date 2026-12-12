@@ -15,6 +15,7 @@ from apps.projects.models import Project
 from apps.tasks import services as tasks_services
 from apps.tasks.models import Task
 from apps.tasks.views import _record_status
+from apps.workprojects.context import find_project
 
 from . import services as svc
 
@@ -79,4 +80,5 @@ def productivity(request):
     project = None
     if request.GET.get("projeto", "").isdigit():
         project = get_object_or_404(Project, pk=request.GET["projeto"], owner=request.user)
-    return JsonResponse(svc.productivity(request.user, days, project))
+    work_project = find_project(request.user, project, request.GET.get("wp"))
+    return JsonResponse(svc.productivity(request.user, days, project, work_project))

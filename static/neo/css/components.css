@@ -108,7 +108,9 @@
 .neo-select { background: var(--neo-card-2); border: 1px solid var(--neo-border); color: var(--neo-text); border-radius: 8px; padding: 5px 28px 5px 12px; font-size: .85rem; }
 .neo-empty { text-align: center; padding: 28px 20px; color: var(--neo-muted); font-size: .9rem; }
 .neo-empty i { display: block; font-size: 2rem; margin-bottom: 6px; opacity: .7; }
-.neo-empty a { color: var(--neo-primary); }
+.neo-empty a:not(.btn) { color: var(--neo-primary); }
+.neo-empty-title { color: var(--neo-text); font-size: var(--neo-fs-md, 1.05rem); font-weight: var(--neo-fw-semibold); margin: 0 0 var(--neo-space-1); }
+.neo-empty-action { margin-top: var(--neo-space-4); }
 .neo-loading { opacity: .55; transition: opacity .15s; }
 .htmx-request.neo-loading, .htmx-request .neo-loading { opacity: .6; }
 
@@ -149,7 +151,7 @@
   .neo-metric .neo-icon-box { width: 42px; height: 42px; font-size: 1.3rem; }
   .neo-metric .neo-metric-value { font-size: 1.6rem; }
   .neo-search { max-width: none; }
-  .neo-create-label, .neo-user-name { display: none; }
+  .neo-user-name { display: none; }
   .neo-task { flex-wrap: wrap; padding: 10px 14px; }
   .neo-prio, .neo-due { width: auto; min-width: 0; }
   .neo-days { gap: 4px; padding: 0 12px; } .neo-day b { font-size: 1.05rem; }
@@ -448,8 +450,6 @@ button.neo-twisty[aria-expanded="false"] i, .collapsed.neo-twisty i { transform:
 .neo-task-progress .track { flex: 1; height: 6px; border-radius: 3px; background: var(--neo-border); overflow: hidden; }
 .neo-task-progress .fill { display: block; height: 100%; background: var(--neo-success); }
 @media (max-width: 991.98px) { .neo-task-layout { grid-template-columns: minmax(0, 1fr); } }
-.neo-task-trail { display: flex; align-items: center; flex-wrap: wrap; gap: var(--neo-space-1); font-size: var(--neo-fs-sm); color: var(--neo-muted); margin-bottom: var(--neo-space-1); }
-.neo-task-trail a { color: var(--neo-muted); max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .neo-task-trail a:hover { color: var(--neo-primary); }
 .neo-chip { display: inline-flex; align-items: center; gap: var(--neo-space-1); font-size: var(--neo-fs-sm); color: var(--neo-muted); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-pill); padding: 0 var(--neo-space-3); }
 .neo-chip.is-late { color: var(--neo-danger-text); border-color: var(--neo-danger); }
 .neo-compact .card-header { padding: var(--neo-space-3) var(--neo-space-5); min-height: 0; }
@@ -460,3 +460,55 @@ button.neo-twisty[aria-expanded="false"] i, .collapsed.neo-twisty i { transform:
 .neo-prop-select { background: var(--neo-card-2); color: var(--neo-text); border: 1px solid var(--neo-border); border-radius: var(--neo-radius-sm); padding: var(--neo-space-1) var(--neo-space-2); font-size: var(--neo-fs-sm); }
 .neo-props { padding: var(--neo-space-1) var(--neo-space-5); }
 .neo-props > div { padding: var(--neo-space-2) 0; }
+.neo-prop-project { display: flex; align-items: center; justify-content: flex-end; gap: var(--neo-space-2); margin: 0; }
+.neo-prop-project .neo-prop-select { min-width: 0; max-width: 14rem; text-overflow: ellipsis; }
+.neo-props dd { min-width: 0; }
+
+/* ---------- Projetos: grade de cards ---------- */
+.neo-wp-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: var(--neo-space-4); }
+.neo-wp { position: relative; gap: var(--neo-space-4); padding: var(--neo-space-4); }
+.neo-wp:hover { background: var(--neo-hover); border-color: var(--neo-primary); }
+.neo-wp:focus-within { border-color: var(--neo-primary); box-shadow: 0 0 0 3px rgba(var(--neo-primary-rgb), .25); }
+.neo-wp.is-late { border-color: var(--neo-danger); }
+.neo-wp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--neo-space-3); }
+.neo-wp-title { margin: 0; font-size: 1.1rem; font-weight: var(--neo-fw-semibold); min-width: 0; overflow-wrap: anywhere; }
+.neo-wp-title a { color: var(--neo-text); text-decoration: none; }
+.neo-wp-title a:hover { color: var(--neo-text); }
+.neo-wp-desc { margin: 0; color: var(--neo-muted); font-size: var(--neo-fs-sm); flex: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.neo-wp-count { color: var(--neo-muted); font-size: var(--neo-fs-sm); margin-bottom: var(--neo-space-2); }
+.neo-wp-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--neo-space-2); font-size: var(--neo-fs-sm); color: var(--neo-muted); }
+.neo-wp-meta span { display: inline-flex; align-items: center; gap: var(--neo-space-1); }
+.neo-wp-head .badge { flex-shrink: 0; }
+
+/* ---------- Formulário em duas colunas ---------- */
+.neo-form-wide { max-width: 1120px; }
+.neo-form-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--neo-space-4); }
+.neo-form-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--neo-space-2); margin-top: var(--neo-space-4); }
+@media (max-width: 991.98px) { .neo-form-split { grid-template-columns: minmax(0, 1fr); } }
+.neo-prewrap { white-space: pre-line; overflow-wrap: anywhere; }
+.neo-check-row { display: flex; align-items: center; gap: var(--neo-space-3); }
+.neo-inline-form { display: flex; flex-wrap: wrap; gap: var(--neo-space-2); margin: 0; }
+.neo-inline-form > input, .neo-inline-form > select { flex: 1 1 8rem; width: auto; min-width: 0; }
+@media (max-width: 575.98px) {
+  .neo-task-header .neo-page-icon { display: none; }
+  .neo-sub-row { flex-wrap: wrap; }
+  .neo-sub-row > .flex-fill { flex-basis: calc(100% - 3rem); min-width: 0; }
+}
+
+/* ---------- Seletor de projetos (topbar) ---------- */
+.neo-project-select { min-width: 0; }
+.neo-project-select-btn { display: flex; align-items: center; gap: var(--neo-space-2); height: 40px; width: 260px; max-width: 100%; justify-content: flex-start; }
+.neo-project-menu { width: min(340px, calc(100vw - 2 * var(--neo-space-4))); }
+.neo-project-menu-search { padding: var(--neo-space-2) var(--neo-space-3); }
+.neo-project-menu-list { max-height: 320px; overflow-y: auto; }
+.neo-project-menu-list .dropdown-item[hidden] { display: none; }
+.neo-project-menu-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.neo-project-menu-empty { margin: 0; padding: var(--neo-space-2) var(--neo-space-3); color: var(--neo-muted); font-size: var(--neo-fs-sm); }
+.neo-scope-note { display: flex; align-items: flex-start; gap: var(--neo-space-2); margin: var(--neo-space-2) 0; color: var(--neo-muted); font-size: var(--neo-fs-sm); }
+.neo-scope-note i { color: var(--neo-primary); }
+@media (max-width: 767.98px) {
+  .neo-project-select-btn { width: auto; }
+  .neo-project-select-name { display: none; }
+  /* o botão fica no meio da topbar: a lista ocupa a largura da tela em vez de ancorar nele */
+  .neo-project-menu { position: fixed !important; inset: var(--neo-topbar-h) var(--neo-space-4) auto !important; transform: none !important; width: auto; }
+}

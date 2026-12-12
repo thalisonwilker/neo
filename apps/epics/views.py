@@ -14,6 +14,7 @@ from apps.core.models import Activity, log_activity
 from apps.projects.models import Project
 from apps.tasks import services as task_services
 from apps.tasks.models import Task
+from apps.workprojects.context import current_project
 
 from . import services as svc
 from .forms import EpicForm, MilestoneForm, StatusForm
@@ -284,7 +285,8 @@ def task_add(request, project_pk, pk):
             estimate = None
         sibs = Task.objects.filter(epic=epic, parent=parent).count()
         t = Task.objects.create(owner=request.user, project=project, epic=epic, parent=parent, title=title,
-                                due_date=request.POST.get("due_date") or None, estimate=estimate, position=sibs)
+                                due_date=request.POST.get("due_date") or None, estimate=estimate, position=sibs,
+                                work_project=parent.work_project if parent else current_project(request, project))
         log_activity(request.user, f"Tarefa “{t.title}” criada em {epic.code}.", project, ref=epic)
     return _tasks_response(request, project, epic, error=error)
 

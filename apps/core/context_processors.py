@@ -2,6 +2,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from apps.projects.modules import normalize
+from apps.workprojects import context as project_context
 
 GLOBAL_LAYOUT = "layouts/global_workspace.html"
 PROJECT_LAYOUT = "layouts/project_workspace.html"
@@ -75,6 +76,29 @@ def _grouped_menu(project, path, open_count):
     ]
 
 
+def _project_selector(request, workspace, selected):
+    """Dados da barra contextual (seletor de projetos)."""
+    from apps.workprojects.models import WorkProject
+
+    projects = list(WorkProject.objects.for_user(request.user)
+                    .filter(workspace=workspace, archived=False, status__in=project_context.OPEN_STATUSES)
+                    .order_by("name"))
+    if selected and selected not in projects:
+        projects.append(selected)
+    path = request.get_full_path()
+
+    def url(value):
+        return project_context.switch_url(workspace, path, value)
+
+    return {
+        "wp_current": selected,
+        "wp_value": selected.pk if selected else project_context.ALL,
+        "wp_options": [{"project": p, "url": url(p.pk), "active": p == selected} for p in projects],
+        "wp_all_url": url(project_context.ALL),
+        "wp_note": project_context.scope_note(request.resolver_match, selected),
+    }
+
+
 def workspace(request):
     """Escolhe o layout (global ou do projeto) e fornece os dados de navegação."""
     ctx = {"layout_template": GLOBAL_LAYOUT}
@@ -88,11 +112,20 @@ def workspace(request):
     pk = _workspace_project_pk(request)
     project = Project.objects.select_related("type").filter(pk=pk, owner=user).first() if pk else None
     if project:
+        selected = project_context.current_project(request, project)
+        open_tasks_ws = project.tasks.exclude(status__in=("done", "canceled"))
+        if selected:
+            open_tasks_ws = open_tasks_ws.filter(work_project=selected)
+        menu = _grouped_menu(project, request.path, open_tasks_ws.count())
+        for group in menu:
+            for item in group["items"]:
+                if item["url"]:
+                    item["url"] = project_context.with_project(item["url"], selected)
+        ctx.update(_project_selector(request, project, selected))
         ctx.update(
             layout_template=PROJECT_LAYOUT, ws_project=project,
             ws_modules=[_module_item(m, project, request.path) for m in modules_for(project)],
-            ws_menu=_grouped_menu(project, request.path, project.tasks.exclude(status__in=("done", "canceled")).count())
-            ,
+            ws_menu=menu,
             ws_projects=list(Project.objects.for_user(user).filter(status__in=["active", "planned", "paused"])
                              .select_related("type").order_by("name")[:30]),
         )

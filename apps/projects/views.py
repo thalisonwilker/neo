@@ -9,6 +9,7 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 
 from apps.core.mixins import OwnedFormMixin, OwnedQuerysetMixin
 from apps.core.models import log_activity
+from apps.workprojects.context import current_project, with_project
 
 from .forms import ProjectForm, ProjectTypeForm
 from .models import Project, ProjectType
@@ -122,6 +123,9 @@ class ProjectDetail(OwnedQuerysetMixin, DetailView):
         p = self.object
         today = timezone.localdate()
         tasks = p.tasks.exclude(status="canceled")  # subtarefas contam como tarefas
+        selected = current_project(self.request, p)
+        if selected:
+            tasks = tasks.filter(work_project=selected)
         agg = tasks.aggregate(
             total=Count("id"), done=Count("id", filter=Q(status="done")),
             overdue=Count("id", filter=Q(due_date__lt=today) & ~Q(status__in=("done", "canceled"))),
@@ -139,10 +143,10 @@ class ProjectDetail(OwnedQuerysetMixin, DetailView):
         ctx.update(
             stats=agg, pct=round(agg["done"] * 100 / agg["total"]) if agg["total"] else (100 if p.status == "done" else 0),
             task_cards=[
-                {"label": "Todas as tarefas", "value": agg["total"], "icon": "list-check", "tone": "blue", "url": base + "?concluidas=1"},
-                {"label": "Para hoje", "value": agg["today"], "icon": "calendar-event", "tone": "purple", "url": base + "?prazo=hoje"},
-                {"label": "Em atraso", "value": agg["overdue"], "icon": "clock-exclamation", "tone": "red", "url": base + "?prazo=atrasadas"},
-                {"label": "Concluídas", "value": agg["done"], "icon": "circle-check", "tone": "green", "url": base + "?status=done"},
+                {"label": "Todas as tarefas", "value": agg["total"], "icon": "list-check", "tone": "blue", "url": with_project(base + "?concluidas=1", selected)},
+                {"label": "Para hoje", "value": agg["today"], "icon": "calendar-event", "tone": "purple", "url": with_project(base + "?prazo=hoje", selected)},
+                {"label": "Em atraso", "value": agg["overdue"], "icon": "clock-exclamation", "tone": "red", "url": with_project(base + "?prazo=atrasadas", selected)},
+                {"label": "Concluídas", "value": agg["done"], "icon": "circle-check", "tone": "green", "url": with_project(base + "?status=done", selected)},
             ],
             project_cards=[
                 {"label": "Ativos", "value": wp.filter(archived=False, status="active").count(), "icon": "player-play", "tone": "green", "url": wp_url + "?status=active"},
@@ -151,7 +155,7 @@ class ProjectDetail(OwnedQuerysetMixin, DetailView):
                 {"label": "Arquivados", "value": wp.filter(archived=True).count(), "icon": "archive", "tone": "purple", "url": wp_url + "?arquivados=1"},
             ],
             delivery_items=[("Commits", "git-commit"), ("Deploys", "rocket"), ("PRs abertos", "git-pull-request"), ("PRs mesclados", "git-merge"), ("PRs recusados", "git-pull-request-closed")],
-            productivity=dashboard_services.productivity(self.request.user, 7, p), fin=fin,
+            productivity=dashboard_services.productivity(self.request.user, 7, p, selected), fin=fin,
         )
         return ctx
 

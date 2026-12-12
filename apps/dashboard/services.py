@@ -136,10 +136,12 @@ def week_context(user, start=None, selected=None, project=None):
 
 
 # ---------- produtividade ----------
-def productivity(user, days=7, project=None):
+def productivity(user, days=7, project=None, work_project=None):
     today = timezone.localdate()
     since = today - timedelta(days=days - 1)
     qs = _tasks(user, project).filter(completed_at__date__range=(since, today))
+    if work_project:
+        qs = qs.filter(work_project=work_project)
     counts = {}
     for dt in qs.values_list("completed_at", flat=True):
         d = timezone.localtime(dt).date()

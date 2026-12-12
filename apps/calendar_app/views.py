@@ -13,6 +13,7 @@ from apps.core.models import log_activity
 from apps.epics.models import Epic, Milestone
 from apps.projects.models import Project
 from apps.tasks.models import Task
+from apps.workprojects.context import find_project
 
 from .forms import EventForm
 from .models import Event
@@ -48,6 +49,10 @@ def feed(request):
     task_qs = Task.objects.for_user(u).filter(due_date__range=(sd, ed))
     if pid:
         task_qs = task_qs.filter(project_id=pid)
+    # projeto em contexto: só tarefas e reuniões têm esse vínculo
+    selected = find_project(u, Project.objects.for_user(u).filter(pk=pid).first(), request.GET.get("wp")) if pid else None
+    if selected:
+        task_qs = task_qs.filter(work_project=selected)
     for t in task_qs:
         done = t.status == "done"
         out.append({"id": f"t{t.pk}", "title": ("✓ " if done else "") + t.title, "start": t.due_date.isoformat(),
@@ -73,7 +78,7 @@ def feed(request):
                     "url": reverse("epics:milestones", args=[m.project_id]),
                     "color": "#10B981" if m.status == "done" else "#F59E0B"})
     out.extend(_finance_events(u, sd, ed, pid))
-    out.extend(_meeting_events(u, start, end, pid))
+    out.extend(_meeting_events(u, start, end, pid, selected))
     kinds = {"e": "event", "t": "task", "p": "workspace", "x": "epic", "m": "milestone", "f": "finance", "r": "meeting"}
     for item in out:
         item["extendedProps"] = {"kind": kinds.get(item["id"][0], "event")}
@@ -180,12 +185,14 @@ def _finance_events(user, start, end, project_id):
     return out
 
 
-def _meeting_events(user, start, end, project_id):
+def _meeting_events(user, start, end, project_id, work_project=None):
     """Reuniões não canceladas no período (cor roxa)."""
     from apps.meetings.models import Meeting
     qs = Meeting.objects.for_user(user).filter(starts_at__range=(start, end)).exclude(status="canceled")
     if project_id:
         qs = qs.filter(workspace_id=project_id)
+    if work_project:
+        qs = qs.filter(work_project=work_project)
     return [{"id": f"r{m.pk}", "title": f"👥 {m.title}", "start": m.starts_at.isoformat(),
              "end": m.ends_at.isoformat() if m.ends_at else None, "url": m.get_absolute_url(), "color": "#A78BFA"}
             for m in qs]

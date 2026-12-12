@@ -8,8 +8,10 @@
     {% include "components/navigation/topbar.html" %}
     <main class="neo-content" id="main-content" tabindex="-1">
       {% for message in messages %}{% include "components/feedback/alert.html" with kind=message.tags text=message dismissible=True %}{% endfor %}
+      {% if wp_note %}<p class="neo-scope-note" role="note"><i class="ti ti-info-circle" aria-hidden="true"></i>{{ wp_note }}</p>{% endif %}
       {% block content %}{% endblock %}
     </main>
   </div>
 </div>
+{% if ws_project %}{% include "components/overlays/dialog.html" with id="wp-quick" mode="modal" label="Novo projeto" %}{% endif %}
 {% endblock %}

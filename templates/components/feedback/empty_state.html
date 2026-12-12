@@ -1,1 +1,1 @@
-<div class="neo-empty"><i class="ti ti-{{ icon|default:'mood-smile' }}"></i>{{ text }}{% if url %} <a href="{{ url }}">{{ action }}</a>{% endif %}</div>
+<div class="neo-empty"><i class="ti ti-{{ icon|default:'mood-smile' }}" aria-hidden="true"></i>{% if title %}<h2 class="neo-empty-title">{{ title }}</h2>{% endif %}{{ text }}{% if url %}{% if button %}<div class="neo-empty-action"><a class="btn btn-primary" href="{{ url }}">{{ action }}</a></div>{% else %} <a href="{{ url }}">{{ action }}</a>{% endif %}{% endif %}</div>

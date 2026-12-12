@@ -1,5 +1,5 @@
 {% load neo %}
-<div class="list-group-item d-flex align-items-center gap-3 {% if t.status == 'done' %}task-done{% endif %}"{% if level %} style="padding-left: {{ level|add:level|add:1 }}rem"{% endif %}>
+<div class="list-group-item neo-sub-row d-flex align-items-center gap-3 {% if t.status == 'done' %}task-done{% endif %}"{% if level %} style="padding-left: {{ level|add:level|add:1 }}rem"{% endif %}>
   <form method="post" action="{% url 'tasks:toggle_done' t.pk %}" hx-post="{% url 'tasks:toggle_done' t.pk %}" hx-swap="none">{% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
     <input type="checkbox" class="form-check-input m-0" {% if t.status == 'done' %}checked{% endif %} onchange="this.form.requestSubmit()" aria-label="Concluir tarefa">

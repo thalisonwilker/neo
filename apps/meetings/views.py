@@ -7,6 +7,7 @@ from django.utils.dateparse import parse_date, parse_datetime
 from django.views.decorators.http import require_POST
 
 from apps.core.workspace import get_workspace
+from apps.workprojects.context import current_project
 
 from .forms import MeetingForm
 from .models import Meeting
@@ -54,6 +55,9 @@ def _safe_next(request, default):
 def meeting_list(request, workspace_pk):
     ws = get_workspace(request, workspace_pk)
     qs = Meeting.objects.for_user(request.user).filter(workspace=ws).select_related("work_project", "workspace")
+    selected = current_project(request, ws)
+    if selected:
+        qs = qs.filter(work_project=selected)
     return render(request, "meetings/list.html", {"ws": ws, **_board(request, qs),
                                                   "breadcrumbs": _crumbs(ws)[:2] + [("Reuniões", None)]})
 
@@ -103,7 +107,11 @@ def meeting_detail(request, workspace_pk, pk):
 def meeting_form(request, workspace_pk, pk=None):
     ws = get_workspace(request, workspace_pk)
     obj = _obj(request, ws, pk) if pk else None
-    form = MeetingForm(request.POST or None, instance=obj, user=request.user, workspace=ws)
+    initial = None
+    if not obj:
+        explicit = request.GET.get("work_project", "")
+        initial = {"work_project": explicit if explicit.isdigit() else current_project(request, ws)}
+    form = MeetingForm(request.POST or None, instance=obj, initial=initial, user=request.user, workspace=ws)
     if request.method == "POST" and form.is_valid():
         saved = form.save()
         messages.success(request, "Reunião salva.")

@@ -13,6 +13,7 @@ from apps.goals.views import GoalList
 from apps.notes.views import NoteList
 from apps.projects.models import Project
 from apps.tasks import views as task_views
+from apps.workprojects.context import ALL, current_project
 
 
 def scoped(view):
@@ -22,6 +23,11 @@ def scoped(view):
         project = get_object_or_404(Project, pk=pk, owner=request.user)
         q = request.GET.copy()
         q["projeto"] = str(project.pk)
+        selected = current_project(request, project)
+        if selected:
+            q["wp"] = str(selected.pk)
+        elif q.get("wp") != ALL:
+            q.pop("wp", None)
         request.GET = q
         return view(request)
     return wrapper

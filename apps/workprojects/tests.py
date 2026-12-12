@@ -95,5 +95,50 @@ class WorkspaceModulesTests(TestCase):
         self.client.post(reverse("workprojects:archive", args=[self.ws.pk, wp.pk]))
         wp.refresh_from_db()
         self.assertTrue(wp.archived)
-        self.assertNotContains(self.client.get(reverse("workprojects:list", args=[self.ws.pk])), "Arq")
-        self.assertContains(self.client.get(reverse("workprojects:list", args=[self.ws.pk]), {"arquivados": "1"}), "Arq")
+        url = reverse("workprojects:list", args=[self.ws.pk])
+        self.assertNotIn(wp, self.client.get(url).context["items"])
+        self.assertIn(wp, self.client.get(url, {"arquivados": "1"}).context["items"])
+
+    def test_form_fields_errors_and_cancel_link(self):
+        r = self.client.get(reverse("workprojects:create", args=[self.ws.pk]))
+        for name in ("name", "description", "status", "priority", "start_date", "due_date"):
+            self.assertContains(r, f'name="{name}"')
+        self.assertContains(r, "Criar projeto")
+        wp = WorkProject.objects.create(owner=self.u, workspace=self.ws, name="Edit")
+        r = self.client.post(reverse("workprojects:update", args=[self.ws.pk, wp.pk]), {
+            "name": "Edit", "status": "active", "priority": 2, "start_date": "2026-12-10", "due_date": "2026-12-01"})
+        self.assertContains(r, "O prazo não pode ser anterior ao início")
+        self.assertContains(r, f'href="{wp.get_absolute_url()}"')
+
+    def test_detail_counts_status_change_and_meeting_prefill(self):
+        wp = WorkProject.objects.create(owner=self.u, workspace=self.ws, name="Det",
+                                        due_date=timezone.localdate() - timezone.timedelta(days=2))
+        for status in ("done", "todo", "canceled"):
+            Task.objects.create(owner=self.u, title=status, project=self.ws, work_project=wp, status=status)
+        r = self.client.get(wp.get_absolute_url())
+        self.assertEqual((r.context["task_done"], r.context["task_total"], r.context["pct"]), (1, 2, 50))
+        self.assertEqual(r.context["due_hint"], "Atrasado há 2 dias")
+        url = reverse("workprojects:set_status", args=[self.ws.pk, wp.pk])
+        self.assertEqual(self.client.post(url, {"status": "x"}).status_code, 400)
+        self.assertRedirects(self.client.post(url, {"status": "paused"}), wp.get_absolute_url())
+        wp.refresh_from_db()
+        self.assertEqual(wp.status, "paused")
+        form = self.client.get(reverse("meetings:create", args=[self.ws.pk]), {"work_project": wp.pk}).context["form"]
+        self.assertEqual(str(form["work_project"].value()), str(wp.pk))
+
+    def test_list_tabs_search_sort_and_task_counts(self):
+        url = reverse("workprojects:list", args=[self.ws.pk])
+        self.assertContains(self.client.get(url), "Crie o primeiro projeto")
+        a = WorkProject.objects.create(owner=self.u, workspace=self.ws, name="Alfa", priority=1)
+        b = WorkProject.objects.create(owner=self.u, workspace=self.ws, name="Beta", priority=4, description="portal")
+        d = WorkProject.objects.create(owner=self.u, workspace=self.ws, name="Delta", status="done")
+        for status in ("done", "todo", "canceled"):
+            Task.objects.create(owner=self.u, title=status, project=self.ws, work_project=a, status=status)
+        r = self.client.get(url, {"ordem": "prioridade"})
+        self.assertEqual(r.context["items"], [b, a])
+        self.assertEqual([(p.task_done, p.task_total, p.pct) for p in r.context["items"]], [(0, 0, 0), (1, 2, 50)])
+        self.assertEqual([t[1] for t in r.context["tabs"]],
+                         ["Em aberto (2)", "Inativos (0)", "Encerrados (1)", "Arquivados (0)"])
+        self.assertEqual(self.client.get(url, {"q": "portal"}).context["items"], [b])
+        self.assertEqual(self.client.get(url, {"status": "done"}).context["items"], [d])
+        self.assertContains(self.client.get(url, {"q": "zzz"}), "Nenhum projeto encontrado")

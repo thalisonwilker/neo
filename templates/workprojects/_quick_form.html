@@ -1,0 +1,13 @@
+{% comment %}Modal de criação rápida de projeto (conteúdo do #wp-quick-body).{% endcomment %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h2 class="neo-section-title m-0">Novo projeto</h2>
+  <button class="btn-close" type="button" aria-label="Fechar" onclick="this.closest('dialog').close()"></button>
+</div>
+<form method="post" action="{% url 'workprojects:quick' ws.pk %}" hx-post="{% url 'workprojects:quick' ws.pk %}" hx-target="#wp-quick-body" data-neo-submit novalidate>
+  {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+  {% include "components/forms/fields_stacked.html" %}
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <a href="{% url 'workprojects:create' ws.pk %}">Abrir formulário completo</a>
+    <button class="btn btn-primary" type="submit">Criar projeto</button>
+  </div>
+</form>

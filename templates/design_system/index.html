@@ -61,6 +61,14 @@
   <div class="col-md-6">{% include "components/feedback/loading.html" %}</div><div class="col-md-6">{% include "components/feedback/skeleton.html" with lines=3 %}</div>
 </div></div></section>
 
+<section class="card" id="contexto"><div class="card-header"><h2 class="card-title">Seletor de projetos</h2></div><div class="card-body">
+  <div class="dropdown neo-project-select"><button class="btn btn-sm neo-project-select-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="ti ti-folders" aria-hidden="true"></i><span class="text-truncate">Todos os projetos</span><i class="ti ti-chevron-down ms-auto" aria-hidden="true"></i></button>
+    <div class="dropdown-menu neo-project-menu" data-neo-filter><div class="neo-project-menu-search"><input type="search" class="form-control form-control-sm" placeholder="Buscar projeto" aria-label="Buscar projeto" data-neo-filter-input></div>
+      <div class="neo-project-menu-list"><a class="dropdown-item active" href="#contexto"><i class="ti ti-folders me-2" aria-hidden="true"></i>Todos os projetos</a><a class="dropdown-item" href="#contexto" data-neo-filter-item="Projeto de exemplo"><i class="ti ti-folder me-2 text-blue" aria-hidden="true"></i><span class="neo-project-menu-name">Projeto de exemplo</span><span class="badge bg-blue-lt ms-2">Em andamento</span></a></div>
+      <p class="neo-project-menu-empty" data-neo-filter-empty hidden>Nenhum projeto encontrado.</p></div></div>
+  <p class="neo-scope-note" role="note"><i class="ti ti-info-circle" aria-hidden="true"></i>Aviso de escopo: dados do workspace inteiro.</p>
+</div></section>
+
 <section class="card" id="overlays"><div class="card-header"><h2 class="card-title">Modal e drawer</h2></div><div class="card-body neo-flex neo-gap-2">
   <button class="btn" onclick="document.getElementById('ds-modal').showModal()">Abrir modal</button>
   <button class="btn" onclick="document.getElementById('ds-drawer').showModal()">Abrir drawer</button>

@@ -1,5 +1,4 @@
 {% load neo %}{% with ns=request.resolver_match.namespace name=request.resolver_match.url_name %}
-<a class="neo-brand" href="{% url 'dashboard:home' %}"><i class="ti ti-hexagon-letter-n"></i><span class="neo-label">Neo</span></a>
 <div class="neo-project-head">
   <div class="dropdown">
     <a href="#" class="d-flex align-items-center gap-3 text-decoration-none text-reset" data-bs-toggle="dropdown" title="Alternar workspace">
@@ -16,24 +15,22 @@
     </div>
   </div>
 </div>
-{% if ws_menu %}
 <nav class="neo-nav">
+  {% if ws_menu %}
   {% for g in ws_menu %}<div class="neo-nav-group">
     <div class="neo-nav-section">{{ g.label }}</div>
     {% for i in g.items %}{% if i.url %}<a class="neo-nav-link {% if i.active %}active{% endif %}" href="{{ i.url }}" title="{{ i.label }}"><i class="ti ti-{{ i.icon }}"></i><span class="neo-label">{{ i.label }}</span>{% if i.count %}<span class="neo-count">{{ i.count }}</span>{% endif %}</a>
     {% else %}{% include "components/navigation/nav_soon.html" with icon=i.icon label=i.label %}{% endif %}{% endfor %}
   </div>{% endfor %}
-</nav>
-{% else %}
-<nav class="neo-nav">
+  {% else %}
   <div class="neo-nav-section">Workspace</div>
   {% for m in ws_modules %}
   <a class="neo-nav-link {% if m.active %}active{% endif %}" href="{{ m.url }}" title="{{ m.label }}"><i class="ti ti-{{ m.icon }}"></i><span class="neo-label">{{ m.label }}</span></a>
   {% endfor %}
+  {% endif %}
+  <div class="neo-nav-group">
+  <a class="neo-nav-link {% if ns == 'projects' and name == 'update' %}active{% endif %}" href="{% url 'projects:update' ws_project.pk %}" title="Configurações"><i class="ti ti-settings"></i><span class="neo-label">Configurações</span></a>
+  <a class="neo-nav-link" href="{% url 'dashboard:home' %}" title="Início"><i class="ti ti-home"></i><span class="neo-label">Início</span></a>
+  </div>
 </nav>
-{% endif %}
-<div class="neo-sidebar-foot">
-  <a class="neo-nav-link {% if ns == 'projects' and name == 'update' %}active{% endif %}" href="{% url 'projects:update' ws_project.pk %}" title="Configurações do workspace"><i class="ti ti-settings"></i><span class="neo-label">Configurações do workspace</span></a>
-  <a class="neo-nav-link" href="{% url 'dashboard:home' %}" title="Voltar ao Workspace Global"><i class="ti ti-arrow-left"></i><span class="neo-label">Voltar ao Workspace Global</span></a>
-</div>
 {% endwith %}

@@ -6,8 +6,10 @@ app_name = "workprojects"
 urlpatterns = [
     path("", v.project_list, name="list"),
     path("novo/", v.project_form, name="create"),
+    path("novo/rapido/", v.project_quick, name="quick"),
     path("<int:pk>/", v.project_detail, name="detail"),
     path("<int:pk>/editar/", v.project_form, name="update"),
+    path("<int:pk>/status/", v.project_status, name="set_status"),
     path("<int:pk>/arquivar/", v.project_archive, name="archive"),
     path("<int:pk>/excluir/", v.project_delete, name="delete"),
 ]

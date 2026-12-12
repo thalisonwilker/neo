@@ -11,6 +11,7 @@ urlpatterns = [
     path("<int:pk>/editar/", views.TaskUpdate.as_view(), name="update"),
     path("<int:pk>/excluir/", views.TaskDelete.as_view(), name="delete"),
     path("<int:pk>/status/", views.set_status, name="set_status"),
+    path("<int:pk>/projeto/", views.set_work_project, name="set_work_project"),
     path("<int:pk>/concluir/", views.toggle_done, name="toggle_done"),
     path("<int:pk>/checklist/", views.checklist_add, name="checklist_add"),
     path("<int:pk>/dependencias/", views.dep_add, name="dep_add"),

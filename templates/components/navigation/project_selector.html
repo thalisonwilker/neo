@@ -1,0 +1,21 @@
+{% load neo %}{% comment %}Seletor de projetos do workspace, na topbar (componente único). Vars: ws_project, wp_current, wp_value, wp_options, wp_all_url.{% endcomment %}
+<div class="dropdown neo-project-select" data-neo-project="{{ wp_value }}">
+  <button class="btn neo-project-select-btn" type="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Projeto selecionado: {{ wp_current.name|default:'Todos os projetos' }}. Trocar projeto">
+    <i class="ti ti-{% if wp_current %}folder text-{{ wp_current.status|status_color }}{% else %}folders{% endif %}" aria-hidden="true"></i>
+    <span class="neo-project-select-name text-truncate">{{ wp_current.name|default:"Todos os projetos" }}</span>
+    <i class="ti ti-chevron-down ms-auto" aria-hidden="true"></i>
+  </button>
+  <div class="dropdown-menu dropdown-menu-end neo-project-menu" data-neo-filter>
+    <div class="neo-project-menu-search"><input type="search" class="form-control form-control-sm" placeholder="Buscar projeto" aria-label="Buscar projeto" autocomplete="off" data-neo-filter-input></div>
+    <div class="neo-project-menu-list">
+      <a class="dropdown-item {% if not wp_current %}active{% endif %}" href="{{ wp_all_url }}" {% if not wp_current %}aria-current="true"{% endif %}><i class="ti ti-folders me-2" aria-hidden="true"></i>Todos os projetos</a>
+      {% for o in wp_options %}<a class="dropdown-item {% if o.active %}active{% endif %}" href="{{ o.url }}" data-neo-filter-item="{{ o.project.name }}" {% if o.active %}aria-current="true"{% endif %}>
+        <i class="ti ti-folder me-2 text-{{ o.project.status|status_color }}" aria-hidden="true"></i><span class="neo-project-menu-name">{{ o.project.name }}</span>
+        <span class="badge bg-{{ o.project.status|status_color }}-lt ms-2">{{ o.project.get_status_display }}</span></a>
+      {% endfor %}
+    </div>
+    <p class="neo-project-menu-empty" data-neo-filter-empty {% if wp_options %}hidden{% endif %}>{% if wp_options %}Nenhum projeto encontrado.{% else %}Nenhum projeto em aberto neste workspace.{% endif %}</p>
+    <div class="dropdown-divider"></div>
+    <button class="dropdown-item" type="button" hx-get="{% url 'workprojects:quick' ws_project.pk %}?next={{ request.get_full_path|urlencode:'' }}" hx-target="#wp-quick-body" aria-haspopup="dialog"><i class="ti ti-plus me-2" aria-hidden="true"></i>Novo projeto</button>
+  </div>
+</div>

@@ -31,9 +31,8 @@
 .neo-nav-link .neo-count { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 99px; font-size: .72rem; text-align: center; background: var(--neo-hover); color: var(--neo-muted); }
 .neo-nav-link.active .neo-count { background: rgba(var(--neo-primary-rgb), .28); color: var(--neo-text); }
 .neo-nav-link.neo-add { color: var(--neo-muted); }
-.neo-project-head { padding: 12px; margin: 0 12px 4px; border: 1px solid var(--neo-border); border-radius: var(--neo-radius); background: var(--neo-card); }
+.neo-project-head { padding: 12px; margin: 12px 12px 4px; flex-shrink: 0; border: 1px solid var(--neo-border); border-radius: var(--neo-radius); background: var(--neo-card); }
 .neo-project-head .neo-icon-box { width: 38px; height: 38px; font-size: 1.2rem; }
-.neo-sidebar-foot { padding: 8px 12px 16px; border-top: 1px solid var(--neo-border); display: flex; flex-direction: column; gap: 2px; }
 .neo-sidebar-backdrop { display: none; position: fixed; inset: 0; background: var(--neo-overlay); z-index: 1035; }
 
 html.sidebar-collapsed { --neo-sidebar-w: var(--neo-sidebar-w-collapsed); }
@@ -43,7 +42,7 @@ html.sidebar-collapsed .neo-count,
 html.sidebar-collapsed .neo-project-head .neo-meta { display: none; }
 html.sidebar-collapsed .neo-nav-link { justify-content: center; padding: 10px 0; }
 html.sidebar-collapsed .neo-brand { justify-content: center; padding: 0; }
-html.sidebar-collapsed .neo-project-head { padding: 8px; margin: 0 8px 4px; display: flex; justify-content: center; }
+html.sidebar-collapsed .neo-project-head { padding: 8px; margin: 12px 8px 4px; display: flex; justify-content: center; }
 
 /* Topbar */
 .neo-search { position: relative; flex: 1; max-width: 520px; }

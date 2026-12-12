@@ -15,3 +15,20 @@
   });
   document.body.addEventListener('htmx:afterRequest', function (e) { var f = e.target && e.target.closest && e.target.closest('form'); if (f) { f.dataset.busy = ''; } });
 })();
+
+// Copiar texto: <button data-neo-copy="id"> copia o conteúdo do json_script com esse id.
+(function () {
+  function fallback(text) { // contexto sem HTTPS não tem navigator.clipboard
+    var a = document.createElement('textarea'); a.value = text; a.className = 'visually-hidden';
+    document.body.appendChild(a); a.select();
+    var ok = document.execCommand('copy'); a.remove();
+    return ok ? Promise.resolve() : Promise.reject();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-neo-copy]'); if (!b) return;
+    var text = JSON.parse(document.getElementById(b.dataset.neoCopy).textContent);
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : fallback(text)).then(
+      function () { window.neoToast('Descrição copiada em Markdown.', 'success'); },
+      function () { window.neoToast('Não foi possível copiar a descrição.', 'danger'); });
+  });
+})();

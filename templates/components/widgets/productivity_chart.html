@@ -2,7 +2,7 @@
 <div class="neo-card">
   <div class="neo-card-head">
     <h3><i class="ti ti-chart-{% if line %}line{% else %}bar{% endif %}"></i>Produtividade{% if not line %} semanal{% endif %}</h3>
-    <select class="neo-select" id="productivity-range" aria-label="Período" data-url="{% url 'dashboard:productivity' %}{% if project %}?projeto={{ project.pk }}{% endif %}">
+    <select class="neo-select" id="productivity-range" aria-label="Período" data-url="{% url 'dashboard:productivity' %}{% if project %}?projeto={{ project.pk }}{% if wp_current %}&wp={{ wp_current.pk }}{% endif %}{% endif %}">
       <option value="7">Últimos 7 dias</option>{% if line %}<option value="15">Últimos 15 dias</option>{% else %}<option value="14">Últimos 14 dias</option>{% endif %}<option value="30">Últimos 30 dias</option>
     </select>
   </div>

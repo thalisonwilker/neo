@@ -20,7 +20,7 @@
   function refreshCounts() {
     board.querySelectorAll('.neo-board-col').forEach(function (col) {
       var n = col.querySelectorAll('.neo-board-card').length;
-      col.querySelector('[data-count]').textContent = n;
+      var count = col.querySelector('[data-count]'); count.textContent = n + Number(count.dataset.hidden || 0);
       var empty = col.querySelector('.neo-board-empty'); if (empty) empty.hidden = n > 0;
     });
   }

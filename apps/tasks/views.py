@@ -1,8 +1,9 @@
 from datetime import timedelta
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Prefetch, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
@@ -14,6 +15,7 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 from apps.core.mixins import OwnedFormMixin, OwnedQuerysetMixin
 from apps.core.models import log_activity
 from apps.projects.models import Project, ProjectType
+from apps.workprojects.context import current_project
 
 from . import services
 from .forms import ChecklistForm, TaskForm
@@ -27,6 +29,7 @@ BOARD_COLUMNS = [
     {"key": "done", "label": "Finalizadas", "icon": "circle-check", "drop": "done"},
 ]
 DONE_WINDOW_DAYS = 14
+KANBAN_COLUMN_LIMIT = 50
 
 
 def filter_tasks(request, qs):
@@ -90,10 +93,8 @@ class TaskList(OwnedQuerysetMixin, ListView):
 
     def get_queryset(self):
         qs = super().get_queryset().select_related("project", "project__type", "work_project")
-        qs = qs.filter(parent__isnull=True).annotate(
-            sub_total=Count("subtasks", distinct=True),
-            sub_done=Count("subtasks", filter=Q(subtasks__status="done"), distinct=True),
-        ).prefetch_related(Prefetch("subtasks", queryset=Task.objects.order_by("status", "due_date", "id")))
+        qs = qs.filter(parent__isnull=True).order_by(*Task._meta.ordering).prefetch_related(
+            Prefetch("subtasks", queryset=Task.objects.order_by("status", "due_date", "id")))
         g = self.request.GET
         if self.view_mode == "kanban":
             if not g.get("status"):
@@ -119,8 +120,12 @@ class TaskList(OwnedQuerysetMixin, ListView):
             base_list, base_board = reverse("tasks:list"), reverse("tasks:kanban")
         qs = params.urlencode()
         sep = "?" if qs else ""
-        return {"list": base_list + sep + qs, "board": base_board + sep + qs, "clear": base_board if self.view_mode == "kanban" else base_list,
-                "query": qs, "filtered": bool(params)}
+        clear = base_board if self.view_mode == "kanban" else base_list
+        context_only = {"wp"} if rm and rm.url_name in ("project_tasks", "project_kanban") else set()
+        if context_only and params.get("wp"):  # "Limpar" mantém o projeto do cabeçalho
+            clear += "?" + urlencode({"wp": params["wp"]})
+        return {"list": base_list + sep + qs, "board": base_board + sep + qs, "clear": clear,
+                "query": qs, "filtered": any(v for k, v in params.items() if k not in context_only)}
 
     def get_context_data(self, **kw):
         ctx = super().get_context_data(**kw)
@@ -129,6 +134,10 @@ class TaskList(OwnedQuerysetMixin, ListView):
             project__isnull=True, parent__isnull=True).exclude(status__in=("done", "canceled")).count()
         ctx["view_mode"] = self.view_mode
         ctx["urls"] = self._urls()
+        for t in ctx["object_list"]:  # contagem a partir do prefetch, sem GROUP BY na consulta
+            subs = t.subtasks.all()
+            t.sub_total = len(subs)
+            t.sub_done = sum(s.status == "done" for s in subs)
         if self.view_mode == "kanban":
             cols = [{**c, "tasks": []} for c in BOARD_COLUMNS]
             by_key = {c["key"]: c for c in cols}
@@ -136,6 +145,9 @@ class TaskList(OwnedQuerysetMixin, ListView):
                 key = t.board_column
                 if key:
                     by_key[key]["tasks"].append(t)
+            for c in cols:
+                c["hidden"] = max(len(c["tasks"]) - KANBAN_COLUMN_LIMIT, 0)
+                c["tasks"] = c["tasks"][:KANBAN_COLUMN_LIMIT]
             ctx["columns"] = cols
         return ctx
 
@@ -188,6 +200,12 @@ class TaskCreate(OwnedFormMixin, CreateView):
             init["work_project"] = g["work_project"]
         if g.get("pai", "").isdigit():
             init["parent"] = Task.objects.filter(owner=self.request.user, pk=g["pai"]).first()
+        if "work_project" not in init:  # subtarefa segue a tarefa pai; senão, o projeto em contexto
+            parent, ws = init.get("parent"), self.get_workspace()
+            if parent:
+                init["work_project"] = parent.work_project_id
+            elif ws:
+                init["work_project"] = current_project(self.request, ws)
         if g.get("prazo"):
             init["due_date"] = g["prazo"]
         return init
@@ -236,6 +254,10 @@ class TaskDetail(OwnedQuerysetMixin, DetailView):
         ctx["checklist_form"] = ChecklistForm()
         ctx["notes"] = self.object.notes.all()
         t = self.object
+        ws = t.project
+        tasks_url = reverse("dashboard:project_tasks", args=[ws.pk]) if ws else reverse("tasks:list")
+        ctx["breadcrumbs"] = ([("Workspaces", reverse("projects:list")), (ws.name, ws.get_absolute_url())] if ws else []) \
+            + [("Tarefas", tasks_url)] + [(a.title, a.get_absolute_url()) for a in ctx["ancestors"]] + [(t.title, None)]
         ctx["pending_deps"] = services.pending_dependencies(t)
         ctx["depends"] = list(t.dependencies.filter(kind="depends").select_related("other"))
         ctx["blocks"] = list(t.dependents.filter(kind="depends").select_related("task"))
@@ -246,10 +268,14 @@ class TaskDetail(OwnedQuerysetMixin, DetailView):
         ctx["relations"] = services.RELATIONS
         ctx["comments"] = t.comments.all()
         ctx["statuses"] = Task.Status.choices
+        ctx["available_projects"] = services.available_work_projects(t)
         subs = [s for s, _ in ctx["subtasks"]]
         ctx["sub_total"] = len([s for s in subs if s.status != "canceled"])
         ctx["sub_done"] = len([s for s in subs if s.status == "done"])
         ctx["sub_pct"] = round(ctx["sub_done"] * 100 / ctx["sub_total"]) if ctx["sub_total"] else 0
+        items = list(t.checklist.all())
+        ctx["check_done"] = sum(i.done for i in items)
+        ctx["check_total"] = len(items)
         return ctx
 
 
@@ -307,6 +333,32 @@ def set_status(request, pk):
 
 
 @require_POST
+def set_work_project(request, pk):
+    """Adiciona, troca ou remove o projeto da tarefa (select do detalhe)."""
+    task = get_object_or_404(Task, pk=pk, owner=request.user)
+    value = request.POST.get("work_project", "")
+    work_project = None
+    if value:
+        if not value.isdigit():
+            return HttpResponse(status=400)
+        work_project = get_object_or_404(services.available_work_projects(task), pk=value)
+    if (work_project.pk if work_project else None) == task.work_project_id:
+        return redirect(task.get_absolute_url())
+    try:
+        moved = services.set_work_project(task, work_project)
+    except ValidationError as e:
+        messages.error(request, " ".join(e.messages))
+        return redirect(task.get_absolute_url())
+    if work_project:
+        messages.success(request, f"Tarefa adicionada ao projeto “{work_project.name}”"
+                         + (f" (workspace {task.project.name})." if moved else "."))
+        log_activity(request.user, f"Tarefa “{task.title}” adicionada ao projeto “{work_project.name}”.", task.project)
+    else:
+        messages.success(request, "Tarefa removida do projeto.")
+    return redirect(task.get_absolute_url())
+
+
+@require_POST
 def toggle_done(request, pk):
     task = get_object_or_404(Task, pk=pk, owner=request.user)
     new = Task.Status.TODO if task.status == Task.Status.DONE else Task.Status.DONE
@@ -321,7 +373,9 @@ def toggle_done(request, pk):
 
 # ---------- checklist (HTMX) ----------
 def _checklist_partial(request, task):
-    return render(request, "tasks/_checklist.html", {"task": task, "checklist_form": ChecklistForm()})
+    items = list(task.checklist.all())
+    return render(request, "tasks/_checklist.html", {"task": task, "checklist_form": ChecklistForm(),
+                  "check_done": sum(i.done for i in items), "check_total": len(items)})
 
 
 @require_POST

@@ -19,6 +19,7 @@
         </div>
       </div>
       <p class="neo-page-desc">{{ object.description|default:"Sem descrição." }}</p>
+      <p class="neo-page-desc">{% include "components/navigation/scope_label.html" %}</p>
       <div class="neo-ws-meta"><span><i class="ti ti-category" aria-hidden="true"></i>{{ object.type.name }}</span>
         <span><i class="ti ti-calendar-event" aria-hidden="true"></i>Início: {% if object.start_date %}{{ object.start_date|date:"d/m/Y" }}{% else %}não informado{% endif %}</span>
         {% if object.due_date %}<span><i class="ti ti-flag" aria-hidden="true"></i>Prazo: {{ object.due_date|date:"d/m/Y" }}</span>{% endif %}</div>

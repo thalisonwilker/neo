@@ -3,16 +3,43 @@
   {% include "components/navigation/breadcrumbs.html" with crumbs=breadcrumbs %}
   {% url 'workprojects:create' ws.pk as create %}
   {% include "components/headers/page_header.html" with title="Projetos" description="Entregas e iniciativas deste workspace." icon="folders" primary_url=create primary_label="Novo projeto" %}
-  <form class="card card-body" method="get"><div class="row g-2">
-    <div class="col-md-6">{% include "components/forms/search_input.html" with placeholder="Buscar projeto…" value=request.GET.q %}</div>
-    <div class="col-md-3"><select class="form-select" name="status" aria-label="Status"><option value="">Em aberto</option>{% for v, l in statuses %}<option value="{{ v }}" {% if request.GET.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
-    <div class="col-md-3"><button class="btn w-100">Filtrar</button></div></div></form>
-  <div class="row g-3">
-  {% for p in items %}<div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body">
-    <div class="d-flex justify-content-between align-items-start"><a class="h3 mb-1" href="{{ p.get_absolute_url }}">{{ p.name }}</a><span class="badge bg-{{ p.status|status_color }}-lt">{{ p.get_status_display }}</span></div>
-    <div class="my-2">{% progress_bar p.progress "blue" %}</div>
-    <div class="text-secondary small"><i class="ti ti-calendar-event"></i> {% if p.due_date %}Prazo {{ p.due_date|date:"d/m/Y" }}{% if p.is_late %} · <span class="neo-text-danger">atrasado</span>{% endif %}{% else %}Sem prazo{% endif %}</div>
-  </div></div></div>
-  {% empty %}<div class="col-12">{% include "components/feedback/empty_state.html" with icon="folders" text="Nenhum projeto neste workspace ainda." %}</div>{% endfor %}
-  </div>
+  {% if has_projects %}
+  {% include "components/navigation/tabs.html" with items=tabs current=current label="Situação dos projetos" %}
+  <form class="neo-filters" method="get" role="search" aria-label="Filtrar projetos" data-autosubmit>
+    <label class="neo-filter neo-filter-search"><i class="ti ti-search" aria-hidden="true"></i>
+      <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nome ou descrição" aria-label="Buscar projetos"></label>
+    <select class="neo-filter" name="ordem" aria-label="Ordenar por">{% for v, l in sorts %}<option value="{{ v }}" {% if sort == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    {% if current == "arquivados" %}<input type="hidden" name="arquivados" value="1">{% elif status %}<input type="hidden" name="status" value="{{ status }}">{% elif current != "abertos" %}<input type="hidden" name="grupo" value="{{ current }}">{% endif %}
+    <button class="btn visually-hidden" type="submit">Filtrar</button>
+    {% if q or status %}<a class="neo-filter-clear" href="{{ request.path }}"><i class="ti ti-x" aria-hidden="true"></i>{% if status %}Status: {{ status_label }} · {% endif %}Limpar</a>{% endif %}
+  </form>
+  {% endif %}
+
+  {% if items %}
+  <ul class="neo-wp-grid">
+    {% for p in items %}<li class="neo-card neo-wp{% if p.is_late %} is-late{% endif %}">
+      <div class="neo-wp-head">
+        <h2 class="neo-wp-title"><a class="stretched-link" href="{{ p.get_absolute_url }}">{{ p.name }}</a></h2>
+        <span class="badge bg-{{ p.status|status_color }}-lt">{{ p.get_status_display }}</span>
+      </div>
+      <p class="neo-wp-desc">{{ p.description|default:"Sem descrição." }}</p>
+      <div>
+        <div class="neo-wp-count"><span>{% if p.task_total %}{{ p.task_done }} de {{ p.task_total }} tarefa{{ p.task_total|pluralize }}{% else %}Nenhuma tarefa ainda{% endif %}</span></div>
+        {% if p.pct == 100 %}{% progress_bar p.pct "green" %}{% else %}{% progress_bar p.pct "blue" %}{% endif %}
+      </div>
+      <div class="neo-wp-meta">
+        <span><i class="ti ti-flag" aria-hidden="true"></i>Prioridade {{ p.get_priority_display|lower }}</span>
+        {% if p.is_late %}<span class="neo-text-danger"><i class="ti ti-alert-triangle" aria-hidden="true"></i>Atrasado · {{ p.due_date|date:"d/m/Y" }}</span>
+        {% else %}<span><i class="ti ti-calendar-event" aria-hidden="true"></i>{% if p.due_date %}Prazo {{ p.due_date|date:"d/m/Y" }}{% else %}Sem prazo{% endif %}</span>{% endif %}
+      </div>
+    </li>{% endfor %}
+  </ul>
+  {% elif not has_projects %}
+  <div class="neo-card">{% include "components/feedback/empty_state.html" with icon="folders" title="Crie o primeiro projeto" text="Agrupe tarefas e reuniões de uma entrega e acompanhe o progresso e o prazo em um só lugar." url=create action="Novo projeto" button=True %}</div>
+  {% elif q or status %}
+  <div class="neo-card">{% include "components/feedback/empty_state.html" with icon="search" title="Nenhum projeto encontrado" text="Ajuste a busca ou limpe os filtros." url=request.path action="Limpar filtros" %}</div>
+  {% else %}
+  <div class="neo-card">{% include "components/feedback/empty_state.html" with icon="folders" text="Nenhum projeto nesta aba." %}</div>
+  {% endif %}
 </div>{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'neo/js/components/task-board.js' %}"></script>{% endblock %}

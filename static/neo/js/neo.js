@@ -51,3 +51,21 @@
 // Tokens para JS (gráficos): lê as variáveis CSS do tema atual.
 window.neoToken = function (name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); };
 window.neoPalette = function (prefix, n) { var out = []; for (var i = 1; i <= n; i++) { out.push(window.neoToken(prefix + i)); } return out; };
+
+// Seletor de projetos: busca na lista (sem diferenciar acentos) e contexto refletido na URL (link compartilhável).
+(function () {
+  function plain(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  document.addEventListener('input', function (e) {
+    if (!e.target.matches('[data-neo-filter-input]')) return;
+    var box = e.target.closest('[data-neo-filter]'), q = plain(e.target.value.trim()), shown = 0;
+    var items = box.querySelectorAll('[data-neo-filter-item]');
+    items.forEach(function (i) { i.hidden = plain(i.dataset.neoFilterItem).indexOf(q) === -1; if (!i.hidden) shown++; });
+    if (items.length) box.querySelector('[data-neo-filter-empty]').hidden = shown > 0;
+  });
+  var bar = document.querySelector('[data-neo-project]');
+  if (!bar) return;
+  var url = new URL(location.href), value = bar.dataset.neoProject, current = url.searchParams.get('wp');
+  if (value === current || (value === 'todos' && !current)) return;
+  url.searchParams.set('wp', value);
+  history.replaceState(history.state, '', url);
+})();

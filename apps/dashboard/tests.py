@@ -65,7 +65,7 @@ class RedesignTests(TestCase):
         r = self.client.get(reverse("dashboard:home"))
         self.assertContains(r, "Olá, Ana!")
         self.assertContains(r, "Reuniões")
-        self.assertContains(r, "Criar novo")
+        self.assertNotContains(r, "Criar novo")
         self.assertTemplateUsed(r, "layouts/global_workspace.html")
         self.assertTemplateNotUsed(r, "components/navigation/sidebar_project.html")
 
@@ -180,8 +180,8 @@ class RedesignTests(TestCase):
         self.assertTemplateUsed(r, "components/navigation/sidebar_project.html")
         self.assertTemplateNotUsed(r, "components/navigation/sidebar_global.html")
         self.assertNotContains(r, "Minhas áreas")
-        self.assertContains(r, "Voltar ao Workspace Global")
-        self.assertContains(r, "Configurações do workspace")
+        self.assertContains(r, 'title="Início"')
+        self.assertContains(r, 'title="Configurações"')
         labels = [m["label"] for m in r.context["ws_modules"]]
         self.assertEqual(labels, ["Visão geral", "Roadmap", "Macroentregas", "Tarefas", "Reuniões", "Projetos", "Kanban", "Calendário", "Anotações", "Metas", "Atividades"])
 

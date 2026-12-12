@@ -2,7 +2,7 @@
 <div class="neo-board" id="task-board" data-csrf="{{ csrf_token }}" aria-label="Quadro Kanban de tarefas">
 {% for col in columns %}
   <section class="neo-board-col neo-board-{{ col.key }}" aria-labelledby="col-{{ col.key }}">
-    <header class="neo-board-head"><h2 id="col-{{ col.key }}"><i class="ti ti-{{ col.icon }}" aria-hidden="true"></i>{{ col.label }}</h2><span class="neo-board-count" data-count>{{ col.tasks|length }}</span></header>
+    <header class="neo-board-head"><h2 id="col-{{ col.key }}"><i class="ti ti-{{ col.icon }}" aria-hidden="true"></i>{{ col.label }}</h2><span class="neo-board-count" data-count data-hidden="{{ col.hidden }}">{{ col.tasks|length|add:col.hidden }}</span></header>
     <div class="neo-board-body" data-column="{{ col.key }}" {% if col.drop %}data-drop="{{ col.drop }}"{% else %}data-readonly="1"{% endif %}>
       {% for t in col.tasks %}
       <article class="neo-board-card" draggable="true" data-id="{{ t.pk }}" data-url="{% url 'tasks:set_status' t.pk %}" data-href="{{ t.get_absolute_url }}">
@@ -21,6 +21,7 @@
       {% endfor %}
       <p class="neo-board-empty" {% if col.tasks %}hidden{% endif %}>{% if col.key == 'late' %}Nada em atraso 🎉{% else %}Nenhuma tarefa{% endif %}</p>
     </div>
+    {% if col.hidden %}<p class="neo-board-hint">Mais {{ col.hidden }} não exibida{{ col.hidden|pluralize }}. <a href="{{ urls.list }}">Ver na lista</a></p>{% endif %}
     {% if col.key == 'late' %}<p class="neo-board-hint">Calculado pelo prazo. Ajuste o prazo ou finalize a tarefa para sair daqui.</p>{% elif col.key == 'done' %}<p class="neo-board-hint">Últimos 14 dias.</p>{% endif %}
   </section>
 {% endfor %}
