@@ -97,3 +97,23 @@ def blocked_task_ids(task_ids):
 def blockers_of(task):
     """Tarefas que `task` bloqueia (dependentes ainda abertos)."""
     return list(Task.objects.filter(dependencies__other=task, dependencies__kind="depends").exclude(status__in=CLOSED))
+
+
+def open_subtasks(task):
+    """Subtarefas (em todos os níveis) ainda não encerradas."""
+    return [t for t, _ in task.descendants() if t.status not in CLOSED]
+
+
+@transaction.atomic
+def complete_subtasks(task):
+    """Conclui as subtarefas abertas, respeitando dependências. Retorna (concluídas, ainda bloqueadas)."""
+    done, left = [], open_subtasks(task)
+    while left:
+        ready = [t for t in left if not pending_dependencies(t)]
+        if not ready:
+            break
+        for t in ready:
+            t.set_status(Task.Status.DONE)
+        done += ready
+        left = [t for t in left if t not in ready]
+    return done, left

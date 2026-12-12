@@ -13,6 +13,7 @@ urlpatterns = [
     path("<int:pk>/status/", views.set_status, name="set_status"),
     path("<int:pk>/projeto/", views.set_work_project, name="set_work_project"),
     path("<int:pk>/concluir/", views.toggle_done, name="toggle_done"),
+    path("<int:pk>/subtarefas/concluir/", views.complete_subtasks, name="complete_subtasks"),
     path("<int:pk>/checklist/", views.checklist_add, name="checklist_add"),
     path("<int:pk>/dependencias/", views.dep_add, name="dep_add"),
     path("<int:pk>/dependencias/<int:did>/remover/", views.dep_remove, name="dep_remove"),

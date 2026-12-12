@@ -477,3 +477,84 @@ class TaskSetWorkProjectTests(Base):
         self.assertContains(r, "data-neo-copy")
         self.assertContains(r, 'id="task-description-md"')
         self.assertNotContains(r, "item </script>")
+
+
+class CompleteSubtasksTests(TestCase):
+    """Spec 010: perguntar sobre as subtarefas ao concluir a tarefa."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.u = User.objects.create_user("sub", password="x12345678")
+        self.client.force_login(self.u)
+        self.parent = Task.objects.create(owner=self.u, title="Pai")
+        self.child = Task.objects.create(owner=self.u, title="Filha", parent=self.parent)
+        self.grandchild = Task.objects.create(owner=self.u, title="Neta", parent=self.child)
+        self.canceled = Task.objects.create(owner=self.u, title="Velha", parent=self.parent, status="canceled")
+
+    def statuses(self):
+        return [Task.objects.get(pk=t.pk).status for t in (self.child, self.grandchild, self.canceled)]
+
+    def test_asks_once_and_completes_on_confirmation(self):
+        r = self.client.post(reverse("tasks:toggle_done", args=[self.parent.pk]), follow=True)
+        self.assertContains(r, "Concluir as subtarefas também?")
+        self.assertContains(r, "ainda tem 2 subtarefas em aberto")
+        self.assertEqual(self.statuses(), ["todo", "todo", "canceled"])
+        self.assertNotContains(self.client.get(self.parent.get_absolute_url()), "Concluir as subtarefas também?")
+        self.client.post(reverse("tasks:complete_subtasks", args=[self.parent.pk]))
+        self.assertEqual(self.statuses(), ["done", "done", "canceled"])
+
+    def test_every_way_of_completing_asks(self):
+        url = reverse("tasks:set_status", args=[self.parent.pk])
+        r = self.client.post(url, {"status": "done"}, HTTP_ACCEPT="application/json")
+        self.assertTrue(r.json()["reload"])
+        self.assertContains(self.client.get(reverse("tasks:list")), "Concluir as subtarefas também?")
+        self.client.post(url, {"status": "todo"})
+        self.assertNotContains(self.client.get(reverse("tasks:list")), "Concluir as subtarefas também?")
+        r = self.client.post(reverse("tasks:update", args=[self.parent.pk]), {
+            "title": "Pai", "status": "done", "priority": 2, "recurrence": "none", "recurrence_interval": 1,
+            "spent": 0, "position": 0}, follow=True)
+        self.assertContains(r, "Concluir as subtarefas também?")
+
+    def test_blocked_subtask_stays_open_and_isolation(self):
+        from .models import TaskDependency
+        outside = Task.objects.create(owner=self.u, title="Fora")
+        TaskDependency.objects.create(task=self.child, other=outside, kind="depends")
+        url = reverse("tasks:complete_subtasks", args=[self.parent.pk])
+        r = self.client.post(url, follow=True)
+        self.assertContains(r, "Continuam abertas por dependência pendente")
+        self.assertEqual(self.statuses()[:2], ["todo", "done"])
+        self.client.force_login(get_user_model().objects.create_user("outro", password="x12345678"))
+        self.assertEqual(self.client.post(url).status_code, 404)
+
+
+class TaskDurationTests(TestCase):
+    """Spec 011: tempo entre "Fazendo" e "Finalizadas"."""
+
+    def setUp(self):
+        self.u = User.objects.create_user("dur", password="x12345678")
+        self.client.force_login(self.u)
+
+    def test_measures_from_first_start_to_completion(self):
+        t = Task.objects.create(owner=self.u, title="t")
+        self.assertIsNone(t.duration)
+        url = reverse("tasks:set_status", args=[t.pk])
+        self.client.post(url, {"status": "doing"})
+        t.refresh_from_db()
+        start = t.started_at
+        self.assertIsNotNone(start)
+        self.client.post(url, {"status": "blocked"})
+        self.client.post(url, {"status": "doing"})
+        t.refresh_from_db()
+        self.assertEqual(t.started_at, start)  # voltar para "Fazendo" não reinicia
+        Task.objects.filter(pk=t.pk).update(started_at=timezone.now() - timedelta(days=1, hours=2))
+        self.client.post(url, {"status": "done"})
+        t.refresh_from_db()
+        self.assertEqual(t.duration_label, "1 d 2 h")
+        self.assertContains(self.client.get(t.get_absolute_url()), "Tempo de execução")
+        self.assertContains(self.client.get(reverse("tasks:kanban")), "Levou 1 d 2 h")
+
+    def test_no_start_no_duration(self):
+        t = Task.objects.create(owner=self.u, title="direta")
+        t.set_status("done")
+        self.assertEqual(t.duration_label, "")
+        self.assertIsNotNone(Task.objects.create(owner=self.u, title="já fazendo", status="doing").started_at)

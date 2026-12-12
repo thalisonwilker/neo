@@ -58,7 +58,9 @@
         {% if task.estimate %}<div><dt>Estimativa</dt><dd>{{ task.estimate|floatformat:"-1" }}h</dd></div>{% endif %}
         {% if task.spent %}<div><dt>Realizado</dt><dd>{{ task.spent|floatformat:"-1" }}h</dd></div>{% endif %}
         {% if task.recurrence != 'none' %}<div><dt>Repete</dt><dd>{{ task.get_recurrence_display }} (a cada {{ task.recurrence_interval }})</dd></div>{% endif %}
+        {% if task.started_at %}<div><dt>Iniciada em</dt><dd>{{ task.started_at|date:"d/m/Y H:i" }}</dd></div>{% endif %}
         {% if task.completed_at %}<div><dt>Concluída em</dt><dd>{{ task.completed_at|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+        {% if task.duration_label %}<div><dt>{% if task.status == 'done' %}Tempo de execução{% else %}Em andamento há{% endif %}</dt><dd>{{ task.duration_label }}</dd></div>{% endif %}
       </dl></section>
     {% include "tasks/_deps.html" %}
     <section class="card"><div class="card-header"><h2 class="card-title">Anotações</h2><div class="card-actions"><a href="{% url 'notes:create' %}?tarefa={{ task.pk }}"><i class="ti ti-plus" aria-hidden="true"></i> Nova</a></div></div>
