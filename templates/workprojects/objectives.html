@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Objetivos e escopo · {{ obj.name }}{% endblock %}
+{% block content %}<div class="neo-stack neo-form-wide">
+  {% include "components/navigation/breadcrumbs.html" with crumbs=breadcrumbs %}
+  {% url 'workprojects:update' ws.pk obj.pk as edit %}
+  {% include "components/headers/page_header.html" with title="Objetivos e escopo" description=obj.name icon="target" primary_url=edit primary_label="Editar" primary_icon="edit" %}
+  {% for label, text in obj.planning_sections %}
+  <section class="neo-card"><div class="neo-card-head"><h3>{{ label }}</h3></div><div class="neo-card-body neo-prewrap">{{ text }}</div></section>
+  {% empty %}
+  <div class="neo-card">{% include "components/feedback/empty_state.html" with icon="target" title="Planejamento ainda não preenchido" text="Registre o objetivo, o escopo, os critérios de sucesso e os riscos do projeto." url=edit action="Preencher" button=True %}</div>
+  {% endfor %}
+</div>{% endblock %}

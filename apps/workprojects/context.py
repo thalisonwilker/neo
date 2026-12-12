@@ -13,7 +13,8 @@ from .models import WorkProject
 PARAM = "wp"
 ALL = "todos"
 SESSION_KEY = "neo_project_context"
-OPEN_STATUSES = (WorkProject.Status.PLANNED, WorkProject.Status.ACTIVE, WorkProject.Status.PAUSED)
+OPEN_STATUSES = tuple(s for s in WorkProject.Status.values if s not in WorkProject.CLOSED_STATUSES)
+INACTIVE_STATUSES = ("idea", "planned", "paused", "blocked")
 _UNLINKED = "não têm vínculo com projetos: exibindo dados do workspace inteiro."
 
 
@@ -68,9 +69,9 @@ def switch_url(workspace, full_path, value):
     except Resolver404:
         namespace, name = "", ""
     # Páginas de um registro específico não fazem sentido em outro projeto.
-    if namespace == "workprojects" and name in ("detail", "update"):
+    if namespace == "workprojects" and name in ("detail", "update", "objectives"):
         path = (reverse("workprojects:list", args=[workspace.pk]) if value == ALL
-                else reverse("workprojects:detail", args=[workspace.pk, value]))
+                else reverse(f"workprojects:{name}", args=[workspace.pk, value]))
         params = QueryDict(mutable=True)
     elif namespace == "meetings" and name in ("detail", "update"):
         path, params = reverse("meetings:list", args=[workspace.pk]), QueryDict(mutable=True)

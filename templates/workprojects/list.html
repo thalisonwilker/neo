@@ -19,10 +19,10 @@
   <ul class="neo-wp-grid">
     {% for p in items %}<li class="neo-card neo-wp{% if p.is_late %} is-late{% endif %}">
       <div class="neo-wp-head">
-        <h2 class="neo-wp-title"><a class="stretched-link" href="{{ p.get_absolute_url }}">{{ p.name }}</a></h2>
-        <span class="badge bg-{{ p.status|status_color }}-lt">{{ p.get_status_display }}</span>
+        <h2 class="neo-wp-title"><i class="ti ti-{{ p.icon }} me-1" style="color:{{ p.color }}" aria-hidden="true"></i><a class="stretched-link" href="{{ p.get_absolute_url }}">{{ p.name }}</a>{% if p.favorite %} <i class="ti ti-star-filled text-warning" title="Favorito" aria-label="Favorito" role="img"></i>{% endif %}</h2>
+        <span class="badge bg-{{ p.status_key|status_color }}-lt">{{ p.status_label }}</span>
       </div>
-      <p class="neo-wp-desc">{{ p.description|default:"Sem descrição." }}</p>
+      <p class="neo-wp-desc">{{ p.summary|default:p.description|default:"Sem descrição." }}</p>
       <div>
         <div class="neo-wp-count"><span>{% if p.task_total %}{{ p.task_done }} de {{ p.task_total }} tarefa{{ p.task_total|pluralize }}{% else %}Nenhuma tarefa ainda{% endif %}</span></div>
         {% if p.pct == 100 %}{% progress_bar p.pct "green" %}{% else %}{% progress_bar p.pct "blue" %}{% endif %}
@@ -30,7 +30,7 @@
       <div class="neo-wp-meta">
         <span><i class="ti ti-flag" aria-hidden="true"></i>Prioridade {{ p.get_priority_display|lower }}</span>
         {% if p.is_late %}<span class="neo-text-danger"><i class="ti ti-alert-triangle" aria-hidden="true"></i>Atrasado · {{ p.due_date|date:"d/m/Y" }}</span>
-        {% else %}<span><i class="ti ti-calendar-event" aria-hidden="true"></i>{% if p.due_date %}Prazo {{ p.due_date|date:"d/m/Y" }}{% else %}Sem prazo{% endif %}</span>{% endif %}
+        {% else %}<span><i class="ti ti-{% if p.ongoing %}infinity{% else %}calendar-event{% endif %}" aria-hidden="true"></i>{% if p.ongoing %}Evolução contínua{% elif p.due_date %}Prazo {{ p.due_date|date:"d/m/Y" }}{% else %}Sem prazo{% endif %}</span>{% endif %}
       </div>
     </li>{% endfor %}
   </ul>

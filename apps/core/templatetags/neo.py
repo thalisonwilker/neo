@@ -41,7 +41,8 @@ def progress_bar(value, color="blue"):
 
 PRIORITY_COLORS = {1: "secondary", 2: "azure", 3: "orange", 4: "red"}
 STATUS_COLORS = {"todo": "secondary", "doing": "blue", "blocked": "red", "done": "green",
-                 "planned": "secondary", "active": "blue", "paused": "yellow", "archived": "dark", "cancelled": "dark", "canceled": "dark"}
+                 "planned": "secondary", "active": "blue", "paused": "yellow", "archived": "dark", "cancelled": "dark", "canceled": "dark",
+                 "idea": "cyan"}
 
 
 @register.filter

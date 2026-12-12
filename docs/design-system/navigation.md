@@ -6,3 +6,6 @@
 - **Seletor de projetos** (`navigation/project_selector.html`): inclui "Novo projeto". O projeto escolhido vai na URL (`?wp=`) e é lembrado por workspace; páginas não criam filtro de projeto próprio — use `apps/workprojects/context.py` (spec 006).
 - **Breadcrumbs** em detalhes/subpáginas; **abas** com `navigation/tabs.html` (`aria-current="page"` na ativa).
 - Novos módulos de projeto entram pelo registro de módulos, nunca por links soltos.
+
+## Sidebar do projeto (spec 007)
+`components/navigation/sidebar_workproject.html`, usada dentro do layout contextual quando há um projeto em foco. Reusa `neo-project-head` e `neo-nav-*`; o único CSS novo é `neo-nav-wrap` (rótulos longos quebram linha). Grupos: Planejamento, Execução, Gestão e Configurações (inclui "Voltar ao workspace" e "Voltar ao Workspace Global"). Só lista módulos que já têm página; o menu é montado em `apps/core/context_processors.py`.

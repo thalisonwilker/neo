@@ -29,14 +29,14 @@ class WorkspaceModulesTests(TestCase):
         self.assertEqual(self.client.get(r["Location"]).status_code, 200)
 
     def test_workproject_crud_and_progress(self):
-        r = self.client.post(reverse("workprojects:create", args=[self.ws.pk]), {"name": "Site", "status": "active", "priority": 2})
+        r = self.client.post(reverse("workprojects:create", args=[self.ws.pk]), {"name": "Site", "kind": "web", "status": "active", "priority": 2})
         wp = WorkProject.objects.get(name="Site")
         self.assertRedirects(r, wp.get_absolute_url())
         Task.objects.create(owner=self.u, title="a", project=self.ws, work_project=wp, status="done")
         Task.objects.create(owner=self.u, title="b", project=self.ws, work_project=wp)
         self.assertEqual(wp.progress, 50)
         self.assertContains(self.client.get(wp.get_absolute_url()), "Site")
-        dup = self.client.post(reverse("workprojects:create", args=[self.ws.pk]), {"name": "site", "status": "active", "priority": 2})
+        dup = self.client.post(reverse("workprojects:create", args=[self.ws.pk]), {"name": "site", "kind": "web", "status": "active", "priority": 2})
         self.assertContains(dup, "Já existe um projeto")
         self.client.post(reverse("workprojects:delete", args=[self.ws.pk, wp.pk]))
         self.assertFalse(WorkProject.objects.filter(pk=wp.pk).exists())
@@ -106,7 +106,7 @@ class WorkspaceModulesTests(TestCase):
         self.assertContains(r, "Criar projeto")
         wp = WorkProject.objects.create(owner=self.u, workspace=self.ws, name="Edit")
         r = self.client.post(reverse("workprojects:update", args=[self.ws.pk, wp.pk]), {
-            "name": "Edit", "status": "active", "priority": 2, "start_date": "2026-12-10", "due_date": "2026-12-01"})
+            "name": "Edit", "kind": "web", "status": "active", "priority": 2, "start_date": "2026-12-10", "due_date": "2026-12-01"})
         self.assertContains(r, "O prazo não pode ser anterior ao início")
         self.assertContains(r, f'href="{wp.get_absolute_url()}"')
 
@@ -142,3 +142,149 @@ class WorkspaceModulesTests(TestCase):
         self.assertEqual(self.client.get(url, {"q": "portal"}).context["items"], [b])
         self.assertEqual(self.client.get(url, {"status": "done"}).context["items"], [d])
         self.assertContains(self.client.get(url, {"q": "zzz"}), "Nenhum projeto encontrado")
+
+
+class WorkProjectFormTests(TestCase):
+    """Spec 007, US1: cadastro e configurações."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.u = User.objects.create_user("f1", password="x12345678")
+        cls.o = User.objects.create_user("f2", password="x12345678")
+        t, _ = ProjectType.objects.get_or_create(owner=cls.u, name="Trabalho")
+        cls.ws = Project.objects.create(owner=cls.u, name="Cliente", type=t)
+
+    def setUp(self):
+        self.client.force_login(self.u)
+
+    def create(self, **data):
+        return self.client.post(reverse("workprojects:create", args=[self.ws.pk]), data)
+
+    def edit(self, wp, **data):
+        return self.client.post(reverse("workprojects:update", args=[self.ws.pk, wp.pk]),
+                                {"name": wp.name, "kind": wp.kind, **data})
+
+    def make(self, name="P", **kw):
+        return WorkProject.objects.create(owner=self.u, workspace=self.ws, name=name, **kw)
+
+    def test_only_name_and_kind_are_required(self):
+        r = self.create(summary="")
+        self.assertEqual(set(r.context["form"].errors), {"name", "kind"})
+        self.create(name="Meu App", kind="mobile")
+        wp = WorkProject.objects.get(name="Meu App")
+        self.assertEqual((wp.slug, wp.status, wp.priority, wp.icon, wp.owner), ("meu-app", "active", 2, "folder", self.u))
+
+    def test_slug_is_unique_and_stable(self):
+        a, b = self.make("Meu App"), self.make("Meu-App")
+        self.assertEqual((a.slug, b.slug), ("meu-app", "meu-app-2"))
+        self.edit(a, name="Outro nome")
+        a.refresh_from_db()
+        self.assertEqual((a.name, a.slug), ("Outro nome", "meu-app"))
+
+    def test_full_identification_and_planning(self):
+        wp = self.make()
+        self.edit(wp, summary="Resumo", description="**forte** <script>x</script>", tags_text="api, web", color="#112233",
+                  icon="server", favorite="on", status="blocked", priority=4, objective="Vender", risks="Prazo")
+        wp.refresh_from_db()
+        self.assertEqual((wp.status, wp.priority, wp.favorite, wp.objective), ("blocked", 4, True, "Vender"))
+        self.assertEqual(sorted(t.name for t in wp.tags.all()), ["api", "web"])
+        r = self.client.get(wp.get_absolute_url())
+        self.assertContains(r, "<strong>forte</strong>")
+        self.assertNotContains(r, "<script>x</script>")
+        r = self.client.get(reverse("workprojects:objectives", args=[self.ws.pk, wp.pk]))
+        self.assertContains(r, "Vender")
+        self.assertContains(r, "Riscos conhecidos")
+
+    def test_invalid_color_is_rejected(self):
+        wp = self.make()
+        r = self.edit(wp, color="red;x:y")
+        self.assertIn("color", r.context["form"].errors)
+
+    def test_ongoing_has_no_deadline_and_is_never_late(self):
+        wp = self.make(due_date=timezone.localdate() - timezone.timedelta(days=3))
+        self.assertTrue(wp.is_late)
+        self.edit(wp, ongoing="on", due_date="2020-01-01")
+        wp.refresh_from_db()
+        self.assertIsNone(wp.due_date)
+        self.assertFalse(wp.is_late)
+
+    def test_archived_status_keeps_previous_one(self):
+        wp = self.make(status="paused")
+        self.edit(wp, status="archived")
+        wp.refresh_from_db()
+        self.assertEqual((wp.archived, wp.status, wp.status_label), (True, "paused", "Arquivado"))
+        self.client.post(reverse("workprojects:archive", args=[self.ws.pk, wp.pk]))
+        wp.refresh_from_db()
+        self.assertEqual((wp.archived, wp.status), (False, "paused"))
+
+    def test_new_statuses_count_as_open(self):
+        idea, blocked = self.make("I", status="idea"), self.make("B", status="blocked")
+        url = reverse("workprojects:list", args=[self.ws.pk])
+        for query in ({}, {"grupo": "inativos"}):
+            self.assertEqual(set(self.client.get(url, query).context["items"]), {idea, blocked})
+
+    def test_favorite_toggle_and_isolation(self):
+        wp = self.make()
+        url = reverse("workprojects:favorite", args=[self.ws.pk, wp.pk])
+        self.client.post(url)
+        wp.refresh_from_db()
+        self.assertTrue(wp.favorite)
+        self.client.force_login(self.o)
+        self.assertEqual(self.client.post(url).status_code, 404)
+        self.assertEqual(self.client.get(reverse("workprojects:objectives", args=[self.ws.pk, wp.pk])).status_code, 404)
+
+    def test_quick_create_requires_kind(self):
+        url = reverse("workprojects:quick", args=[self.ws.pk])
+        r = self.client.post(url, {"name": "Rápido"}, HTTP_HX_REQUEST="true")
+        self.assertContains(r, 'name="kind"')
+        self.assertFalse(WorkProject.objects.filter(name="Rápido").exists())
+        self.client.post(url, {"name": "Rápido", "kind": "site"}, HTTP_HX_REQUEST="true")
+        self.assertEqual(WorkProject.objects.get(name="Rápido").kind, "site")
+
+
+class ProjectNavigationTests(TestCase):
+    """Spec 007, US2: sidebar e dashboard do projeto."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.u = User.objects.create_user("n1", password="x12345678")
+        t, _ = ProjectType.objects.get_or_create(owner=cls.u, name="Trabalho")
+        cls.ws = Project.objects.create(owner=cls.u, name="Cliente", type=t)
+        cls.wp = WorkProject.objects.create(owner=cls.u, workspace=cls.ws, name="Portal")
+
+    def setUp(self):
+        self.client.force_login(self.u)
+
+    def test_sidebar_follows_selected_project(self):
+        home = reverse("projects:detail", args=[self.ws.pk])
+        self.assertNotIn("project_menu", self.client.get(home).context)
+        r = self.client.get(self.wp.get_absolute_url())
+        self.assertTemplateUsed(r, "components/navigation/sidebar_workproject.html")
+        for label in ("Objetivos e escopo", "Kanban", "Configurações do projeto", "Voltar ao Workspace Global"):
+            self.assertContains(r, label)
+        self.assertIn("project_menu", self.client.get(home).context)  # a seleção é lembrada
+        self.assertNotIn("project_menu", self.client.get(home + "?wp=todos").context)
+
+    def test_menu_respects_workspace_flags_and_archived_project(self):
+        self.ws.epics_enabled = self.ws.finance_enabled = False
+        self.ws.save()
+        WorkProject.objects.filter(pk=self.wp.pk).update(archived=True)
+        r = self.client.get(self.wp.get_absolute_url())
+        labels = [i["label"] for g in r.context["project_menu"] for i in g["items"]]
+        self.assertNotIn("Roadmap", labels)
+        self.assertNotIn("Financeiro", labels)
+        self.assertIn("Visão geral", labels)
+
+    def test_empty_cards_are_hidden(self):
+        r = self.client.get(self.wp.get_absolute_url())
+        for title in ("Descrição</h2>", "Reuniões</h2>", "Próximas entregas"):
+            self.assertNotContains(r, title)
+        Task.objects.create(owner=self.u, title="Entregar", project=self.ws, work_project=self.wp,
+                            due_date=timezone.localdate())
+        self.assertContains(self.client.get(self.wp.get_absolute_url()), "Próximas entregas")
+
+    def test_switching_project_keeps_objectives_page(self):
+        from .context import switch_url
+        other = WorkProject.objects.create(owner=self.u, workspace=self.ws, name="App")
+        url = switch_url(self.ws, reverse("workprojects:objectives", args=[self.ws.pk, self.wp.pk]), other.pk)
+        self.assertEqual(url.split("?")[0], reverse("workprojects:objectives", args=[self.ws.pk, other.pk]))

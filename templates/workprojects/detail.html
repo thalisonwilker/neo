@@ -4,16 +4,20 @@
   {% url 'tasks:create' as task_create %}
   <header class="neo-page-header">
     <div class="neo-minw0">
-      <h1 class="neo-page-title">{{ obj.name }}</h1>
+      <h1 class="neo-page-title"><i class="ti ti-{{ obj.icon }} me-2" style="color:{{ obj.color }}" aria-hidden="true"></i>{{ obj.name }}</h1>
+      {% if obj.summary %}<p class="neo-page-desc">{{ obj.summary }}</p>{% endif %}
       <div class="neo-task-badges">
-        <span class="badge bg-{{ obj.status|status_color }}-lt">{{ obj.get_status_display }}</span>
+        <span class="badge bg-{{ obj.status_key|status_color }}-lt">{{ obj.status_label }}</span>
         <span class="badge bg-{{ obj.priority|prio_color }}-lt">Prioridade {{ obj.get_priority_display|lower }}</span>
         {% if obj.due_date %}<span class="neo-chip {% if obj.is_late %}is-late{% endif %}"><i class="ti ti-{% if obj.is_late %}alert-triangle{% else %}calendar{% endif %}" aria-hidden="true"></i>{{ obj.due_date|date:"d/m/Y" }}{% if due_hint %} · {{ due_hint|lower }}{% endif %}</span>{% endif %}
-        {% if obj.archived %}<span class="neo-chip"><i class="ti ti-archive" aria-hidden="true"></i>Arquivado</span>{% endif %}
+        {% if obj.ongoing %}<span class="neo-chip"><i class="ti ti-infinity" aria-hidden="true"></i>Evolução contínua</span>{% endif %}
+        <span class="neo-chip"><i class="ti ti-category" aria-hidden="true"></i>{{ obj.get_kind_display }}</span>
+        {% for t in tags %}<span class="neo-chip"><i class="ti ti-tag" aria-hidden="true"></i>{{ t.name }}</span>{% endfor %}
       </div>
     </div>
     <div class="neo-page-actions">
       <a class="btn btn-primary" href="{{ task_create }}?projeto={{ ws.pk }}&work_project={{ obj.pk }}&next={{ request.path }}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Nova tarefa</a>
+      <form method="post" action="{% url 'workprojects:favorite' ws.pk obj.pk %}">{% csrf_token %}<button class="btn btn-icon" type="submit" aria-pressed="{{ obj.favorite|yesno:'true,false' }}" aria-label="{% if obj.favorite %}Remover dos favoritos{% else %}Marcar como favorito{% endif %}" title="{% if obj.favorite %}Favorito{% else %}Favoritar{% endif %}"><i class="ti ti-{% if obj.favorite %}star-filled text-warning{% else %}star{% endif %}" aria-hidden="true"></i></button></form>
       <a class="btn" href="{% url 'workprojects:update' ws.pk obj.pk %}"><i class="ti ti-edit me-1" aria-hidden="true"></i>Editar</a>
       <div class="dropdown">
         <button class="btn btn-icon" type="button" data-bs-toggle="dropdown" aria-label="Mais ações" aria-haspopup="true"><i class="ti ti-dots" aria-hidden="true"></i></button>
@@ -27,8 +31,8 @@
 
   <div class="neo-task-layout neo-compact">
     <div class="neo-stack neo-minw0">
-      <section class="card"><div class="card-header"><h2 class="card-title">Descrição</h2></div>
-        <div class="card-body">{% if obj.description %}<div class="neo-prewrap">{{ obj.description }}</div>{% else %}<a class="neo-empty-link" href="{% url 'workprojects:update' ws.pk obj.pk %}"><i class="ti ti-plus" aria-hidden="true"></i> Adicionar descrição</a>{% endif %}</div></section>
+      {% if obj.description %}<section class="card"><div class="card-header"><h2 class="card-title">Descrição</h2></div>
+        <div class="card-body markdown">{{ obj.description|markdown_safe }}</div></section>{% endif %}
 
       <section class="card"><div class="card-header"><h2 class="card-title">Tarefas do projeto{% if task_total %} <span class="neo-text-muted">· {{ task_done }} de {{ task_total }} concluída{{ task_done|pluralize }}</span>{% endif %}</h2></div>
         <div class="neo-task-progress"><span class="track" role="progressbar" aria-label="Progresso do projeto" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"><span class="fill" style="width:{{ pct }}%"></span></span><b>{{ pct }}%</b></div>
@@ -41,11 +45,14 @@
           <div><dt>Status</dt><dd><form method="post" action="{% url 'workprojects:set_status' ws.pk obj.pk %}">{% csrf_token %}<select name="status" class="neo-prop-select" onchange="this.form.submit()" aria-label="Alterar status">{% for v, l in statuses %}<option value="{{ v }}" {% if v == obj.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></form></dd></div>
           <div><dt>Prioridade</dt><dd>{{ obj.get_priority_display }}</dd></div>
           <div><dt>Início</dt><dd>{{ obj.start_date|date:"d/m/Y"|default:"—" }}</dd></div>
+          <div><dt>Ciclo de vida</dt><dd>{% if obj.ongoing %}Evolução contínua{% else %}Prazo definido{% endif %}</dd></div>
           <div><dt>Prazo</dt><dd class="{% if obj.is_late %}neo-text-danger{% endif %}">{{ obj.due_date|date:"d/m/Y"|default:"—" }}</dd></div>
           <div><dt>Criado em</dt><dd>{{ obj.created_at|date:"d/m/Y" }}</dd></div>
         </dl></section>
-      <section class="card"><div class="card-header"><h2 class="card-title">Reuniões</h2><div class="card-actions"><a href="{% url 'meetings:create' ws.pk %}?work_project={{ obj.pk }}"><i class="ti ti-plus" aria-hidden="true"></i> Nova</a></div></div>
-        <div class="list-group list-group-flush">{% for m in meetings %}<a class="list-group-item" href="{{ m.get_absolute_url }}">{{ m.title }}<div class="neo-text-muted small">{{ m.starts_at|date:"d/m/Y H:i" }}</div></a>{% empty %}<div class="list-group-item neo-empty-row">Nenhuma reunião.</div>{% endfor %}</div></section>
+      {% if upcoming %}<section class="card"><div class="card-header"><h2 class="card-title">Próximas entregas</h2></div>
+        <div class="list-group list-group-flush">{% for t in upcoming %}<a class="list-group-item" href="{{ t.get_absolute_url }}">{{ t.title }}<div class="neo-text-muted small"><i class="ti ti-calendar-event" aria-hidden="true"></i> {{ t.due_date|date:"d/m/Y" }}</div></a>{% endfor %}</div></section>{% endif %}
+      {% if meetings %}<section class="card"><div class="card-header"><h2 class="card-title">Reuniões</h2><div class="card-actions"><a href="{% url 'meetings:create' ws.pk %}?work_project={{ obj.pk }}"><i class="ti ti-plus" aria-hidden="true"></i> Nova</a></div></div>
+        <div class="list-group list-group-flush">{% for m in meetings %}<a class="list-group-item" href="{{ m.get_absolute_url }}">{{ m.title }}<div class="neo-text-muted small">{{ m.starts_at|date:"d/m/Y H:i" }}</div></a>{% endfor %}</div></section>{% endif %}
     </aside>
   </div>
 </div>{% endblock %}
