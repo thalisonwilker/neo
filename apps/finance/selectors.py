@@ -11,14 +11,16 @@ from .models import FinancialAccount, FinancialTransaction as Tx, Kind, Status
 LIST_RELATED = ("category", "account", "epic", "task", "project", "refund_of")
 
 
-def base(user, project=None):
+def base(user, project=None, work_project=None):
     qs = Tx.objects.filter(owner=user).select_related(*LIST_RELATED)
+    if work_project:
+        qs = qs.filter(work_project=work_project)
     return qs.filter(project=project) if project else qs
 
 
-def filtered(user, project, g, kinds=None):
+def filtered(user, project, g, kinds=None, work_project=None):
     """Filtros da tela de movimentações (GET): período, categoria, status, épico, tipo e busca."""
-    qs = base(user, project).annotate(ref_date=Coalesce("due_date", "competence_date"))
+    qs = base(user, project, work_project).annotate(ref_date=Coalesce("due_date", "competence_date"))
     if kinds:
         qs = qs.filter(kind__in=kinds)
     elif g.get("tipo") in Kind.values:
@@ -50,10 +52,10 @@ OBLIGATION_FILTERS = [("abertas", "Em aberto"), ("hoje", "Hoje"), ("7d", "Próxi
                       ("atrasados", "Atrasados"), ("parciais", "Parcialmente liquidados"), ("liquidados", "Liquidados")]
 
 
-def obligations(user, project, inflow, flt):
+def obligations(user, project, inflow, flt, work_project=None):
     """Contas a receber (inflow=True) ou a pagar: valor total, liquidado e restante."""
     kind = Kind.INCOME if inflow else Kind.EXPENSE
-    qs = base(user, project).filter(kind=kind).exclude(status=Status.CANCELED)
+    qs = base(user, project, work_project).filter(kind=kind).exclude(status=Status.CANCELED)
     today = timezone.localdate()
     if flt == "liquidados":
         return qs.filter(status=Status.SETTLED).order_by("-due_date")
@@ -76,18 +78,23 @@ def accounts_for(user, project):
     return FinancialAccount.objects.filter(owner=user, active=True).filter(Q(projects__isnull=True) | Q(projects=project)).distinct()
 
 
-def recent(user, project, n=6):
-    return base(user, project).exclude(status=Status.CANCELED).order_by("-updated_at")[:n]
+def recent(user, project, n=6, work_project=None):
+    return base(user, project, work_project).exclude(status=Status.CANCELED).order_by("-updated_at")[:n]
 
 
-def upcoming(user, project, n=6):
+def upcoming(user, project, n=6, work_project=None):
     today = timezone.localdate()
-    return svc.open_transactions(user, projects=[project]).select_related("category").filter(due_date__gte=today).order_by("due_date")[:n]
+    qs = svc.open_transactions(user, projects=[project], work_project=work_project).select_related("category")
+    return qs.filter(due_date__gte=today).order_by("due_date")[:n]
 
 
-def overdue(user, project, n=6):
-    return svc.open_transactions(user, projects=[project]).select_related("category").filter(due_date__lt=timezone.localdate()).order_by("due_date")[:n]
+def overdue(user, project, n=6, work_project=None):
+    qs = svc.open_transactions(user, projects=[project], work_project=work_project).select_related("category")
+    return qs.filter(due_date__lt=timezone.localdate()).order_by("due_date")[:n]
 
 
-def recurring(user, project):
-    return project.finance_recurrences.filter(owner=user).order_by("-active", "title")
+def recurring(user, project, work_project=None):
+    qs = project.finance_recurrences.filter(owner=user)
+    if work_project:
+        qs = qs.filter(work_project=work_project)
+    return qs.order_by("-active", "title")

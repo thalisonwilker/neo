@@ -273,13 +273,18 @@ class HomeConsolidationTests(TestCase):
 
     def test_work_project_renders_grouped_menu(self):
         t, _ = ProjectType.objects.get_or_create(owner=self.u, name="Trabalho")
-        p = Project.objects.create(owner=self.u, name="Cliente X", type=t)
+        p = Project.objects.create(owner=self.u, name="Cliente X", type=t, finance_enabled=True, epics_enabled=True)
         r = self.client.get(reverse("projects:detail", args=[p.pk]))
-        for label in ("Home", "Entrega", "Financeiro", "IA", "Integrações"):
-            self.assertContains(r, f'<div class="neo-nav-section">{label}</div>')
+        labels = [i["label"] for i in r.context["ws_menu"]]
+        self.assertEqual(labels, ["Visão geral", "Projetos", "Tarefas", "Calendário", "Reuniões", "Financeiro", "Anotações"])
         lst = self.client.get(reverse("workprojects:list", args=[p.pk]))
-        self.assertContains(lst, "neo-nav-group")
+        self.assertContains(lst, 'aria-label="Visões de projetos"')
         self.assertContains(self.client.get(reverse("meetings:list", args=[p.pk])), "neo-nav-group")
+        p.finance_enabled = p.epics_enabled = False
+        p.save()
+        r = self.client.get(reverse("workprojects:list", args=[p.pk]))
+        self.assertNotIn("Financeiro", [i["label"] for i in r.context["ws_menu"]])
+        self.assertNotIn("ws_views", r.context)
         t2, _ = ProjectType.objects.get_or_create(owner=self.u, name="Hobby")
         p2 = Project.objects.create(owner=self.u, name="Violão", type=t2)
         self.assertContains(self.client.get(reverse("projects:detail", args=[p2.pk])), "neo-nav-group")

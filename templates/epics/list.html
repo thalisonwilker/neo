@@ -3,17 +3,18 @@
 <div class="neo-stack">
   {% url 'projects:list' as pl %}{% url 'projects:detail' project.pk as pd %}
   {% include "components/navigation/breadcrumbs.html" with crumbs=breadcrumbs %}
+  {% if ws_views and not wp_current %}{% include "components/navigation/tabs.html" with items=ws_views current=ws_view label="Visões de projetos" %}{% endif %}
   <div class="neo-page-header">
     <h1 class="neo-page-title">{% if mode == 'roadmap' %}Roadmap{% else %}{{ project.epic_plural }}{% endif %}</h1>
     <div class="d-flex gap-2 flex-wrap">
-      <div class="btn-group"><a class="btn {% if mode == 'lista' %}active{% endif %}" href="{% url 'epics:list' project.pk %}?vista=lista"><i class="ti ti-list-tree me-1"></i>Lista</a>
-        <a class="btn {% if mode == 'kanban' %}active{% endif %}" href="{% url 'epics:list' project.pk %}?vista=kanban"><i class="ti ti-layout-kanban me-1"></i>Kanban</a>
-        <a class="btn {% if mode == 'roadmap' %}active{% endif %}" href="{% url 'epics:roadmap' project.pk %}"><i class="ti ti-timeline me-1"></i>Roadmap</a></div>
-      <a class="btn" href="{% url 'epics:statuses' project.pk %}" title="Personalizar status"><i class="ti ti-adjustments"></i></a>
-      <a class="btn btn-primary" href="{% url 'epics:create' project.pk %}"><i class="ti ti-plus me-1"></i>Novo {{ project.epic_singular|lower }}</a>
+      {% if mode != 'roadmap' %}<div class="btn-group"><a class="btn {% if mode == 'lista' %}active{% endif %}" href="{% url 'epics:list' project.pk %}?vista=lista"><i class="ti ti-list-tree me-1"></i>Lista</a>
+        <a class="btn {% if mode == 'kanban' %}active{% endif %}" href="{% url 'epics:list' project.pk %}?vista=kanban"><i class="ti ti-layout-kanban me-1"></i>Kanban</a></div>{% endif %}
+      {% if road_level == 'projects' %}<a class="btn btn-primary" href="{% url 'workprojects:create' project.pk %}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Novo projeto</a>
+      {% else %}<a class="btn" href="{% url 'epics:statuses' project.pk %}" title="Personalizar status" aria-label="Personalizar status"><i class="ti ti-adjustments" aria-hidden="true"></i></a>
+      <a class="btn btn-primary" href="{% url 'epics:create' project.pk %}"><i class="ti ti-plus me-1"></i>Novo {{ project.epic_singular|lower }}</a>{% endif %}
     </div>
   </div>
-  {% include "epics/_filters.html" %}
+  {% if road_level != 'projects' %}{% include "epics/_filters.html" %}{% endif %}
   {% if mode == 'lista' %}{% include "epics/_lista.html" %}{% elif mode == 'kanban' %}{% include "epics/_kanban.html" %}{% else %}{% include "epics/_roadmap.html" %}{% endif %}
 </div>
 {% endblock %}

@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% load neo %}{% block title %}Projetos · {{ ws.name }}{% endblock %}
 {% block content %}<div class="neo-stack">
   {% include "components/navigation/breadcrumbs.html" with crumbs=breadcrumbs %}
+  {% if ws_views %}{% include "components/navigation/tabs.html" with items=ws_views current=ws_view label="Visões de projetos" %}{% endif %}
   {% url 'workprojects:create' ws.pk as create %}
   {% include "components/headers/page_header.html" with title="Projetos" description="Entregas e iniciativas deste workspace." icon="folders" primary_url=create primary_label="Novo projeto" %}
   {% if has_projects %}

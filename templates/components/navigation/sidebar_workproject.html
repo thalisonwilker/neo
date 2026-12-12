@@ -1,17 +1,20 @@
-{% load neo %}{% comment %}Sidebar contextual do projeto (spec 007). Vars: side_project, ws_project, project_menu.{% endcomment %}
+{% load neo %}{% comment %}Sidebar contextual do projeto (spec 008). Vars: side_project, ws_project, ws_back_url, project_menu.{% endcomment %}
+<nav class="neo-nav neo-nav-back" aria-label="Workspace">
+  <a class="neo-nav-link" href="{{ ws_back_url }}" title="Voltar ao workspace {{ ws_project.name }}"><i class="ti ti-arrow-left" aria-hidden="true"></i><span class="neo-label text-truncate">{{ ws_project.name }}</span></a>
+</nav>
 <div class="neo-project-head">
   <a href="{{ side_project.get_absolute_url }}" class="d-flex align-items-center gap-3 text-decoration-none text-reset" title="{{ side_project.name }}">
     <span class="neo-icon-box" style="background:rgba({{ side_project.color|hex_rgb }},.22);color:{{ side_project.color }}"><i class="ti ti-{{ side_project.icon }}" aria-hidden="true"></i></span>
     <span class="neo-minw0 neo-meta flex-fill">
       <span class="d-block fw-semibold text-truncate">{{ side_project.name }}</span>
-      <small class="text-secondary d-block text-truncate">{{ ws_project.name }} · {{ side_project.status_label }}</small>
+      <small class="text-secondary d-block text-truncate">{{ side_project.status_label }}</small>
     </span>
   </a>
 </div>
 <nav class="neo-nav neo-nav-wrap" aria-label="Menu do projeto">
   {% for g in project_menu %}<div class="neo-nav-group">
-    <div class="neo-nav-section">{{ g.label }}</div>
-    {% for i in g.items %}<a class="neo-nav-link {% if i.active %}active{% endif %}" href="{{ i.url }}" title="{{ i.label }}" {% if i.active %}aria-current="page"{% endif %}><i class="ti ti-{{ i.icon }}" aria-hidden="true"></i><span class="neo-label">{{ i.label }}</span></a>
-    {% endfor %}
+    {% if g.label %}<div class="neo-nav-section">{{ g.label }}</div>{% endif %}
+    {% for i in g.items %}{% if i.url %}<a class="neo-nav-link {% if i.active %}active{% endif %}" href="{{ i.url }}" title="{{ i.label }}" {% if i.active %}aria-current="page"{% endif %}><i class="ti ti-{{ i.icon }}" aria-hidden="true"></i><span class="neo-label">{{ i.label }}</span>{% if i.count %}<span class="neo-count">{{ i.count }}</span>{% endif %}</a>
+    {% else %}{% include "components/navigation/nav_soon.html" with icon=i.icon label=i.label %}{% endif %}{% endfor %}
   </div>{% endfor %}
 </nav>

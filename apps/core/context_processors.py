@@ -41,39 +41,51 @@ def _module_item(m, project, path):
     return {"key": m.key, "label": m.label_for(project), "icon": m.icon, "url": url, "active": active}
 
 
-def _grouped_menu(project, path, open_count):
-    """Menu agrupado (Home/Entrega/Financeiro/IA/Integrações) do projeto do tipo Trabalho.
-    Itens sem página existente ficam desabilitados ("em breve")."""
+def _item(label, icon, url=None, active=False, count=None):
+    """Item de menu; sem `url` a página ainda não existe e aparece como "em breve"."""
+    return {"label": label, "icon": icon, "url": url, "active": active, "count": count}
+
+
+def _workspace_menu(request, project, open_count):
+    """Menu do workspace (spec 008): lista curta, para decidir onde agir."""
     from django.urls import reverse
 
-    def item(label, icon, url=None, count=None, match=None):
-        active = bool(url) and (path == url or bool(match and path.startswith(match)))
-        return {"label": label, "icon": icon, "url": url, "active": active, "count": count}
+    match = request.resolver_match
+    ns, name, pk = match.namespace, match.url_name, project.pk
 
-    pk = project.pk
-    epics = project.epics_enabled
-    fin = project.finance_enabled
-    base_fin = reverse("finance:dashboard", args=[pk]) if fin else None
-    return [
-        {"key": "home", "label": "Home", "icon": "home", "items": [
-            item("Dashboard", "layout-dashboard", reverse("projects:detail", args=[pk])),
-            item("Calendário", "calendar", reverse("dashboard:project_calendar", args=[pk])),
-            item("Tarefas", "list-check", reverse("dashboard:project_tasks", args=[pk]), open_count),
-            item("Reuniões", "users", reverse("meetings:list", args=[pk]), match=f"/workspaces/{pk}/reunioes/")]},
-        {"key": "entrega", "label": "Entrega", "icon": "rocket", "items": [
-            item("Projetos", "folders", reverse("workprojects:list", args=[pk]), match=f"/workspaces/{pk}/projetos/"),
-            item("Roadmap", "route", reverse("epics:roadmap", args=[pk]) if epics else None),
-            item("Objetivo", "target", reverse("dashboard:project_goals", args=[pk])),
-            item("Épicos", "stack-2", reverse("epics:list", args=[pk]) if epics else None,
-                 match=reverse("epics:list", args=[pk]) if epics else None)]},
-        {"key": "financeiro", "label": "Financeiro", "icon": "coin", "items": [
-            item("Dashboard", "chart-pie", base_fin),
-            item("Receitas", "arrow-down-circle", reverse("finance:incomes", args=[pk]) if fin else None),
-            item("Despesas", "arrow-up-circle", reverse("finance:expenses", args=[pk]) if fin else None)]},
-        {"key": "ia", "label": "IA", "icon": "robot", "items": [
-            item("Agentes", "robot"), item("Skills", "sparkles"), item("Workflows", "git-merge"), item("Automações", "bolt")]},
-        {"key": "integracoes", "label": "Integrações", "icon": "plug-connected", "items": [item("Integrações", "plug-connected")]},
+    def dash(route):
+        return reverse(f"dashboard:{route}", args=[pk])
+
+    items = [
+        _item("Visão geral", "layout-dashboard", reverse("projects:detail", args=[pk]),
+              (ns == "projects" and name == "detail") or name in ("project_goals", "project_activities")),
+        _item("Projetos", "folders", reverse("workprojects:list", args=[pk]), ns in ("workprojects", "epics")),
+        _item("Tarefas", "list-check", dash("project_tasks"),
+              ns == "tasks" or name in ("project_tasks", "project_kanban"), open_count),
+        _item("Calendário", "calendar", dash("project_calendar"), name == "project_calendar"),
+        _item("Reuniões", "users", reverse("meetings:list", args=[pk]), ns == "meetings"),
     ]
+    if project.finance_enabled:
+        items.append(_item("Financeiro", "coin", reverse("finance:dashboard", args=[pk]), ns == "finance"))
+    items.append(_item("Anotações", "notes", dash("project_notes"), name == "project_notes"))
+    return items
+
+
+def _workspace_views(request, project):
+    """Abas Lista/Roadmap/Épicos da seção Projetos, sempre na visão de todos os projetos."""
+    from django.urls import reverse
+
+    if not project.epics_enabled:
+        return {}
+    match = request.resolver_match
+    current = "lista"
+    if match.namespace == "epics":
+        current = "roadmap" if match.url_name == "roadmap" or request.GET.get("vista") == "roadmap" else "epics"
+    query = f"?{project_context.PARAM}={project_context.ALL}"
+    views = [("lista", "Lista", "workprojects:list"), ("roadmap", "Roadmap", "epics:roadmap"),
+             ("epics", project.epic_plural, "epics:list")]
+    return {"ws_view": current,
+            "ws_views": [(key, label, reverse(route, args=[project.pk]) + query) for key, label, route in views]}
 
 
 def _side_project(request, workspace, selected):
@@ -87,47 +99,56 @@ def _side_project(request, workspace, selected):
 
 
 def _project_menu(request, workspace, project):
-    """Menu do projeto (spec 007). Só entram módulos com página existente."""
+    """Menu do projeto (spec 008), por grupos."""
     from django.urls import reverse
 
     match = request.resolver_match
-    here = (match.namespace, match.url_name)
+    ns, name = match.namespace, match.url_name
     wpk, pk = workspace.pk, project.pk
 
-    def own(name):
-        return reverse(f"workprojects:{name}", args=[wpk, pk])
+    def own(route):
+        return reverse(f"workprojects:{route}", args=[wpk, pk])
 
-    def scoped(name):
-        return project_context.with_project(reverse(name, args=[wpk]), project)
+    def scoped(route):
+        return project_context.with_project(reverse(route, args=[wpk]), project)
 
-    def item(label, icon, url, *routes, prefix=""):
-        active = here in routes or bool(prefix and match.namespace == prefix)
-        return {"label": label, "icon": icon, "url": url, "active": active}
+    def soon(*items):
+        return [_item(label, icon) for label, icon in items]
 
-    plan = [item("Visão geral", "layout-dashboard", own("detail"), ("workprojects", "detail")),
-            item("Objetivos e escopo", "target", own("objectives"), ("workprojects", "objectives"))]
+    roadmap = ns == "epics" and (name == "roadmap" or name.startswith("milestone"))
+    delivery = [_item("Objetivos", "target", own("objectives"), ns == "workprojects" and name == "objectives")]
     if workspace.epics_enabled:
-        epic_urls = [("epics", n) for n in ("list", "detail", "create", "update")]
-        plan += [item("Épicos e macros", "stack-2", scoped("epics:list"), *epic_urls),
-                 item("Roadmap", "route", scoped("epics:roadmap"), ("epics", "roadmap"))]
-    management = [item("Anotações", "notes", scoped("dashboard:project_notes"), ("dashboard", "project_notes"))]
-    if workspace.finance_enabled:
-        management.insert(0, item("Financeiro", "coin", scoped("finance:dashboard"), prefix="finance"))
-    return [
-        {"label": "Planejamento", "items": plan},
-        {"label": "Execução", "items": [
-            item("Tarefas", "list-check", scoped("dashboard:project_tasks"), ("dashboard", "project_tasks"),
-                 ("tasks", "detail"), ("tasks", "create"), ("tasks", "update")),
-            item("Kanban", "layout-kanban", scoped("dashboard:project_kanban"), ("dashboard", "project_kanban")),
-            item("Calendário", "calendar", scoped("dashboard:project_calendar"), ("dashboard", "project_calendar")),
-            item("Reuniões", "users", scoped("meetings:list"), prefix="meetings")]},
-        {"label": "Gestão", "items": management},
-        {"label": "Configurações", "items": [
-            item("Configurações do projeto", "settings", own("update"), ("workprojects", "update")),
-            item("Voltar ao workspace", "arrow-left",
-                 f'{workspace.get_absolute_url()}?{project_context.PARAM}={project_context.ALL}'),
-            item("Voltar ao Workspace Global", "home", reverse("dashboard:home"))]},
+        delivery += [_item("Épicos", "stack-2", scoped("epics:list"), ns == "epics" and not roadmap),
+                     _item("Roadmap", "route", scoped("epics:roadmap"), roadmap)]
+
+    pending = project.tasks.exclude(status__in=("done", "canceled")).count()
+
+    groups = [
+        ("Execução", [
+            _item("Visão geral", "layout-dashboard", own("detail"), ns == "workprojects" and name == "detail"),
+            _item("Calendário", "calendar", scoped("dashboard:project_calendar"), name == "project_calendar"),
+            _item("Tarefas", "list-check", scoped("dashboard:project_tasks"),
+                  ns == "tasks" or name in ("project_tasks", "project_kanban"), pending),
+            _item("Reuniões", "users", scoped("meetings:list"), ns == "meetings"),
+            _item("Anotações", "notes", scoped("dashboard:project_notes"), name == "project_notes")]),
+        ("Entrega", delivery),
+        ("Git", soon(("Visão geral", "brand-git"), ("Commits", "git-commit"), ("Branches", "git-branch"),
+                     ("PRs", "git-pull-request"))),
     ]
+    if workspace.finance_enabled:
+        finance = ns == "finance"
+        groups.append(("Financeiro", [
+            _item("Resumo", "chart-pie", scoped("finance:dashboard"), finance and name not in ("incomes", "expenses")),
+            _item("Receitas", "arrow-down-circle", scoped("finance:incomes"), finance and name == "incomes"),
+            _item("Despesas", "arrow-up-circle", scoped("finance:expenses"), finance and name == "expenses")]))
+    groups += [
+        ("IA", soon(("Agentes", "robot"), ("Skills", "sparkles"), ("Workflows", "git-merge"),
+                    ("Automações", "bolt"))),
+        ("Integrações", soon(("Gerenciador de tarefas", "plug-connected"), ("Agenda", "calendar-event"))),
+        ("", [_item("Configurações do projeto", "settings", own("update"), ns == "workprojects" and name == "update"),
+              _item("Início", "home", reverse("dashboard:home"))]),
+    ]
+    return [{"label": label, "items": items} for label, items in groups]
 
 
 def _project_selector(request, workspace, selected):
@@ -170,19 +191,16 @@ def workspace(request):
         open_tasks_ws = project.tasks.exclude(status__in=("done", "canceled"))
         if selected:
             open_tasks_ws = open_tasks_ws.filter(work_project=selected)
-        menu = _grouped_menu(project, request.path, open_tasks_ws.count())
-        for group in menu:
-            for item in group["items"]:
-                if item["url"]:
-                    item["url"] = project_context.with_project(item["url"], selected)
         ctx.update(_project_selector(request, project, selected))
         side = _side_project(request, project, selected)
         if side:
-            ctx.update(side_project=side, project_menu=_project_menu(request, project, side))
+            back = f"{project.get_absolute_url()}?{project_context.PARAM}={project_context.ALL}"
+            ctx.update(side_project=side, project_menu=_project_menu(request, project, side), ws_back_url=back)
+        ctx.update(_workspace_views(request, project))
         ctx.update(
             layout_template=PROJECT_LAYOUT, ws_project=project,
             ws_modules=[_module_item(m, project, request.path) for m in modules_for(project)],
-            ws_menu=menu,
+            ws_menu=_workspace_menu(request, project, open_tasks_ws.count()),
             ws_projects=list(Project.objects.for_user(user).filter(status__in=["active", "planned", "paused"])
                              .select_related("type").order_by("name")[:30]),
         )

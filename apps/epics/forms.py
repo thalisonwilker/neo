@@ -2,6 +2,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 
 from apps.core.forms import OwnedModelForm, TagsFormMixin
+from apps.workprojects.links import restrict_work_project
 
 from . import services
 from .models import Epic, EpicStatus, Milestone
@@ -14,7 +15,7 @@ class EpicForm(TagsFormMixin, OwnedModelForm):
 
     class Meta:
         model = Epic
-        fields = ("name", "description", "objective", "expected_result", "assignee", "priority", "status",
+        fields = ("name", "work_project", "description", "objective", "expected_result", "assignee", "priority", "status",
                   "start_date", "due_date", "color", "icon", "estimate")
         widgets = {
             "description": forms.Textarea(attrs={"rows": 5}),
@@ -30,6 +31,8 @@ class EpicForm(TagsFormMixin, OwnedModelForm):
         super().__init__(*a, **k)
         self.instance.project = project  # o clean() do modelo valida o status contra o projeto
         self.init_tags()
+        restrict_work_project(self, project)
+        self.old_work_project_id = self.instance.work_project_id
         self.fields["status"].queryset = EpicStatus.objects.filter(project=project)
         if not self.instance.pk:
             self.fields["status"].initial = services.default_status(project)
@@ -76,15 +79,18 @@ class EpicForm(TagsFormMixin, OwnedModelForm):
                 obj.completed_at = None
             obj.status = new_status
             obj.save(update_fields=["status", "completed_at"])
-        elif new_status.pk != obj.status_id:
-            services.change_status(obj, new_status, self.user)
+        else:
+            if new_status.pk != obj.status_id:
+                services.change_status(obj, new_status, self.user)
+            if obj.work_project_id != self.old_work_project_id:
+                services.sync_work_project(obj, self.old_work_project_id)
         return obj
 
 
 class MilestoneForm(OwnedModelForm):
     class Meta:
         model = Milestone
-        fields = ("name", "description", "due_date", "epic", "status", "criteria")
+        fields = ("name", "work_project", "description", "due_date", "epic", "status", "criteria")
         widgets = {"due_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
                    "description": forms.Textarea(attrs={"rows": 2}), "criteria": forms.Textarea(attrs={"rows": 2})}
 
@@ -94,6 +100,14 @@ class MilestoneForm(OwnedModelForm):
         self.instance.project = project
         self.fields["epic"].queryset = Epic.objects.filter(project=project, owner=self.user, archived=False)
         self.fields["epic"].required = False
+        restrict_work_project(self, project)
+
+    def clean(self):
+        data = super().clean()
+        epic, wp = data.get("epic"), data.get("work_project")
+        if epic and epic.work_project_id and wp and wp.pk != epic.work_project_id:
+            self.add_error("epic", "O épico pertence a outro projeto.")
+        return data
 
     def save(self, commit=True):
         obj = super().save(commit=False)

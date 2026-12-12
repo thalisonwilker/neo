@@ -4,6 +4,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.core.models import OwnedModel, Tag
+from apps.workprojects.links import work_project_field
 
 EPIC_COLOR = "#A78BFA"  # roxo: identificação padrão dos épicos
 
@@ -51,6 +52,7 @@ class Epic(OwnedModel):
         URGENT = 4, "Urgente"
 
     project = models.ForeignKey("projects.Project", verbose_name="projeto", on_delete=models.CASCADE, related_name="epics")
+    work_project = work_project_field("epics")
     number = models.PositiveIntegerField("número", editable=False)
     name = models.CharField("nome", max_length=160)
     description = models.TextField("descrição (Markdown)", blank=True)
@@ -138,6 +140,7 @@ class Milestone(OwnedModel):
         DONE = "done", "Alcançado"
 
     project = models.ForeignKey("projects.Project", verbose_name="projeto", on_delete=models.CASCADE, related_name="milestones")
+    work_project = work_project_field("milestones")
     epic = models.ForeignKey(Epic, verbose_name="épico", null=True, blank=True, on_delete=models.SET_NULL, related_name="milestones")
     name = models.CharField("nome", max_length=160)
     description = models.TextField("descrição", blank=True)
@@ -156,6 +159,11 @@ class Milestone(OwnedModel):
     @property
     def is_late(self):
         return self.status == self.Status.PENDING and self.due_date < timezone.localdate()
+
+    def save(self, *args, **kwargs):
+        if self.epic_id and self.epic.work_project_id:  # o marco segue o projeto do épico
+            self.work_project_id = self.epic.work_project_id
+        super().save(*args, **kwargs)
 
     def clean(self):
         if self.epic_id and self.epic.project_id != self.project_id:

@@ -122,13 +122,13 @@ def preview(user, project, headers, rows, mapping, default_kind=Kind.EXPENSE):
 
 
 @transaction.atomic
-def commit(user, project, items, include_duplicates=False):
+def commit(user, project, items, include_duplicates=False, work_project=None):
     created = skipped = 0
     for it in items:
         if it["fatal"] or (it["duplicate"] and not include_duplicates):
             skipped += 1
             continue
-        tx = Tx(owner=user, project=project, kind=it["kind"], title=it["title"], planned_amount=it["amount"], currency=project.finance_currency,
+        tx = Tx(owner=user, project=project, work_project=work_project, kind=it["kind"], title=it["title"], planned_amount=it["amount"], currency=project.finance_currency,
                 category_id=it["category"], competence_date=it["date"], due_date=it["date"], counterparty=it["counterparty"],
                 status=Status.PENDING, external_id=it["external_id"])
         svc.save_transaction(tx, user)

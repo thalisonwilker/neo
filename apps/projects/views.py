@@ -137,7 +137,7 @@ class ProjectDetail(OwnedQuerysetMixin, DetailView):
         if p.finance_enabled:
             from apps.finance import services as fin_svc
             start, end = fin_svc.period_bounds("tudo")
-            ind = fin_svc.indicators(self.request.user, [p], start, end, p.finance_currency)
+            ind = fin_svc.indicators(self.request.user, [p], start, end, p.finance_currency, work_project=selected)
             fin = {"currency": p.finance_currency, "balance": ind["balance"], "received": ind["received"], "paid": ind["paid"],
                    "url": reverse("finance:dashboard", args=[p.pk])}
         ctx.update(
@@ -156,6 +156,7 @@ class ProjectDetail(OwnedQuerysetMixin, DetailView):
             ],
             delivery_items=[("Commits", "git-commit"), ("Deploys", "rocket"), ("PRs abertos", "git-pull-request"), ("PRs mesclados", "git-merge"), ("PRs recusados", "git-pull-request-closed")],
             productivity=dashboard_services.productivity(self.request.user, 7, p, selected), fin=fin,
+            goals=p.goals.filter(owner=self.request.user, status="active")[:3],
         )
         return ctx
 

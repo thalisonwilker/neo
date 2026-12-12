@@ -7,6 +7,8 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 
 from apps.core.mixins import OwnedFormMixin, OwnedQuerysetMixin
 from apps.core.models import log_activity
+from apps.projects.models import Project
+from apps.workprojects.context import current_project
 
 from .forms import NoteForm
 from .models import Note
@@ -29,6 +31,8 @@ class NoteList(OwnedQuerysetMixin, ListView):
             qs = qs.filter(tags__name=g["tag"])
         if g.get("projeto", "").isdigit():
             qs = qs.filter(project_id=g["projeto"])
+            if g.get("wp", "").isdigit():
+                qs = qs.filter(work_project_id=g["wp"])
         return qs
 
 
@@ -47,6 +51,9 @@ class NoteCreate(OwnedFormMixin, CreateView):
         g, init = self.request.GET, {}
         if g.get("projeto", "").isdigit():
             init["project"] = g["projeto"]
+            workspace = Project.objects.filter(pk=g["projeto"], owner=self.request.user).first()
+            if workspace:
+                init["work_project"] = g.get("work_project") or current_project(self.request, workspace)
         if g.get("tarefa", "").isdigit():
             init["task"] = g["tarefa"]
         if g.get("epico", "").isdigit():

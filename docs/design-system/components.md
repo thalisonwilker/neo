@@ -34,3 +34,11 @@ Formulário curto no rodapé de um cartão (checklist, comentários, vínculos):
 - `components/navigation/project_selector.html`: dropdown Tabler na topbar, com busca (`data-neo-filter`), "Todos os projetos", projetos em aberto com status em texto e cor e "Novo projeto". Componente único; não criar seletores por página.
 - `components/navigation/scope_label.html`: subtítulo "Projeto: X" / "Todos os projetos do workspace".
 - `.neo-scope-note`: aviso de que o módulo mostra dados do workspace inteiro.
+
+## Linha do tempo / Roadmap (`components/charts/roadmap_gantt.html`, `.neo-gantt*`)
+**Por que existe**: nenhum componente posicionava itens no tempo com progresso. Dados de `apps.core.timeline.build(items, zoom)`; parâmetros `road`, `label` (nome acessível da região) e `column`.
+
+- Coluna de nomes fixa; a rolagem horizontal fica dentro do card (`role="region"`, focável pelo teclado) e abre no dia atual.
+- Barra = início→prazo, preenchida pelo progresso; tracejada e aberta = evolução contínua; losango = data única ou marco; sem data = texto.
+- Cores por significado: projeto `--neo-general`, épico `--neo-epic`, marco `--neo-planned`, concluído `--neo-success`, atrasado `--neo-danger`; hoje `--neo-primary`. O estado também aparece em texto.
+- Vazio: o chamador usa `components/feedback/empty_state.html`.

@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 
 from apps.epics.models import Epic
 from apps.projects.models import Project
+from apps.workprojects.context import current_project
 
 from . import backup, exports, importer, reports, selectors
 from . import services as svc
@@ -39,6 +40,16 @@ def _project(request, pk):
 def _tx(request, project, pk):
     return get_object_or_404(Tx.objects.select_related("category", "account", "to_account", "epic", "task", "milestone", "refund_of", "project"),
                              pk=pk, project=project, owner=request.user)
+
+
+def _in_context(wp, qs):
+    """Restringe ao projeto selecionado no cabeçalho (sem seleção, o workspace inteiro)."""
+    return qs.filter(work_project=wp) if wp else qs
+
+
+def _initial(request, project, obj=None):
+    """Registro novo nasce no projeto em contexto."""
+    return None if obj else {"work_project": current_project(request, project)}
 
 
 def _ctx(project, tab, **extra):
@@ -82,13 +93,15 @@ def dashboard(request, project_pk):
     cat = p.finance_categories.filter(pk=g["categoria"]).first() if g.get("categoria", "").isdigit() else None
     epic_id = int(g["epico"]) if g.get("epico", "").isdigit() else None
     cur = p.finance_currency
-    ind = svc.indicators(u, [p], start, end, cur, cat, epic_id)
+    wp = current_project(request, p)
+    ind = svc.indicators(u, [p], start, end, cur, cat, epic_id, work_project=wp)
     today = timezone.localdate()
-    series = svc.monthly_series(u, [p], cur, 6)
-    budgets = [svc.budget_status(b) for b in FinancialBudget.objects.filter(owner=u, project=p, status="active", end_date__gte=today).select_related("category", "epic")]
-    exp_cat = svc.by_category(u, [p], cur, "expense", start, end)
-    inc_cat = svc.by_category(u, [p], cur, "income", start, end)
-    recent_qs = selectors.base(u, p).exclude(status=Status.CANCELED)
+    series = svc.monthly_series(u, [p], cur, 6, work_project=wp)
+    budgets = [svc.budget_status(b) for b in _in_context(wp, FinancialBudget.objects.filter(owner=u, project=p, status="active", end_date__gte=today))
+               .select_related("category", "epic")]
+    exp_cat = svc.by_category(u, [p], cur, "expense", start, end, wp)
+    inc_cat = svc.by_category(u, [p], cur, "income", start, end, wp)
+    recent_qs = selectors.base(u, p, wp).exclude(status=Status.CANCELED)
     if g.get("status") == "atrasado":
         recent_qs = recent_qs.filter(due_date__lt=today).exclude(status=Status.SETTLED)
     elif g.get("status") in Status.values:
@@ -102,10 +115,10 @@ def dashboard(request, project_pk):
               "exp_cat": exp_cat, "inc_cat": inc_cat,
               "budget": [{"name": b["budget"].name, "amount": b["amount"], "realized": b["realized"], "committed": b["committed"]} for b in budgets[:8]]}
     ctx = _ctx(p, "dashboard", ind=ind, start=start, end=end, budgets=budgets, alerts=[b for b in budgets if b["level"] or b["exceeded"]],
-               recent=recent_qs.order_by("-updated_at")[:6], upcoming=selectors.upcoming(u, p), overdue=selectors.overdue(u, p),
-               recurring=[r for r in selectors.recurring(u, p) if r.active][:5], epic_costs=svc.cost_by_epic(u, p)[:6],
+               recent=recent_qs.order_by("-updated_at")[:6], upcoming=selectors.upcoming(u, p, work_project=wp), overdue=selectors.overdue(u, p, work_project=wp),
+               recurring=[r for r in selectors.recurring(u, p, wp) if r.active][:5], epic_costs=svc.cost_by_epic(u, p, wp)[:6],
                charts=json.dumps(charts, default=_json_default), categories=p.finance_categories.filter(active=True),
-               epics=Epic.objects.filter(project=p, owner=u, archived=False), statuses=Status.choices, kinds=Kind.choices,
+               epics=_in_context(wp, Epic.objects.filter(project=p, owner=u, archived=False)), statuses=Status.choices, kinds=Kind.choices,
                periods=[("mes", "Este mês"), ("mes_anterior", "Mês anterior"), ("trimestre", "Trimestre"), ("ano", "Ano"), ("30d", "30 dias"), ("tudo", "Tudo")],
                sel_period=g.get("periodo", "mes"))
     return render(request, "finance/dashboard.html", ctx)
@@ -116,11 +129,12 @@ def tx_list(request, project_pk, group="all"):
     p = _project(request, project_pk)
     kinds = {"incomes": [Kind.INCOME], "expenses": [Kind.EXPENSE]}.get(group)
     tab = {"incomes": "incomes", "expenses": "expenses"}.get(group, "tx_list")
-    qs = selectors.filtered(request.user, p, request.GET, kinds)
+    wp = current_project(request, p)
+    qs = selectors.filtered(request.user, p, request.GET, kinds, wp)
     items = list(qs[:300])
     return render(request, "finance/tx_list.html", _ctx(
         p, tab, items=items, group=group, kinds=Kind.choices, statuses=Status.choices + [("atrasado", "Atrasado")],
-        categories=p.finance_categories.filter(active=True), epics=Epic.objects.filter(project=p, owner=request.user, archived=False),
+        categories=p.finance_categories.filter(active=True), epics=_in_context(wp, Epic.objects.filter(project=p, owner=request.user, archived=False)),
         periods=[("mes", "Este mês"), ("mes_anterior", "Mês anterior"), ("trimestre", "Trimestre"), ("ano", "Ano"), ("30d", "30 dias"), ("tudo", "Tudo")],
         sel_period=request.GET.get("periodo", "mes"), total=sum((t.planned_amount for t in items if not t.is_canceled), svc.ZERO),
         new_kind=(kinds or [""])[0]))
@@ -129,7 +143,8 @@ def tx_list(request, project_pk, group="all"):
 def tx_form(request, project_pk, pk=None):
     p = _project(request, project_pk)
     obj = _tx(request, p, pk) if pk else None
-    form = TransactionForm(request.POST or None, instance=obj, user=request.user, project=p, kind=request.GET.get("tipo") or None)
+    form = TransactionForm(request.POST or None, instance=obj, user=request.user, project=p, kind=request.GET.get("tipo") or None,
+                           initial=_initial(request, p, obj))
     if request.method == "POST" and form.is_valid():
         try:
             tx = form.save()
@@ -258,7 +273,7 @@ def attachment_delete(request, project_pk, pk, aid):
 def obligations(request, project_pk, inflow):
     p = _project(request, project_pk)
     flt = request.GET.get("filtro", "abertas")
-    items = list(selectors.obligations(request.user, p, inflow, flt)[:300])
+    items = list(selectors.obligations(request.user, p, inflow, flt, current_project(request, p))[:300])
     ctx = _ctx(p, "receivables" if inflow else "payables", items=items, inflow=inflow, flt=flt, filters=selectors.OBLIGATION_FILTERS,
                title="Contas a receber" if inflow else "Contas a pagar", accounts=selectors.accounts_for(request.user, p),
                today=timezone.localdate(), total_remaining=sum((t.remaining for t in items), svc.ZERO),
@@ -282,7 +297,7 @@ def cashflow(request, project_pk):
     if end < start or (end - start).days > 1100:
         messages.error(request, "Período inválido (máximo de ~3 anos).")
         start, end = default
-    cf = svc.cash_flow(request.user, [p], gran, start, end, p.finance_currency)
+    cf = svc.cash_flow(request.user, [p], gran, start, end, p.finance_currency, current_project(request, p))
     chart = {"labels": [r["label"] for r in cf["rows"]], "closing": [r["closing"] for r in cf["rows"]], "projected": [r["projected"] for r in cf["rows"]],
              "in_real": [r["in_real"] for r in cf["rows"]], "out_real": [r["out_real"] for r in cf["rows"]],
              "in_plan": [r["in_plan"] for r in cf["rows"]], "out_plan": [r["out_plan"] for r in cf["rows"]]}
@@ -294,7 +309,8 @@ def cashflow(request, project_pk):
 # ---------- orçamentos ----------
 def budgets(request, project_pk):
     p = _project(request, project_pk)
-    qs = FinancialBudget.objects.filter(owner=request.user, project=p).select_related("category", "epic", "milestone")
+    qs = _in_context(current_project(request, p), FinancialBudget.objects.filter(owner=request.user, project=p)) \
+        .select_related("category", "epic", "milestone")
     show_all = request.GET.get("arquivados") == "1"
     items = [svc.budget_status(b) for b in (qs if show_all else qs.filter(status="active"))]
     return render(request, "finance/budgets.html", _ctx(p, "budgets", items=items, show_all=show_all))
@@ -303,7 +319,7 @@ def budgets(request, project_pk):
 def budget_form(request, project_pk, pk=None):
     p = _project(request, project_pk)
     obj = get_object_or_404(FinancialBudget, pk=pk, project=p, owner=request.user) if pk else None
-    form = BudgetForm(request.POST or None, instance=obj, user=request.user, project=p)
+    form = BudgetForm(request.POST or None, instance=obj, user=request.user, project=p, initial=_initial(request, p, obj))
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Orçamento salvo.")
@@ -357,13 +373,15 @@ def category_toggle(request, project_pk, pk):
 def accounts(request, project_pk):
     p = _project(request, project_pk)
     items = FinancialAccount.objects.filter(owner=request.user).prefetch_related("projects")
+    wp = current_project(request, p)
     rows = []
     for a in items:
         real = a.opening_balance + sum((s.amount * (1 if (s.transaction.direction > 0) else -1) for s in a.settlements.filter(reversed_at__isnull=True)
                                         .select_related("transaction", "transaction__refund_of") if s.transaction.direction), svc.ZERO)
         out = sum((t.planned_amount for t in a.transactions.filter(kind=Kind.TRANSFER).exclude(status=Status.CANCELED)), svc.ZERO)
         inc = sum((t.planned_amount for t in a.incoming_transfers.exclude(status=Status.CANCELED)), svc.ZERO)
-        project_share = sum((s.amount * s.transaction.direction for s in a.settlements.filter(reversed_at__isnull=True, transaction__project=p)
+        project_share = sum((s.amount * s.transaction.direction for s in a.settlements.filter(reversed_at__isnull=True, transaction__project=p,
+                                                                      **({"transaction__work_project": wp} if wp else {}))
                              .select_related("transaction", "transaction__refund_of")), svc.ZERO)
         rows.append({"a": a, "real": real - out + inc, "project_share": project_share})
     return render(request, "finance/accounts.html", _ctx(p, "settings", rows=rows))
@@ -385,13 +403,14 @@ def account_form(request, project_pk, pk=None):
 
 def recurrences(request, project_pk):
     p = _project(request, project_pk)
-    return render(request, "finance/recurrences.html", _ctx(p, "settings", items=selectors.recurring(request.user, p),
-                                                            plans=p.finance_installments.filter(owner=request.user)))
+    wp = current_project(request, p)
+    return render(request, "finance/recurrences.html", _ctx(p, "settings", items=selectors.recurring(request.user, p, wp),
+                                                            plans=_in_context(wp, p.finance_installments.filter(owner=request.user))))
 
 
 def recurrence_form(request, project_pk):
     p = _project(request, project_pk)
-    form = RecurrenceForm(request.POST or None, user=request.user, project=p)
+    form = RecurrenceForm(request.POST or None, user=request.user, project=p, initial=_initial(request, p))
     if request.method == "POST" and form.is_valid():
         rec = form.save()
         n = svc.ensure_occurrences(rec)
@@ -412,7 +431,7 @@ def recurrence_cancel(request, project_pk, pk):
 
 def installment_form(request, project_pk):
     p = _project(request, project_pk)
-    form = InstallmentForm(request.POST or None, user=request.user, project=p)
+    form = InstallmentForm(request.POST or None, user=request.user, project=p, initial=_initial(request, p))
     if request.method == "POST" and form.is_valid():
         plan = form.save()
         svc.create_installments(request.user, plan)
@@ -434,7 +453,8 @@ def reports_view(request, project_pk):
     start, end = parse_date(g.get("de") or "") or d_start, parse_date(g.get("ate") or "") or d_end
     scope = g.get("escopo", "projeto")
     projects = list(Project.objects.filter(owner=request.user, finance_enabled=True).select_related("type")) if scope == "todos" else [p]
-    rep = reports.build(request.user, kind, projects, start, end, p.finance_currency)
+    wp = current_project(request, p) if scope != "todos" else None
+    rep = reports.build(request.user, kind, projects, start, end, p.finance_currency, wp)
     fmt = g.get("formato")
     if fmt in exports.FORMATS:
         fn, ctype = exports.FORMATS[fmt]
@@ -476,7 +496,8 @@ def import_view(request, project_pk):
                 default_kind = request.POST.get("default_kind", "expense")
                 items = importer.preview(request.user, p, data["headers"], data["rows"], mapping, default_kind)
                 if action == "confirm":
-                    created, skipped = importer.commit(request.user, p, items, request.POST.get("include_duplicates") == "1")
+                    created, skipped = importer.commit(request.user, p, items, request.POST.get("include_duplicates") == "1",
+                                                       current_project(request, p))
                     request.session.pop(sess_key, None)
                     errors = [i for i in items if i["errors"]]
                     ctx.update(step="done", created=created, skipped=skipped, errors=errors)

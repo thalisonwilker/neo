@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load neo %}{% block title %}Anotações{% endblock %}
 {% block content %}
-<div class="neo-page-header"><h1 class="neo-page-title">Anotações</h1><a class="btn btn-primary" href="{% url 'notes:create' %}"><i class="ti ti-plus me-1"></i>Nova anotação</a></div>
+<div class="neo-page-header"><h1 class="neo-page-title">Anotações</h1><a class="btn btn-primary" href="{% url 'notes:create' %}{% if ws_project %}?projeto={{ ws_project.pk }}{% if wp_current %}&work_project={{ wp_current.pk }}{% endif %}{% endif %}"><i class="ti ti-plus me-1"></i>Nova anotação</a></div>
 <form class="card card-body mb-3" method="get"><div class="row g-2">
   <div class="col-md-6"><input class="form-control" name="q" placeholder="Pesquisar título, texto ou tag…" value="{{ request.GET.q }}"></div>
   <div class="col-md-3"><label class="form-check mt-2"><input class="form-check-input" type="checkbox" name="favoritas" value="1" {% if request.GET.favoritas %}checked{% endif %}><span class="form-check-label">Somente favoritas</span></label></div>

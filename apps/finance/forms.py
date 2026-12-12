@@ -8,6 +8,7 @@ from apps.core.forms import OwnedModelForm, TagsFormMixin
 from apps.epics.models import Epic, Milestone
 from apps.projects.models import Project
 from apps.tasks.models import Task
+from apps.workprojects.links import restrict_work_project
 
 from . import services as svc
 from .models import (CURRENCIES, PAYMENT_METHODS, FinancePreference, FinancialAccount, FinancialAttachment,
@@ -51,7 +52,7 @@ class TransactionForm(TagsFormMixin, OwnedModelForm):
 
     class Meta:
         model = Tx
-        fields = ("kind", "title", "planned_amount", "currency", "category", "competence_date", "due_date", "status",
+        fields = ("kind", "title", "work_project", "planned_amount", "currency", "category", "competence_date", "due_date", "status",
                   "payment_method", "account", "to_account", "counterparty", "epic", "task", "milestone", "refund_of",
                   "description", "notes")
         widgets = {"competence_date": DATE(), "due_date": DATE(), "description": forms.Textarea(attrs={"rows": 2}),
@@ -89,6 +90,7 @@ class TransactionForm(TagsFormMixin, OwnedModelForm):
                 for f in ("kind", "currency"):
                     self.fields[f].disabled = True
         self.init_tags()
+        restrict_work_project(self, project)
         _style(self)
         self.fields["kind"].widget.attrs["data-fin-kind"] = "1"
 
@@ -205,7 +207,7 @@ class BudgetForm(OwnedModelForm):
 
     class Meta:
         model = FinancialBudget
-        fields = ("name", "amount", "currency", "start_date", "end_date", "category", "epic", "milestone", "alert_levels",
+        fields = ("name", "work_project", "amount", "currency", "start_date", "end_date", "category", "epic", "milestone", "alert_levels",
                   "status", "block_on_exceed")
         widgets = {"start_date": DATE(), "end_date": DATE()}
 
@@ -220,6 +222,7 @@ class BudgetForm(OwnedModelForm):
         for f in ("category", "epic", "milestone"):
             self.fields[f].required = False
         self.fields["currency"].initial = project.finance_currency
+        restrict_work_project(self, project)
 
     def clean(self):
         d = super().clean()
@@ -245,7 +248,7 @@ class RecurrenceForm(OwnedModelForm):
 
     class Meta:
         model = FinancialRecurrence
-        fields = ("kind", "title", "amount", "currency", "category", "account", "counterparty", "frequency",
+        fields = ("kind", "title", "work_project", "amount", "currency", "category", "account", "counterparty", "frequency",
                   "interval_days", "start_date", "end_date", "occurrences", "due_day", "is_subscription")
         widgets = {"start_date": DATE(), "end_date": DATE()}
 
@@ -259,6 +262,7 @@ class RecurrenceForm(OwnedModelForm):
         for f in ("category", "account", "interval_days", "end_date", "occurrences", "due_day"):
             self.fields[f].required = False
         self.fields["currency"].initial = project.finance_currency
+        restrict_work_project(self, project)
 
     def clean(self):
         d = super().clean()
@@ -285,7 +289,7 @@ class InstallmentForm(OwnedModelForm):
 
     class Meta:
         model = FinancialInstallment
-        fields = ("kind", "title", "total_amount", "count", "currency", "first_due", "frequency", "interval_days")
+        fields = ("kind", "title", "work_project", "total_amount", "count", "currency", "first_due", "frequency", "interval_days")
         widgets = {"first_due": DATE()}
 
     def __init__(self, *a, project, **k):
@@ -294,6 +298,7 @@ class InstallmentForm(OwnedModelForm):
         self.instance.project = project
         self.fields["interval_days"].required = False
         self.fields["currency"].initial = project.finance_currency
+        restrict_work_project(self, project)
 
     def clean(self):
         d = super().clean()

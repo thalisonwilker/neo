@@ -260,10 +260,24 @@ class ProjectNavigationTests(TestCase):
         self.assertNotIn("project_menu", self.client.get(home).context)
         r = self.client.get(self.wp.get_absolute_url())
         self.assertTemplateUsed(r, "components/navigation/sidebar_workproject.html")
-        for label in ("Objetivos e escopo", "Kanban", "Configurações do projeto", "Voltar ao Workspace Global"):
+        for label in ("Objetivos", "Branches", "Gerenciador de tarefas", "Configurações do projeto", "Voltar ao workspace"):
             self.assertContains(r, label)
         self.assertIn("project_menu", self.client.get(home).context)  # a seleção é lembrada
         self.assertNotIn("project_menu", self.client.get(home + "?wp=todos").context)
+
+    def test_project_menu_groups_and_soon_items(self):
+        self.ws.epics_enabled = self.ws.finance_enabled = True
+        self.ws.save()
+        r = self.client.get(self.wp.get_absolute_url())
+        menu = {g["label"]: [i["label"] for i in g["items"]] for g in r.context["project_menu"]}
+        self.assertEqual(menu["Execução"], ["Visão geral", "Calendário", "Tarefas", "Reuniões", "Anotações"])
+        self.assertEqual(menu["Git"], ["Visão geral", "Commits", "Branches", "PRs"])
+        self.assertEqual(menu["Financeiro"], ["Resumo", "Receitas", "Despesas"])
+        self.assertTrue(all(i["url"] is None for g in r.context["project_menu"]
+                            if g["label"] in ("Git", "IA", "Integrações") for i in g["items"]))
+        for route, label in (("epics:roadmap", "Roadmap"), ("finance:incomes", "Receitas")):
+            r = self.client.get(reverse(route, args=[self.ws.pk]))
+            self.assertEqual([i["label"] for g in r.context["project_menu"] for i in g["items"] if i["active"]], [label])
 
     def test_menu_respects_workspace_flags_and_archived_project(self):
         self.ws.epics_enabled = self.ws.finance_enabled = False

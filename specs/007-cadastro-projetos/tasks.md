@@ -31,16 +31,22 @@
 - [ ] T020 Renovações no feed (`apps/calendar_app/views.py`) e cards do dashboard
 
 ## Fase 5 — US4 Financeiro (P2)
-- [ ] T021 Testes: cálculos, moeda, alerta sem bloqueio, totais do workspace inalterados
-- [ ] T022 `work_project` em lançamento, recorrência e parcelamento; herança nas ocorrências; import/export
-- [ ] T023 Campo de projeto nos formulários e filtro por `wp` nas páginas financeiras
+- [x] T021 Testes de isolamento financeiro por projeto (orçamento inicial/máximo e alerta seguem em T024)
+- [x] T022 `work_project` em lançamento, recorrência e parcelamento; herança nas ocorrências; import/export
+- [x] T023 Campo de projeto nos formulários e filtro por `wp` nas páginas financeiras
 - [ ] T024 Painel financeiro do projeto com orçamento e alerta
 - [ ] T025 Gerar despesa recorrente a partir de domínio/recurso (uma por item)
 
 ## Fase 6 — US5 Épicos, anotações, calendário (P2)
-- [ ] T026 Testes de invariantes (épico × tarefa × projeto) e filtros
-- [ ] T027 `work_project` em Epic, Milestone, Note, Event + migrações
-- [ ] T028 Formulários, filtros de épicos/roadmap/anotações/calendário e avisos de `scope_note`
+- [x] T026 Testes de invariantes (épico × tarefa × projeto) e filtros
+- [x] T027 `work_project` em Epic, Milestone, Note, Event + migrações
+- [x] T028 Formulários, filtros de épicos/roadmap/anotações/calendário e avisos de `scope_note`
+
+- [x] T041 Linha do tempo pura em `apps/core/timeline.py` (posições, evolução contínua, datas ausentes)
+- [x] T042 Roadmap em dois níveis: projetos no workspace; épicos e marcos no projeto
+- [x] T043 Componente `roadmap_gantt.html`, CSS com tokens, rolagem até hoje, documentação e UI Gallery
+- [x] T044 Testes funcionais, de isolamento e de conformidade visual do Roadmap
+- [x] T045 Verificação visual: claro/escuro, 390px, teclado
 
 ## Fase 7 — US6 Integrações (P3)
 - [ ] T029 `cryptography` em `requirements.txt`; `NEO_CREDENTIALS_KEY` em `.env.example` e compose

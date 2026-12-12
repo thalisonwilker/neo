@@ -1,0 +1,43 @@
+{# Linha do tempo Gantt. Parâmetros: road (apps.core.timeline.build), label (nome da região), column (título da coluna). #}
+<div class="neo-card neo-gantt" role="region" aria-label="{{ label }}" tabindex="0" data-neo-gantt>
+  <div class="neo-gantt-inner" style="--cols:{{ road.cols }}">
+    <div class="neo-gantt-head" aria-hidden="true">
+      <div class="neo-gantt-label">{{ column }}</div>
+      <div class="neo-gantt-track">
+        {% for h in road.header %}<span class="neo-gantt-tick" style="left:{{ h.left|stringformat:".3f" }}%;width:{{ h.width|stringformat:".3f" }}%">{{ h.label }}</span>{% endfor %}
+        {% if road.today_left is not None %}<span class="neo-gantt-today-tag" style="left:{{ road.today_left|stringformat:".3f" }}%">Hoje</span>{% endif %}
+      </div>
+    </div>
+    <div class="neo-gantt-body">
+      <div class="neo-gantt-grid" aria-hidden="true">
+        {% for h in road.header %}<span class="neo-gantt-sep" style="left:{{ h.left|stringformat:".3f" }}%"></span>{% endfor %}
+        {% if road.today_left is not None %}<span class="neo-gantt-today" style="left:{{ road.today_left|stringformat:".3f" }}%" data-neo-gantt-today></span>{% endif %}
+      </div>
+      <ul class="neo-gantt-rows">
+        {% for r in road.rows %}
+        <li class="neo-gantt-row is-{{ r.kind }}{% if r.done %} is-done{% elif r.late %} is-late{% endif %}">
+          <div class="neo-gantt-label">
+            <a class="neo-gantt-name" href="{{ r.url }}">{% if r.kind == 'milestone' %}<i class="ti ti-flag-3" aria-hidden="true"></i> {% endif %}{% if r.code %}<small>{{ r.code }}</small> {% endif %}{{ r.name }}</a>
+            <small class="neo-gantt-meta">{{ r.summary }}</small>
+            {% if r.depends %}<small class="neo-gantt-meta">depende de {{ r.depends|join:", " }}</small>{% endif %}
+            <span class="neo-sr-only">{{ r.dates_text }}</span>
+          </div>
+          <div class="neo-gantt-track">
+            {% if r.shape == 'bar' or r.shape == 'open' %}
+              <a class="neo-gantt-bar{% if r.shape == 'open' %} is-open{% endif %}{% if r.clip_left %} is-clip-left{% endif %}{% if r.clip_right %} is-clip-right{% endif %}" href="{{ r.url }}" tabindex="-1" aria-hidden="true" title="{{ r.name }} · {{ r.summary }} · {{ r.dates_text }}" style="left:{{ r.left|stringformat:".3f" }}%;width:{{ r.width|stringformat:".3f" }}%">
+                {% if r.shape == 'bar' and r.pct is not None %}<span class="neo-gantt-fill" style="width:{{ r.pct }}%"></span>{% endif %}
+                <span class="neo-gantt-pct">{% if r.pct is None %}sem tarefas{% else %}{{ r.pct }}%{% endif %}{% if r.shape == 'open' %} · contínuo{% endif %}</span>
+              </a>
+            {% elif r.shape == 'point' %}
+              <span class="neo-gantt-point" aria-hidden="true" title="{{ r.name }} · {{ r.dates_text }}" style="left:{{ r.left|stringformat:".3f" }}%"></span>
+              <span class="neo-gantt-point-text{% if r.left > 75 %} is-before{% endif %}" aria-hidden="true" style="left:{{ r.left|stringformat:".3f" }}%">{{ r.dates_text }}</span>
+            {% else %}
+              <span class="neo-gantt-note">{% if r.shape == 'outside' %}Fora do período exibido · {% endif %}{{ r.dates_text }}</span>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>

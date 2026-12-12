@@ -27,9 +27,13 @@ Vocabulário: ver `specs/005-workspaces/spec.md` (Workspace = `projects.Project`
 | Reuniões | `Meeting.work_project` | filtrado |
 | Dashboard do workspace | parcial | indicadores de tarefas e produtividade filtrados; projetos e financeiro do workspace |
 | Calendário | parcial | tarefas e reuniões filtradas; demais itens do workspace |
-| Épicos, Roadmap, Financeiro, Anotações, Objetivo, Atividades | não há | workspace inteiro, com aviso |
+| Épicos, Marcos, Roadmap, Anotações, Calendário, Financeiro | `work_project` (spec 007) | só o projeto; registros sem projeto aparecem em "Todos os projetos" |
+| Categorias, contas e configurações financeiras | não há | workspace inteiro, com aviso |
+| Metas, Atividades | não há | workspace inteiro, com aviso |
 | Documentação | módulo ainda não implementado | — |
 | Métricas | página apenas global (fora de workspace) | sem barra contextual |
+
+No Roadmap (spec 007, FR-023), "Todos os projetos" mostra os próprios projetos do workspace, e um projeto selecionado mostra os épicos e marcos dele.
 
 ## Fora de escopo
 Novos campos ou FKs (projeto não tem ícone nem cor próprios: usa ícone padrão com a cor do status); contexto nas páginas globais.

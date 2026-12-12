@@ -5,7 +5,10 @@
 - **Topbar**: busca global, seletor de projetos (só dentro de um workspace), notificações, tema, usuário. Criação fica no botão de cada listagem.
 - **Seletor de projetos** (`navigation/project_selector.html`): inclui "Novo projeto". O projeto escolhido vai na URL (`?wp=`) e é lembrado por workspace; páginas não criam filtro de projeto próprio — use `apps/workprojects/context.py` (spec 006).
 - **Breadcrumbs** em detalhes/subpáginas; **abas** com `navigation/tabs.html` (`aria-current="page"` na ativa).
-- Novos módulos de projeto entram pelo registro de módulos, nunca por links soltos.
+- Os menus são montados em `apps/core/context_processors.py`, nunca por links soltos nos templates.
 
-## Sidebar do projeto (spec 007)
-`components/navigation/sidebar_workproject.html`, usada dentro do layout contextual quando há um projeto em foco. Reusa `neo-project-head` e `neo-nav-*`; o único CSS novo é `neo-nav-wrap` (rótulos longos quebram linha). Grupos: Planejamento, Execução, Gestão e Configurações (inclui "Voltar ao workspace" e "Voltar ao Workspace Global"). Só lista módulos que já têm página; o menu é montado em `apps/core/context_processors.py`.
+## Menus de workspace e projeto (spec 008)
+- **Workspace** (`sidebar_project.html`), lista sem grupos: Visão geral, Projetos, Tarefas, Calendário, Reuniões, Financeiro, Anotações; depois Configurações e Início.
+- **Projetos** do workspace: abas Lista, Roadmap e Épicos (`tabs.html`).
+- **Projeto** (`sidebar_workproject.html`), usado quando há um projeto em foco: link para o workspace no topo e os grupos Execução, Entrega, Git, Financeiro, IA e Integrações; depois Configurações do projeto e Início.
+- Item sem página usa `nav_soon.html` ("em breve").

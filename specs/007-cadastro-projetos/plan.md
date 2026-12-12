@@ -31,6 +31,12 @@ templates/workprojects/, templates/integrations/, components/navigation/sidebar_
 5. Épicos, roadmap, anotações, calendário (US5)
 6. Integrações: base → GitHub Issues → Trello → GitHub Projects → Ocara (US6)
 
+## Roadmap Gantt (fase 6, FR-021 a FR-026)
+- `apps/core/timeline.py`: função pura que recebe itens (nome, datas, progresso, estado) e devolve cabeçalho, linhas e posições. Sem modelos, usada pelo Roadmap e pela UI Gallery.
+- `apps/epics/services.py` monta os itens de projetos, épicos e marcos, reaproveitando `WorkProject.progress` e `annotate()`.
+- `apps/epics/views.py`: a rota `epics:roadmap` escolhe o nível pelo `current_project` (spec 006); a consulta de projetos filtra por dono e workspace.
+- `templates/components/charts/roadmap_gantt.html` + classes `.neo-gantt*` (substituem `.neo-road*`); `neo.js` só posiciona a rolagem no dia atual. Sem migrações nem dependências.
+
 ## Riscos
 - Mudar status/`OPEN_STATUSES` afeta listagem, seletor e dashboard: cobrir com testes.
 - Financeiro: totais do workspace não podem mudar ao adicionar o vínculo.

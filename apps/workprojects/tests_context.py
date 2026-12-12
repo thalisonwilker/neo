@@ -128,6 +128,17 @@ class SelectionTests(ContextBase):
         self.assertEqual(self.tasks()[1], ["T-beta"])
 
 
+class PendingCountTests(ContextBase):
+    def test_project_menu_shows_pending_tasks_of_the_project(self):
+        for status in ("todo", "done", "canceled"):
+            Task.objects.create(owner=self.a, title=f"C-{status}", project=self.ws, work_project=self.p1, status=status)
+        self.client.force_login(self.a)
+        r = self.client.get(self.p1.get_absolute_url())
+        items = {i["label"]: i for g in r.context["project_menu"] for i in g["items"]}
+        self.assertEqual(items["Tarefas"]["count"], 2)  # T-alfa e C-todo
+        self.assertContains(r, '<span class="neo-count">2</span>')
+
+
 class ModuleTests(ContextBase):
     def test_meetings_filtered(self):
         r = self.client.get(self.url("meetings:list") + f"?wp={self.p1.pk}")
@@ -139,7 +150,7 @@ class ModuleTests(ContextBase):
         self.assertContains(r, "neo-scope-note")
 
     def test_workspace_wide_module_shows_note_only_with_project(self):
-        url = self.url("dashboard:project_notes")
+        url = self.url("dashboard:project_activities")
         self.assertContains(self.client.get(url + f"?wp={self.p1.pk}"), "não têm vínculo com projetos")
         self.assertNotContains(self.client.get(url + "?wp=todos"), "não têm vínculo com projetos")
 

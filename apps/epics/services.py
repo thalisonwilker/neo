@@ -1,13 +1,15 @@
 """Regras de negócio dos épicos: progresso, status, hierarquia, movimentação, dependências, roadmap."""
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Q
+from django.urls import reverse
 from django.utils import timezone
 
+from apps.core import timeline
 from apps.core.graph import reaches
 from apps.core.models import log_activity
 from apps.tasks import services as task_services
@@ -154,9 +156,13 @@ def move_task(task, epic, user):
         raise ValidationError("Mova a tarefa principal; as subtarefas acompanham.")
     if epic is not None and (epic.project_id != task.project_id or epic.owner_id != task.owner_id):
         raise ValidationError("O épico precisa ser do mesmo projeto da tarefa.")
+    if epic is not None and epic.work_project_id and task.work_project_id not in (None, epic.work_project_id):
+        raise ValidationError("O épico pertence a outro projeto.")
     old = task.epic
     last = Task.objects.filter(epic=epic, parent__isnull=True).aggregate(m=Max("position"))["m"] or 0
     task.epic = epic
+    if epic is not None and not task.work_project_id:
+        task.work_project_id = epic.work_project_id
     task.position = last + 1
     task.save()
     ids = [task.pk]
@@ -243,7 +249,7 @@ def duplicate_epic(epic, user, with_tasks=True):
         owner=epic.owner, project=epic.project, name=f"{epic.name} (cópia)", description=epic.description,
         objective=epic.objective, expected_result=epic.expected_result, assignee=epic.assignee,
         priority=epic.priority, status=status_for(epic.project, C.BACKLOG), color=epic.color, icon=epic.icon,
-        estimate=epic.estimate, start_date=epic.start_date, due_date=epic.due_date)
+        estimate=epic.estimate, start_date=epic.start_date, due_date=epic.due_date, work_project=epic.work_project)
     copy.tags.set(epic.tags.all())
     for c in epic.criteria.all():
         EpicCriterion.objects.create(epic=copy, text=c.text, position=c.position)
@@ -253,7 +259,8 @@ def duplicate_epic(epic, user, with_tasks=True):
             mapping[t.pk] = Task.objects.create(
                 owner=t.owner, project=t.project, epic=copy, parent=mapping.get(t.parent_id), title=t.title,
                 description=t.description, priority=t.priority, due_date=t.due_date, start_date=t.start_date,
-                estimate=t.estimate, acceptance_criteria=t.acceptance_criteria, position=t.position)
+                estimate=t.estimate, acceptance_criteria=t.acceptance_criteria, position=t.position,
+                work_project=t.work_project)
     log_activity(user, f"{copy.code} “{copy.name}” criado a partir de {epic.code}.", copy.project, ref=copy)
     return copy
 
@@ -270,7 +277,7 @@ def convert_task_to_epic(task, user):
     epic = Epic.objects.create(
         owner=task.owner, project=project, name=task.title, description=task.description,
         expected_result=task.acceptance_criteria, priority=min(task.priority, 4), status=status_for(project, cat),
-        start_date=task.start_date, due_date=task.due_date, estimate=task.estimate,
+        start_date=task.start_date, due_date=task.due_date, estimate=task.estimate, work_project=task.work_project,
         completed_at=task.completed_at if cat == C.DONE else None)
     for i, item in enumerate(task.checklist.all()):
         EpicCriterion.objects.create(epic=epic, text=item.text, done=item.done, position=i)
@@ -290,69 +297,26 @@ def convert_task_to_epic(task, user):
 
 
 # ---------- roadmap ----------
-ZOOMS = {"week": ("Semanas", 12), "month": ("Meses", 9), "quarter": ("Trimestres", 6)}
+def roadmap_project_items(projects):
+    """Visão do workspace: um item por projeto, com o progresso que o próprio projeto já calcula."""
+    return [timeline.item("project", p.name, url=p.get_absolute_url(), start=p.start_date, end=p.due_date,
+                          ongoing=p.ongoing, pct=p.progress, done=p.status == p.Status.DONE, late=p.is_late,
+                          status=p.get_status_display() if p.status in p.CLOSED_STATUSES else "")
+            for p in projects]
 
 
-def _period_start(d, zoom):
-    if zoom == "week":
-        return d - timedelta(days=d.weekday())
-    if zoom == "month":
-        return d.replace(day=1)
-    return date(d.year, 3 * ((d.month - 1) // 3) + 1, 1)
-
-
-def _next_period(d, zoom):
-    if zoom == "week":
-        return d + timedelta(days=7)
-    months = 1 if zoom == "month" else 3
-    m = d.month - 1 + months
-    return date(d.year + m // 12, m % 12 + 1, 1)
-
-
-def _label(d, zoom):
-    names = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
-    if zoom == "week":
-        return f"{d.day}/{d.month:02d}"
-    if zoom == "month":
-        return f"{names[d.month - 1]}/{str(d.year)[2:]}"
-    return f"T{(d.month - 1) // 3 + 1}/{str(d.year)[2:]}"
-
-
-def roadmap(epics, milestones, zoom="month", today=None):
-    """Linha do tempo: barras (início→prazo) com progresso, marcos, dependências e atrasos."""
-    today = today or timezone.localdate()
-    zoom = zoom if zoom in ZOOMS else "month"
-    n = ZOOMS[zoom][1]
-    dated = [d for e in epics for d in (e.start_date, e.due_date) if d] + [m.due_date for m in milestones]
-    anchor = min([today] + dated) if dated and min(dated) > today - timedelta(days=400) else today
-    start = _period_start(anchor, zoom)
-    ticks, cur = [], start
-    for _ in range(n):
-        ticks.append(cur)
-        cur = _next_period(cur, zoom)
-    end = cur
-    span = (end - start).days
-
-    def pos(d):
-        return max(0.0, min(100.0, (d - start).days * 100 / span))
-    header = [{"label": _label(t, zoom), "left": pos(t), "width": pos(_next_period(t, zoom)) - pos(t) if t != ticks[-1] else 100 - pos(t)} for t in ticks]
-    rows = []
-    for e in epics:
-        s, d = e.start_date or e.due_date, e.due_date or e.start_date
-        row = {"epic": e, "bar": None}
-        if s and d and not (d < start or s >= end):
-            left, right = pos(s), pos(d + timedelta(days=1))
-            row["bar"] = {"left": left, "width": max(right - left, 1.2), "pct": e.stats["pct"] or 0,
-                          "late": e.is_late, "clipped": s < start or d >= end}
-        rows.append(row)
-    ms = [{"m": m, "left": pos(m.due_date)} for m in milestones if start <= m.due_date < end]
+def roadmap_items(epics, milestones):
+    """Visão do projeto: épicos (já anotados por `annotate`) e marcos."""
     deps = defaultdict(list)
-    for dep in EpicDependency.objects.filter(epic__in=epics, kind="depends").select_related("other"):
-        deps[dep.epic_id].append(dep.other)
-    for r in rows:
-        r["depends"] = deps.get(r["epic"].pk, [])
-    return {"zoom": zoom, "zoom_label": ZOOMS[zoom][0], "header": header, "rows": rows, "milestones": ms,
-            "today_left": pos(today) if start <= today < end else None, "start": start, "end": end}
+    for dep in EpicDependency.objects.filter(epic__in=epics, kind="depends").select_related("other", "other__project"):
+        deps[dep.epic_id].append(dep.other.code)
+    items = [timeline.item("epic", e.name, code=e.code, url=e.get_absolute_url(), start=e.start_date, end=e.due_date,
+                           pct=e.stats["pct"], done=e.status.is_done, late=e.is_late,
+                           status=e.status.name if e.status.is_closed else "", depends=deps.get(e.pk, []))
+             for e in epics]
+    items += [timeline.item("milestone", m.name, url=reverse("epics:milestone_edit", args=[m.project_id, m.pk]),
+                            end=m.due_date, done=m.status == m.Status.DONE, late=m.is_late) for m in milestones]
+    return items
 
 
 # ---------- widgets (dashboards) ----------
@@ -365,9 +329,22 @@ def _live_epics(user, project=None):
     return qs.filter(project=project) if project else qs
 
 
-def project_epics_in_progress(project, limit=5):
-    qs = _live_epics(project.owner, project).filter(status__category__in=ACTIVE_CATS).order_by("due_date", "number")[:limit]
-    return annotate(qs)
+def project_epics_in_progress(project, limit=5, work_project=None):
+    qs = _live_epics(project.owner, project).filter(status__category__in=ACTIVE_CATS)
+    if work_project:
+        qs = qs.filter(work_project=work_project)
+    return annotate(qs.order_by("due_date", "number")[:limit])
+
+
+@transaction.atomic
+def sync_work_project(epic, old_id=None):
+    """Leva tarefas, marcos, anotações e movimentações do épico para o projeto dele."""
+    new_id = epic.work_project_id
+    same = Q(work_project__isnull=True) | Q(work_project_id=old_id or new_id)
+    epic.milestones.update(work_project_id=new_id)
+    if new_id:
+        for related in (epic.tasks, epic.notes, epic.finance_transactions, epic.finance_budgets):
+            related.filter(same).update(work_project_id=new_id)
 
 
 def global_widget(user, limit=5):

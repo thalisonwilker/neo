@@ -69,3 +69,11 @@ window.neoPalette = function (prefix, n) { var out = []; for (var i = 1; i <= n;
   url.searchParams.set('wp', value);
   history.replaceState(history.state, '', url);
 })();
+
+// Roadmap: abre a rolagem da linha do tempo mostrando o dia atual.
+document.querySelectorAll('[data-neo-gantt]').forEach(function (box) {
+  var today = box.querySelector('[data-neo-gantt-today]'), label = box.querySelector('.neo-gantt-label');
+  if (!today || !label) return;
+  var free = box.clientWidth - label.offsetWidth, x = today.offsetLeft;
+  if (x > free * 0.75) box.scrollLeft = x - free * 0.25;
+});
