@@ -76,6 +76,60 @@ def _grouped_menu(project, path, open_count):
     ]
 
 
+def _side_project(request, workspace, selected):
+    """Projeto cuja sidebar é exibida: o da própria página (mesmo arquivado) ou o selecionado."""
+    from apps.workprojects.models import WorkProject
+
+    match = request.resolver_match
+    if match.namespace == "workprojects" and "pk" in match.kwargs:
+        return WorkProject.objects.for_user(request.user).filter(pk=match.kwargs["pk"], workspace=workspace).first()
+    return selected
+
+
+def _project_menu(request, workspace, project):
+    """Menu do projeto (spec 007). Só entram módulos com página existente."""
+    from django.urls import reverse
+
+    match = request.resolver_match
+    here = (match.namespace, match.url_name)
+    wpk, pk = workspace.pk, project.pk
+
+    def own(name):
+        return reverse(f"workprojects:{name}", args=[wpk, pk])
+
+    def scoped(name):
+        return project_context.with_project(reverse(name, args=[wpk]), project)
+
+    def item(label, icon, url, *routes, prefix=""):
+        active = here in routes or bool(prefix and match.namespace == prefix)
+        return {"label": label, "icon": icon, "url": url, "active": active}
+
+    plan = [item("Visão geral", "layout-dashboard", own("detail"), ("workprojects", "detail")),
+            item("Objetivos e escopo", "target", own("objectives"), ("workprojects", "objectives"))]
+    if workspace.epics_enabled:
+        epic_urls = [("epics", n) for n in ("list", "detail", "create", "update")]
+        plan += [item("Épicos e macros", "stack-2", scoped("epics:list"), *epic_urls),
+                 item("Roadmap", "route", scoped("epics:roadmap"), ("epics", "roadmap"))]
+    management = [item("Anotações", "notes", scoped("dashboard:project_notes"), ("dashboard", "project_notes"))]
+    if workspace.finance_enabled:
+        management.insert(0, item("Financeiro", "coin", scoped("finance:dashboard"), prefix="finance"))
+    return [
+        {"label": "Planejamento", "items": plan},
+        {"label": "Execução", "items": [
+            item("Tarefas", "list-check", scoped("dashboard:project_tasks"), ("dashboard", "project_tasks"),
+                 ("tasks", "detail"), ("tasks", "create"), ("tasks", "update")),
+            item("Kanban", "layout-kanban", scoped("dashboard:project_kanban"), ("dashboard", "project_kanban")),
+            item("Calendário", "calendar", scoped("dashboard:project_calendar"), ("dashboard", "project_calendar")),
+            item("Reuniões", "users", scoped("meetings:list"), prefix="meetings")]},
+        {"label": "Gestão", "items": management},
+        {"label": "Configurações", "items": [
+            item("Configurações do projeto", "settings", own("update"), ("workprojects", "update")),
+            item("Voltar ao workspace", "arrow-left",
+                 f'{workspace.get_absolute_url()}?{project_context.PARAM}={project_context.ALL}'),
+            item("Voltar ao Workspace Global", "home", reverse("dashboard:home"))]},
+    ]
+
+
 def _project_selector(request, workspace, selected):
     """Dados da barra contextual (seletor de projetos)."""
     from apps.workprojects.models import WorkProject
@@ -122,6 +176,9 @@ def workspace(request):
                 if item["url"]:
                     item["url"] = project_context.with_project(item["url"], selected)
         ctx.update(_project_selector(request, project, selected))
+        side = _side_project(request, project, selected)
+        if side:
+            ctx.update(side_project=side, project_menu=_project_menu(request, project, side))
         ctx.update(
             layout_template=PROJECT_LAYOUT, ws_project=project,
             ws_modules=[_module_item(m, project, request.path) for m in modules_for(project)],

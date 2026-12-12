@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 from apps.core.workspace import get_workspace
 from apps.tasks.models import Task
 
-from .context import switch_url
+from .context import INACTIVE_STATUSES, switch_url
 from .forms import QuickProjectForm, WorkProjectForm
 from .models import WorkProject
 
@@ -27,7 +27,7 @@ def _obj(request, ws, pk):
 # Abas da listagem: (chave, rótulo, query string, filtro). Os mesmos grupos dos cards do dashboard do workspace.
 GROUPS = [
     ("abertos", "Em aberto", "", Q(archived=False) & ~Q(status__in=("done", "canceled"))),
-    ("inativos", "Inativos", "?grupo=inativos", Q(archived=False, status__in=("planned", "paused"))),
+    ("inativos", "Inativos", "?grupo=inativos", Q(archived=False, status__in=INACTIVE_STATUSES)),
     ("encerrados", "Encerrados", "?grupo=encerrados", Q(archived=False, status__in=("done", "canceled"))),
     ("arquivados", "Arquivados", "?arquivados=1", Q(archived=True)),
 ]
@@ -54,12 +54,12 @@ def project_list(request, workspace_pk):
         next(f for key, _, _, f in GROUPS if key == current))
     query = g.get("q", "").strip()
     if query:
-        qs = qs.filter(Q(name__icontains=query) | Q(description__icontains=query))
+        qs = qs.filter(Q(name__icontains=query) | Q(summary__icontains=query) | Q(description__icontains=query))
     sort = g.get("ordem") if g.get("ordem") in SORTS else "recentes"
     live = ~Q(tasks__status="canceled")
     items = list(qs.annotate(task_total=Count("tasks", filter=live),
                              task_done=Count("tasks", filter=live & Q(tasks__status="done")))
-                 .order_by(*SORTS[sort][1]))
+                 .order_by("-favorite", *SORTS[sort][1]))
     for p in items:
         if p.task_total:
             p.pct = round(p.task_done * 100 / p.task_total)
@@ -78,7 +78,7 @@ def project_list(request, workspace_pk):
 
 def _due_hint(obj):
     """Texto de prazo relativo a hoje; vazio sem prazo ou com o projeto encerrado."""
-    if not obj.due_date or obj.status in ("done", "canceled"):
+    if not obj.due_date or obj.ongoing or obj.status in WorkProject.CLOSED_STATUSES:
         return ""
     days = (obj.due_date - timezone.localdate()).days
     if days == 0:
@@ -94,7 +94,10 @@ def project_detail(request, workspace_pk, pk):
     tasks = (obj.tasks.filter(parent__isnull=True).select_related("project")
              .order_by(closed, F("due_date").asc(nulls_last=True), "-created_at"))
     live = obj.tasks.exclude(status="canceled")
+    upcoming = (live.exclude(status="done").filter(due_date__gte=timezone.localdate())
+                .order_by("due_date", "-priority")[:5])
     return render(request, "workprojects/detail.html", {
+        "upcoming": upcoming, "tags": obj.tags.all(),
         "ws": ws, "obj": obj, "tasks": tasks, "meetings": obj.meetings.filter(archived=False).order_by("-starts_at")[:5],
         "task_total": live.count(), "task_done": live.filter(status="done").count(), "pct": obj.progress,
         "due_hint": _due_hint(obj), "statuses": WorkProject.Status.choices,
@@ -124,11 +127,9 @@ def project_form(request, workspace_pk, pk=None):
         return redirect(saved.get_absolute_url())
     return render(request, "workprojects/form.html", {
         "ws": ws, "form": form, "obj": obj,
-        "main_fields": [form["name"], form["description"]],
-        "plan_fields": [form[n] for n in ("status", "priority", "start_date", "due_date")],
         # Editando, o registro em memória pode ter dados inválidos do POST: o link usa só as chaves.
         "back": reverse("workprojects:detail", args=[ws.pk, pk]) if pk else reverse("workprojects:list", args=[ws.pk]),
-        "breadcrumbs": _crumbs(ws, ("Editar" if obj else "Novo projeto", None))})
+        "breadcrumbs": _crumbs(ws, ("Configurações" if obj else "Novo projeto", None))})
 
 
 def project_quick(request, workspace_pk):
@@ -147,6 +148,23 @@ def project_quick(request, workspace_pk):
     if not htmx:
         return redirect("workprojects:create", ws.pk)
     return render(request, "workprojects/_quick_form.html", {"ws": ws, "form": form, "next": target})
+
+
+def project_objectives(request, workspace_pk, pk):
+    ws = get_workspace(request, workspace_pk)
+    obj = _obj(request, ws, pk)
+    return render(request, "workprojects/objectives.html", {
+        "ws": ws, "obj": obj, "breadcrumbs": _crumbs(ws, (obj.name, obj.get_absolute_url()), ("Objetivos e escopo", None))})
+
+
+@require_POST
+def project_favorite(request, workspace_pk, pk):
+    ws = get_workspace(request, workspace_pk)
+    obj = _obj(request, ws, pk)
+    obj.favorite = not obj.favorite
+    obj.save(update_fields=["favorite", "updated_at"])
+    messages.success(request, "Projeto marcado como favorito." if obj.favorite else "Projeto removido dos favoritos.")
+    return redirect(obj.get_absolute_url())
 
 
 @require_POST

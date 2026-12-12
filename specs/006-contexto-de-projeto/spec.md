@@ -18,6 +18,8 @@ Vocabulário: ver `specs/005-workspaces/spec.md` (Workspace = `projects.Project`
 - **FR-07** O filtro de projeto das páginas do workspace (Tarefas/Kanban) é removido; o subtítulo identifica o projeto ou a visão consolidada.
 - **FR-08** Todo identificador recebido é validado no backend por dono e workspace.
 
+- **FR-09** (spec 007) Com um projeto selecionado, ou numa página do próprio projeto, a sidebar passa a ser a do projeto; "Todos os projetos" volta à sidebar do workspace. Projetos com status Ideia e Bloqueado também são "abertos". O projeto passou a ter tipo, ícone e cor próprios.
+
 ## Compatibilidade dos módulos
 | Módulo | Vínculo com Projeto | Comportamento com projeto selecionado |
 |---|---|---|

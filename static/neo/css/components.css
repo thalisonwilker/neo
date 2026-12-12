@@ -512,3 +512,6 @@ button.neo-twisty[aria-expanded="false"] i, .collapsed.neo-twisty i { transform:
   /* o botão fica no meio da topbar: a lista ocupa a largura da tela em vez de ancorar nele */
   .neo-project-menu { position: fixed !important; inset: var(--neo-topbar-h) var(--neo-space-4) auto !important; transform: none !important; width: auto; }
 }
+
+/* sidebar do projeto: rótulos longos quebram linha em vez de estourar */
+.neo-nav-wrap .neo-label { white-space: normal; line-height: 1.3; }

@@ -173,7 +173,7 @@ class CreationTests(ContextBase):
         self.assertEqual(Task.objects.get(title="Rápida").work_project, self.p1)
 
     def post_quick(self, **data):
-        return self.client.post(self.url("workprojects:quick"), {"status": "active", "priority": 2, **data},
+        return self.client.post(self.url("workprojects:quick"), {"kind": "web", "status": "active", "priority": 2, **data},
                                 HTTP_HX_REQUEST="true")
 
     def test_quick_create_selects_new_project_and_keeps_page(self):

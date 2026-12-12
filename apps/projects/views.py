@@ -9,7 +9,7 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 
 from apps.core.mixins import OwnedFormMixin, OwnedQuerysetMixin
 from apps.core.models import log_activity
-from apps.workprojects.context import current_project, with_project
+from apps.workprojects.context import INACTIVE_STATUSES, current_project, with_project
 
 from .forms import ProjectForm, ProjectTypeForm
 from .models import Project, ProjectType
@@ -150,7 +150,7 @@ class ProjectDetail(OwnedQuerysetMixin, DetailView):
             ],
             project_cards=[
                 {"label": "Ativos", "value": wp.filter(archived=False, status="active").count(), "icon": "player-play", "tone": "green", "url": wp_url + "?status=active"},
-                {"label": "Inativos", "value": wp.filter(archived=False, status__in=("planned", "paused")).count(), "icon": "player-pause", "tone": "yellow", "url": wp_url + "?grupo=inativos"},
+                {"label": "Inativos", "value": wp.filter(archived=False, status__in=INACTIVE_STATUSES).count(), "icon": "player-pause", "tone": "yellow", "url": wp_url + "?grupo=inativos"},
                 {"label": "Encerrados", "value": wp.filter(archived=False, status__in=("done", "canceled")).count(), "icon": "circle-check", "tone": "blue", "url": wp_url + "?grupo=encerrados"},
                 {"label": "Arquivados", "value": wp.filter(archived=True).count(), "icon": "archive", "tone": "purple", "url": wp_url + "?arquivados=1"},
             ],

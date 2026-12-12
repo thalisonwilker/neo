@@ -49,7 +49,7 @@ class MeetingBoardTests(TestCase):
     def test_filters_text_and_dates(self):
         self.mk("Planejamento", 2, agenda="roadmap")
         self.mk("Retro", 10)
-        d = (self.now + timedelta(days=2)).date().isoformat()
+        d = timezone.localtime(self.now + timedelta(days=2)).date().isoformat()
         self.assertNotContains(self.client.get(self.url(), {"q": "roadmap"}), "Retro</span>")
         r = self.client.get(self.url(), {"de": d, "ate": d})
         self.assertEqual([m.title for m in r.context["upcoming"]], ["Planejamento"])
