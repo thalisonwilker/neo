@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Case, Count, F, Q, Value, When
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
@@ -8,10 +9,11 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from apps.core.workspace import get_workspace
+from apps.finance.services import project_finance
 from apps.tasks.models import Task
 
 from .context import INACTIVE_STATUSES, switch_url
-from .forms import QuickProjectForm, WorkProjectForm
+from .forms import QuickProjectForm, WorkProjectForm, item_formsets
 from .models import WorkProject
 
 
@@ -96,8 +98,12 @@ def project_detail(request, workspace_pk, pk):
     live = obj.tasks.exclude(status="canceled")
     upcoming = (live.exclude(status="done").filter(due_date__gte=timezone.localdate())
                 .order_by("due_date", "-priority")[:5])
+    finance = project_finance(request.user, obj)
     return render(request, "workprojects/detail.html", {
-        "upcoming": upcoming, "tags": obj.tags.all(),
+        "budget_panel": finance, "show_budget": obj.budget_initial is not None or obj.budget_max is not None
+        or (ws.finance_enabled and finance["has_entries"]),
+        "upcoming": upcoming, "tags": obj.tags.all(), "repositories": obj.repositories.all(),
+        "domains": obj.domains.all(), "resources": obj.resources.all(),
         "ws": ws, "obj": obj, "tasks": tasks, "meetings": obj.meetings.filter(archived=False).order_by("-starts_at")[:5],
         "task_total": live.count(), "task_done": live.filter(status="done").count(), "pct": obj.progress,
         "due_hint": _due_hint(obj), "statuses": WorkProject.Status.choices,
@@ -117,16 +123,28 @@ def project_status(request, workspace_pk, pk):
     return redirect(obj.get_absolute_url())
 
 
+# Passos do cadastro: (âncora, rótulo)
+STEPS = [("identificacao", "Identificação"), ("planejamento", "Planejamento"), ("desenvolvimento", "Desenvolvimento"),
+         ("ambiente", "Ambiente"), ("gestao", "Gestão")]
+
+
 def project_form(request, workspace_pk, pk=None):
     ws = get_workspace(request, workspace_pk)
     obj = _obj(request, ws, pk) if pk else None
     form = WorkProjectForm(request.POST or None, instance=obj, user=request.user, workspace=ws)
-    if request.method == "POST" and form.is_valid():
-        saved = form.save()
+    formsets = item_formsets(request.POST or None, form.instance, request.user)
+    # lista, e não gerador: todos os blocos precisam mostrar seus erros de uma vez
+    if request.method == "POST" and all([form.is_valid(), *[f.is_valid() for f in formsets.values() if f.is_bound]]):
+        with transaction.atomic():
+            saved = form.save()
+            for formset in formsets.values():
+                if formset.is_bound:
+                    formset.instance = saved
+                    formset.save()
         messages.success(request, "Projeto salvo.")
         return redirect(saved.get_absolute_url())
     return render(request, "workprojects/form.html", {
-        "ws": ws, "form": form, "obj": obj,
+        "ws": ws, "form": form, "obj": obj, "steps": STEPS, **formsets,
         # Editando, o registro em memória pode ter dados inválidos do POST: o link usa só as chaves.
         "back": reverse("workprojects:detail", args=[ws.pk, pk]) if pk else reverse("workprojects:list", args=[ws.pk]),
         "breadcrumbs": _crumbs(ws, ("Configurações" if obj else "Novo projeto", None))})

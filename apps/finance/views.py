@@ -114,7 +114,7 @@ def dashboard(request, project_pk):
               "in_plan": [r["in_plan"] for r in series], "out_plan": [r["out_plan"] for r in series],
               "exp_cat": exp_cat, "inc_cat": inc_cat,
               "budget": [{"name": b["budget"].name, "amount": b["amount"], "realized": b["realized"], "committed": b["committed"]} for b in budgets[:8]]}
-    ctx = _ctx(p, "dashboard", ind=ind, start=start, end=end, budgets=budgets, alerts=[b for b in budgets if b["level"] or b["exceeded"]],
+    ctx = _ctx(p, "dashboard", budget_project=wp, budget_panel=svc.project_finance(u, wp) if wp else None, ind=ind, start=start, end=end, budgets=budgets, alerts=[b for b in budgets if b["level"] or b["exceeded"]],
                recent=recent_qs.order_by("-updated_at")[:6], upcoming=selectors.upcoming(u, p, work_project=wp), overdue=selectors.overdue(u, p, work_project=wp),
                recurring=[r for r in selectors.recurring(u, p, wp) if r.active][:5], epic_costs=svc.cost_by_epic(u, p, wp)[:6],
                charts=json.dumps(charts, default=_json_default), categories=p.finance_categories.filter(active=True),

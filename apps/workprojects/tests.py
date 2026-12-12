@@ -302,3 +302,126 @@ class ProjectNavigationTests(TestCase):
         other = WorkProject.objects.create(owner=self.u, workspace=self.ws, name="App")
         url = switch_url(self.ws, reverse("workprojects:objectives", args=[self.ws.pk, self.wp.pk]), other.pk)
         self.assertEqual(url.split("?")[0], reverse("workprojects:objectives", args=[self.ws.pk, other.pk]))
+
+
+class ProjectSectionsTests(TestCase):
+    """Spec 007, FR-027: cadastro em passos com repositórios, domínios, infraestrutura e orçamento."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.u = User.objects.create_user("s1", password="x12345678")
+        t, _ = ProjectType.objects.get_or_create(owner=cls.u, name="Trabalho")
+        cls.ws = Project.objects.create(owner=cls.u, name="Cliente", type=t)
+
+    def setUp(self):
+        self.client.force_login(self.u)
+
+    def rows(self, prefix, *rows, initial=0):
+        data = {f"{prefix}-TOTAL_FORMS": len(rows), f"{prefix}-INITIAL_FORMS": initial}
+        for i, row in enumerate(rows):
+            data.update({f"{prefix}-{i}-{k}": v for k, v in row.items()})
+        return data
+
+    def create_url(self):
+        return reverse("workprojects:create", args=[self.ws.pk])
+
+    def edit_url(self, wp):
+        return reverse("workprojects:update", args=[self.ws.pk, wp.pk])
+
+    def test_create_with_every_section(self):
+        r = self.client.post(self.create_url(), {
+            "name": "Portal", "kind": "web", "task_provider": "trello", "task_ref": "abc", "stack": "Django, PostgreSQL",
+            "budget_initial": "100", "budget_max": "500",
+            **self.rows("repositories", {"url": "https://github.com/acme/portal", "provider": "github"}, {}),
+            **self.rows("domains", {"domain": "acme.com", "renewal_date": "2027-01-10"}),
+            **self.rows("resources", {"kind": "Servidor", "status": "active"}, {"status": "active"})})
+        wp = WorkProject.objects.get(name="Portal")
+        self.assertRedirects(r, wp.get_absolute_url())
+        self.assertEqual([(x.name, x.owner) for x in wp.repositories.all()], [("github.com/acme/portal", self.u)])
+        self.assertEqual(wp.domains.get().name, "acme.com")
+        self.assertEqual(wp.resources.count(), 1)  # linha em branco é ignorada
+        self.assertEqual((wp.task_provider, wp.stack_list, wp.budget_max), ("trello", ["Django", "PostgreSQL"], 500))
+        page = self.client.get(wp.get_absolute_url())
+        for text in ("github.com/acme/portal", "acme.com", "PostgreSQL", "Trello", "Orçamento"):
+            self.assertContains(page, text)
+
+    def test_form_has_all_sections(self):
+        r = self.client.get(self.create_url())
+        for title in ("Identificação", "Planejamento", "Gestão de tarefas", "Repositórios Git", "Domínios e URLs",
+                      "Infraestrutura", "Financeiro", "Documentação"):
+            self.assertContains(r, f"{title}</h3>")
+
+    def test_secrets_and_budget_are_refused_and_nothing_is_saved(self):
+        for extra in (self.rows("repositories", {"url": "https://user:senha@github.com/a/b"}),
+                      self.rows("resources", {"description": "ghp_" + "a" * 30, "status": "active"}),
+                      {"budget_initial": "10", "budget_max": "5"}):
+            r = self.client.post(self.create_url(), {"name": "X", "kind": "web", **extra})
+            self.assertEqual(r.status_code, 200)
+            self.assertContains(r, "Revise os campos destacados")
+        self.assertFalse(WorkProject.objects.filter(name="X").exists())
+
+    def test_primary_switches_and_partial_post_keeps_items(self):
+        wp = WorkProject.objects.create(owner=self.u, workspace=self.ws, name="P")
+        a = wp.repositories.create(owner=self.u, name="a", is_primary=True)
+        b = wp.repositories.create(owner=self.u, name="b")
+        base = {"name": "P", "kind": "web"}
+        self.client.post(self.edit_url(wp), base)
+        self.assertEqual(wp.repositories.count(), 2)
+
+        def post(*rows):
+            return self.client.post(self.edit_url(wp), {**base, **self.rows("repositories", *rows, initial=2)})
+
+        row_a, row_b = {"id": a.pk, "name": "a"}, {"id": b.pk, "name": "b"}
+        post({**row_a, "is_primary": "on"}, {**row_b, "is_primary": "on"})
+        self.assertEqual(list(wp.repositories.filter(is_primary=True)), [b])
+        post(row_a, {**row_b, "is_primary": "on", "DELETE": "on"})
+        self.assertEqual([x.name for x in wp.repositories.all()], ["a"])
+
+    def test_cannot_change_item_of_another_project(self):
+        wp = WorkProject.objects.create(owner=self.u, workspace=self.ws, name="P")
+        other = WorkProject.objects.create(owner=self.u, workspace=self.ws, name="Q")
+        item = other.domains.create(owner=self.u, name="alheio")
+        self.client.post(self.edit_url(wp), {"name": "P", "kind": "web",
+                                             **self.rows("domains", {"id": item.pk, "name": "hack"}, initial=1)})
+        item.refresh_from_db()
+        self.assertEqual((item.name, item.project), ("alheio", other))
+
+    def test_budget_tracking_alerts_without_blocking(self):
+        from apps.finance import services as svc
+        from apps.finance.models import FinancialTransaction as Tx, Kind
+        self.ws.finance_enabled = True
+        self.ws.save()
+        wp = WorkProject.objects.create(owner=self.u, workspace=self.ws, name="Orc", budget_max=100)
+
+        def pay(kind, amount):
+            tx = Tx(owner=self.u, project=self.ws, work_project=wp, kind=kind, title="m", planned_amount=amount)
+            svc.save_transaction(tx, self.u)
+            svc.settle(tx, self.u, amount)
+
+        pay(Kind.INCOME, 50)
+        pay(Kind.CONTRIBUTION, 30)
+        pay(Kind.EXPENSE, 40)
+        f = svc.project_finance(self.u, wp)
+        self.assertEqual((f["income"], f["expense"], f["invested"], f["available"], f["pct"], f["reached"]),
+                         (50, 40, 30, 60, 40, False))
+        pay(Kind.EXPENSE, 60)
+        page = self.client.get(wp.get_absolute_url())
+        self.assertContains(page, "atingiram o orçamento máximo")
+        pay(Kind.EXPENSE, 1)  # não bloqueia
+        for url in (wp.get_absolute_url(), reverse("finance:dashboard", args=[self.ws.pk]) + f"?wp={wp.pk}"):
+            self.assertContains(self.client.get(url), "ultrapassaram o orçamento máximo")
+        self.ws.finance_enabled = False
+        self.ws.save()
+        self.assertContains(self.client.get(wp.get_absolute_url()), "módulo financeiro está desligado")
+
+    def test_lifecycle_and_task_config(self):
+        r = self.client.get(self.create_url())
+        self.assertContains(r, "Ciclo de vida")
+        self.assertContains(r, "Prazo definido")
+        self.client.post(self.create_url(), {"name": "C", "kind": "web", "ongoing": "True", "due_date": "2027-01-01",
+                                             "task_provider": "", "task_url": "https://trello.com/b/x"})
+        wp = WorkProject.objects.get(name="C")
+        self.assertEqual((wp.ongoing, wp.due_date, wp.task_url), (True, None, ""))
+        self.client.post(self.edit_url(wp), {"name": "C", "kind": "web", "ongoing": "False", "task_provider": "ocara"})
+        wp.refresh_from_db()
+        self.assertEqual((wp.ongoing, wp.task_provider), (False, "ocara"))

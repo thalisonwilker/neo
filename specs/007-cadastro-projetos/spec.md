@@ -67,6 +67,7 @@ Conecto GitHub Issues, GitHub Projects ou Trello, testo a conexão, sincronizo m
 
 ### Identificação e planejamento
 - **FR-001** Formulário em seções: Identificação, Planejamento, Gestão de tarefas, Repositórios Git, Domínios e URLs, Infraestrutura, Financeiro, Documentação (esta com aviso "em breve" fora do formulário: não é exibida até existir).
+- **FR-027** (2026-12-12, substitui o trecho de FR-001 sobre Documentação) O formulário é um único envio dividido em 5 passos: **Identificação** · **Planejamento** · **Desenvolvimento** (Gestão de tarefas, Repositórios Git) · **Ambiente** (Domínios e URLs, Infraestrutura) · **Gestão** (Financeiro, Documentação "em breve"). No cadastro há "Voltar"/"Próximo" e "Criar projeto" em qualquer passo; nas configurações a navegação é livre. Erro abre o passo correspondente. Enquanto a US6 não existir, Gestão de tarefas guarda só provedor, URL e identificador, sem credencial.
 - **FR-002** Obrigatórios só **nome** e **tipo**. Vale também para a criação rápida.
 - **FR-003** Identificação: nome, slug automático, descrição resumida, descrição detalhada (Markdown), tipo, cor, ícone, tags, status, prioridade, favorito.
 - **FR-004** Status: Ideia, Planejamento, Em andamento, Pausado, Bloqueado, Concluído, Arquivado, Cancelado.

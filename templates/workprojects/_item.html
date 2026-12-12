@@ -1,0 +1,15 @@
+<fieldset class="neo-item">
+  <legend class="neo-item-title">{% if f.instance.pk %}{{ f.instance.name }}{% else %}Novo {{ item }}{% endif %}</legend>
+  {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+  {% if f.non_field_errors %}{% include "components/feedback/alert.html" with kind="danger" text=f.non_field_errors|join:" " %}{% endif %}
+  <div class="row g-3">{% for field in f.visible_fields %}{% if field.name != "DELETE" %}
+    <div class="{% if field.name == 'description' %}col-12{% else %}col-md-6{% endif %}">
+      {% if field.field.widget.input_type == 'checkbox' %}<label class="form-check">{{ field }}<span class="form-check-label">{{ field.label }}</span></label>
+      {% else %}<label class="form-label" for="{{ field.id_for_label }}">{{ field.label|capfirst }}</label>{{ field }}{% endif %}
+      {% for e in field.errors %}<div class="neo-field-error" role="alert">{{ e }}</div>{% endfor %}
+    </div>{% endif %}{% endfor %}</div>
+  <div class="neo-item-actions">
+    {% if f.instance.pk %}<label class="form-check m-0">{{ f.DELETE }}<span class="form-check-label">Remover ao salvar</span></label>
+    {% else %}<button class="btn btn-sm" type="button" data-neo-items-remove><i class="ti ti-trash me-1" aria-hidden="true"></i>Remover</button><span hidden>{{ f.DELETE }}</span>{% endif %}
+  </div>
+</fieldset>

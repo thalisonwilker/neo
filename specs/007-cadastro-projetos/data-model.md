@@ -13,6 +13,8 @@ Regras: `ongoing` ⇒ sem `due_date` obrigatório e `is_late` falso; `due_date �
 - **Resource**: name, kind, provider, environment, address, description, cost, billing_period, renewal_date, status(active|inactive|planned|retired), recurrence (SET_NULL).
 - Unicidade condicional: um `is_primary` por projeto em Repository e Domain.
 
+Até a US6, `task_provider`, `task_url` e `task_ref` ficam no próprio WorkProject; a migração para `TaskConnection` acompanha a integração. Nos itens (Repository, Domain, Resource) nenhum campo é obrigatório: o nome é deduzido.
+
 ## Vínculo `work_project` (nulo, SET_NULL)
 epics.Epic, epics.Milestone, notes.Note, calendar_app.Event, finance.FinancialTransaction, FinancialRecurrence, FinancialInstallment.
 Invariantes: projeto do mesmo workspace do registro; tarefa em épico com projeto herda o projeto se vazia e é recusada se for de outro; ocorrências herdam o projeto da recorrência/parcelamento.

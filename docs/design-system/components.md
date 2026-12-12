@@ -42,3 +42,11 @@ Formulário curto no rodapé de um cartão (checklist, comentários, vínculos):
 - Barra = início→prazo, preenchida pelo progresso; tracejada e aberta = evolução contínua; losango = data única ou marco; sem data = texto.
 - Cores por significado: projeto `--neo-general`, épico `--neo-epic`, marco `--neo-planned`, concluído `--neo-success`, atrasado `--neo-danger`; hoje `--neo-primary`. O estado também aparece em texto.
 - Vazio: o chamador usa `components/feedback/empty_state.html`.
+
+## Passos de formulário (`components/navigation/steps.html`, `.neo-steps`)
+**Por que existe**: `navigation/tabs.html` troca de página; aqui os passos alternam seções de um único formulário, sem perder o que foi digitado.
+
+- Parâmetro `items` [(âncora, rótulo)]; cada seção do formulário leva `data-neo-step="<âncora>"` e a página carrega `project-steps.js`.
+- Com `data-neo-steps-guided` (cadastro) aparecem "Voltar" e "Próximo"; sem ele (configurações) a navegação é livre. "Salvar" fica sempre disponível.
+- Passo com erro recebe ícone com texto e é aberto. Sem JavaScript, todas as seções ficam visíveis.
+- Listas repetíveis: `workprojects/_items.html` (formset) com `.neo-item`.

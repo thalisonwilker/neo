@@ -1,0 +1,10 @@
+{% comment %}Lista editável de itens do projeto. Params: formset, item (singular), empty.{% endcomment %}
+<div data-neo-items>
+  {{ formset.management_form }}
+  {% if formset.non_form_errors %}{% include "components/feedback/alert.html" with kind="danger" text=formset.non_form_errors|join:" " %}{% endif %}
+  <div data-neo-items-list>{% for f in formset %}{% include "workprojects/_item.html" with f=f item=item %}{% endfor %}</div>
+  {% if not formset.forms %}<p class="neo-text-muted" data-neo-items-empty>{{ empty }}</p>{% endif %}
+  <template>{% include "workprojects/_item.html" with f=formset.empty_form item=item %}</template>
+  <button class="btn" type="button" data-neo-items-add><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar {{ item }}</button>
+  <noscript><p class="form-hint">Ative o JavaScript para adicionar itens.</p></noscript>
+</div>

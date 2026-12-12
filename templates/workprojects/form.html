@@ -1,25 +1,62 @@
 {% extends "base.html" %}{% load static %}{% block title %}{% if obj %}Configurações do projeto{% else %}Novo projeto{% endif %} · {{ ws.name }}{% endblock %}
 {% block content %}<div class="neo-stack neo-form-wide">
   {% include "components/navigation/breadcrumbs.html" with crumbs=breadcrumbs %}
-  {% if obj %}{% include "components/headers/page_header.html" with title="Configurações do projeto" description="Identificação e planejamento. Só nome e tipo são obrigatórios." icon="settings" %}
-  {% else %}{% include "components/headers/page_header.html" with title="Novo projeto" description="Só nome e tipo são obrigatórios; o resto pode ser preenchido depois." icon="folders" %}{% endif %}
-  <form method="post" novalidate data-neo-submit>{% csrf_token %}
-    {% if form.errors %}{% include "components/feedback/alert.html" with kind="danger" text="Revise os campos destacados." %}{% endif %}
-    {% if form.non_field_errors %}{% include "components/feedback/alert.html" with kind="danger" text=form.non_field_errors %}{% endif %}
-    <div class="neo-stack">
+  {% if obj %}{% include "components/headers/page_header.html" with title="Configurações do projeto" description="Escolha a seção, ajuste e salve. Só nome e tipo são obrigatórios." icon="settings" %}
+  {% else %}{% include "components/headers/page_header.html" with title="Novo projeto" description="Só nome e tipo são obrigatórios; crie quando quiser e complete depois nas configurações." icon="folders" %}{% endif %}
+  <form method="post" novalidate data-neo-submit data-neo-steps{% if not obj %} data-neo-steps-guided{% endif %}>{% csrf_token %}
+    {% if request.method == "POST" %}{% include "components/feedback/alert.html" with kind="danger" text="Revise os campos destacados." %}{% endif %}
+    {% if form.non_field_errors %}{% include "components/feedback/alert.html" with kind="danger" text=form.non_field_errors|join:" " %}{% endif %}
+    {% include "components/navigation/steps.html" with items=steps %}
+    <div class="neo-stack" data-neo-step="identificacao">
       <section class="neo-card" aria-labelledby="wp-about">
         <div class="neo-card-head"><h3 id="wp-about"><i class="ti ti-id" aria-hidden="true"></i>Identificação</h3></div>
-        <div class="neo-card-body">{% include "components/forms/fields.html" with form=form.identification_fields %}
-          {% if obj %}<p class="form-hint mt-3 mb-0">Slug: <code>{{ obj.slug }}</code></p>{% endif %}</div>
+        <div class="neo-card-body">{% include "components/forms/fields.html" with form=form.identification_fields %}</div>
       </section>
+    </div>
+    <div class="neo-stack" data-neo-step="planejamento">
       <section class="neo-card" aria-labelledby="wp-plan">
         <div class="neo-card-head"><h3 id="wp-plan"><i class="ti ti-calendar-event" aria-hidden="true"></i>Planejamento</h3></div>
         <div class="neo-card-body">{% include "components/forms/fields.html" with form=form.planning_fields %}</div>
       </section>
     </div>
+    <div class="neo-stack" data-neo-step="desenvolvimento">
+      <section class="neo-card" aria-labelledby="wp-tasks">
+        <div class="neo-card-head"><h3 id="wp-tasks"><i class="ti ti-list-check" aria-hidden="true"></i>Gestão de tarefas</h3></div>
+        <div class="neo-card-body">{% include "components/forms/fields.html" with form=form.task_fields %}</div>
+      </section>
+      <section class="neo-card" aria-labelledby="wp-repos">
+        <div class="neo-card-head"><h3 id="wp-repos"><i class="ti ti-brand-git" aria-hidden="true"></i>Repositórios Git</h3></div>
+        <div class="neo-card-body">{% include "workprojects/_items.html" with formset=repositories item="repositório" empty="Nenhum repositório cadastrado." %}</div>
+      </section>
+    </div>
+    <div class="neo-stack" data-neo-step="ambiente">
+      <section class="neo-card" aria-labelledby="wp-domains">
+        <div class="neo-card-head"><h3 id="wp-domains"><i class="ti ti-world-www" aria-hidden="true"></i>Domínios e URLs</h3></div>
+        <div class="neo-card-body">{% include "workprojects/_items.html" with formset=domains item="domínio" empty="Nenhum domínio ou URL cadastrado." %}</div>
+      </section>
+      <section class="neo-card" aria-labelledby="wp-infra">
+        <div class="neo-card-head"><h3 id="wp-infra"><i class="ti ti-server" aria-hidden="true"></i>Infraestrutura</h3></div>
+        <div class="neo-card-body"><p class="form-hint">Não informe senhas, chaves, tokens nem conteúdo de .env.</p>
+          {% include "components/forms/fields.html" with form=form.infra_fields %}
+          <div class="mt-3">{% include "workprojects/_items.html" with formset=resources item="recurso" empty="Nenhum recurso cadastrado." %}</div></div>
+      </section>
+    </div>
+    <div class="neo-stack" data-neo-step="gestao">
+      <section class="neo-card" aria-labelledby="wp-finance">
+        <div class="neo-card-head"><h3 id="wp-finance"><i class="ti ti-coin" aria-hidden="true"></i>Financeiro</h3></div>
+        <div class="neo-card-body"><p class="form-hint">Valores em {{ ws.finance_currency }}.</p>{% include "components/forms/fields.html" with form=form.finance_fields %}</div>
+      </section>
+      <section class="neo-card" aria-labelledby="wp-docs">
+        <div class="neo-card-head"><h3 id="wp-docs"><i class="ti ti-file-text" aria-hidden="true"></i>Documentação</h3></div>
+        <div class="neo-card-body">{% include "components/feedback/empty_state.html" with icon="file-text" title="Em breve" text="O módulo de documentação ainda não existe. Por ora, use a descrição detalhada ou as anotações do projeto." %}</div>
+      </section>
+    </div>
     <div class="neo-form-actions">
       <a class="btn" href="{{ back }}">Cancelar</a>
+      <button class="btn" type="button" data-neo-step-prev hidden><i class="ti ti-arrow-left me-1" aria-hidden="true"></i>Voltar</button>
+      <button class="btn" type="button" data-neo-step-next hidden>Próximo<i class="ti ti-arrow-right ms-1" aria-hidden="true"></i></button>
       <button class="btn btn-primary" type="submit"><i class="ti ti-check me-1" aria-hidden="true"></i>{% if obj %}Salvar alterações{% else %}Criar projeto{% endif %}</button>
     </div>
   </form>
 </div>{% endblock %}
+{% block scripts %}<script src="{% static 'neo/js/components/project-steps.js' %}"></script>{% endblock %}

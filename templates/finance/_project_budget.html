@@ -1,0 +1,26 @@
+{% load finance_tags %}{% comment %}Orçamento do projeto (spec 007, FR-016/017). Params: obj (projeto), ws via obj.workspace, f (services.project_finance).{% endcomment %}
+<section class="card" aria-label="Orçamento do projeto">
+  <div class="card-header"><h2 class="card-title">Orçamento do projeto</h2><div class="card-actions"><a href="{% url 'workprojects:update' obj.workspace_id obj.pk %}#gestao">Editar orçamento</a></div></div>
+  <div class="card-body">
+    <dl class="neo-props">
+      <div><dt>Orçamento inicial</dt><dd>{{ obj.budget_initial|money:f.currency }}</dd></div>
+      <div><dt>Orçamento máximo</dt><dd>{{ obj.budget_max|money:f.currency }}</dd></div>
+    </dl>
+    {% if not obj.workspace.finance_enabled %}
+    <p class="neo-text-muted mb-0">O módulo financeiro está desligado neste workspace. <a href="{% url 'projects:update' obj.workspace_id %}">Ative-o</a> para acompanhar receitas e despesas.</p>
+    {% else %}
+    {% if f.exceeded %}{% include "components/feedback/alert.html" with kind="danger" text="As despesas ultrapassaram o orçamento máximo. Novos lançamentos continuam permitidos." %}
+    {% elif f.reached %}{% include "components/feedback/alert.html" with kind="warning" text="As despesas atingiram o orçamento máximo. Novos lançamentos continuam permitidos." %}{% endif %}
+    {% if f.pct is not None %}<div class="neo-task-progress{% if f.reached %} is-over{% endif %}"><span class="track" role="progressbar" aria-label="Orçamento utilizado" aria-valuenow="{{ f.pct_bar }}" aria-valuemin="0" aria-valuemax="100"><span class="fill" style="width:{{ f.pct_bar }}%"></span></span><b>{{ f.pct }}% utilizado</b></div>{% endif %}
+    <dl class="neo-props">
+      <div><dt>Receitas</dt><dd>{{ f.income|money:f.currency }}</dd></div>
+      <div><dt>Despesas pagas</dt><dd>{{ f.expense|money:f.currency }}</dd></div>
+      <div><dt>A pagar (comprometido)</dt><dd>{{ f.committed|money:f.currency }}</dd></div>
+      <div><dt>Total investido</dt><dd>{{ f.invested|money:f.currency }}</dd></div>
+      <div><dt>Orçamento disponível</dt><dd class="{% if f.exceeded %}neo-text-danger{% endif %}">{{ f.available|money:f.currency }}</dd></div>
+    </dl>
+    {% if f.other_currency %}<p class="neo-text-muted small mb-0"><i class="ti ti-info-circle" aria-hidden="true"></i> {{ f.other_currency }} lançamento{{ f.other_currency|pluralize }} em outra moeda {{ f.other_currency|pluralize:"fica,ficam" }} fora destes valores.</p>{% endif %}
+    <p class="mb-0 mt-2"><a href="{% url 'finance:dashboard' obj.workspace_id %}?wp={{ obj.pk }}">Abrir o financeiro do projeto</a></p>
+    {% endif %}
+  </div>
+</section>
