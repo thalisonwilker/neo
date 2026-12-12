@@ -156,6 +156,7 @@ class ProjectDetail(OwnedQuerysetMixin, DetailView):
             ],
             delivery_items=[("Commits", "git-commit"), ("Deploys", "rocket"), ("PRs abertos", "git-pull-request"), ("PRs mesclados", "git-merge"), ("PRs recusados", "git-pull-request-closed")],
             productivity=dashboard_services.productivity(self.request.user, 7, p, selected), fin=fin,
+            goals=p.goals.filter(owner=self.request.user, status="active")[:3],
         )
         return ctx
 

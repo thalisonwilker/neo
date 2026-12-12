@@ -38,6 +38,13 @@
     </div>
     <p class="neo-delivery-note"><i class="ti ti-plug-connected" aria-hidden="true"></i> Conecte um repositório para acompanhar commits, deploys e pull requests (Integrações, em breve).</p></div></section>
 
+  <section aria-labelledby="sec-metas"><h2 class="neo-section-label" id="sec-metas">Metas</h2>
+    <div class="neo-card neo-fin-summary">
+      {% for goal in goals %}<div class="neo-fin-row"><a class="neo-link" href="{{ goal.get_absolute_url }}"><i class="ti ti-target" aria-hidden="true"></i> {{ goal.title }}</a><span>{% if goal.due_date %}Prazo {{ goal.due_date|date:"d/m/Y" }}{% else %}Sem prazo{% endif %}</span></div>
+      {% empty %}<p class="neo-page-desc">Nenhuma meta em andamento neste workspace.</p>{% endfor %}
+      <a class="neo-link" href="{% url 'dashboard:project_goals' object.pk %}">Ver metas</a>
+    </div></section>
+
   <div class="neo-grid">
     <section class="neo-col-8" aria-labelledby="sec-prod"><h2 class="neo-section-label" id="sec-prod">Produtividade</h2>
       {% include "components/widgets/productivity_chart.html" with project=object line=True %}</section>

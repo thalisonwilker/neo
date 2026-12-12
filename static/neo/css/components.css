@@ -515,3 +515,5 @@ button.neo-twisty[aria-expanded="false"] i, .collapsed.neo-twisty i { transform:
 
 /* sidebar do projeto: rótulos longos quebram linha em vez de estourar */
 .neo-nav-wrap .neo-label { white-space: normal; line-height: 1.3; }
+.neo-nav-wrap .neo-soon-tag { white-space: nowrap; }
+.neo-nav-back { flex: 0 0 auto; padding-bottom: 0; }
