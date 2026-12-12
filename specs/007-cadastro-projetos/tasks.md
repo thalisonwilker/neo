@@ -36,7 +36,7 @@
 - [x] T021 Testes de isolamento financeiro por projeto (orçamento inicial/máximo e alerta seguem em T024)
 - [x] T022 `work_project` em lançamento, recorrência e parcelamento; herança nas ocorrências; import/export
 - [x] T023 Campo de projeto nos formulários e filtro por `wp` nas páginas financeiras
-- [ ] T024 Painel financeiro do projeto com orçamento e alerta
+- [x] T024 Painel financeiro do projeto com orçamento e alerta (na página do projeto e na visão financeira filtrada por ele, sem rota própria)
 - [ ] T025 Gerar despesa recorrente a partir de domínio/recurso (uma por item)
 
 ## Fase 6 — US5 Épicos, anotações, calendário (P2)

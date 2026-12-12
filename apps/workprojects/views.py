@@ -9,6 +9,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from apps.core.workspace import get_workspace
+from apps.finance.services import project_finance
 from apps.tasks.models import Task
 
 from .context import INACTIVE_STATUSES, switch_url
@@ -97,7 +98,10 @@ def project_detail(request, workspace_pk, pk):
     live = obj.tasks.exclude(status="canceled")
     upcoming = (live.exclude(status="done").filter(due_date__gte=timezone.localdate())
                 .order_by("due_date", "-priority")[:5])
+    finance = project_finance(request.user, obj)
     return render(request, "workprojects/detail.html", {
+        "budget_panel": finance, "show_budget": obj.budget_initial is not None or obj.budget_max is not None
+        or (ws.finance_enabled and finance["has_entries"]),
         "upcoming": upcoming, "tags": obj.tags.all(), "repositories": obj.repositories.all(),
         "domains": obj.domains.all(), "resources": obj.resources.all(),
         "ws": ws, "obj": obj, "tasks": tasks, "meetings": obj.meetings.filter(archived=False).order_by("-starts_at")[:5],

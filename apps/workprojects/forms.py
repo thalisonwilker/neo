@@ -17,7 +17,7 @@ class WorkProjectForm(TagsFormMixin, OwnedModelForm):
 
     IDENTIFICATION = ("name", "summary", "description", "kind", "color", "icon", "tags_text", "status", "priority",
                       "favorite")
-    PLANNING = (*WorkProject.PLANNING_FIELDS, "ongoing", "start_date", "due_date")
+    PLANNING = (*WorkProject.PLANNING_FIELDS, "start_date", "due_date", "ongoing")
     TASKS = ("task_provider", "task_url", "task_ref")
     INFRA = ("stack",)
     FINANCE = ("budget_initial", "budget_max")
@@ -31,6 +31,8 @@ class WorkProjectForm(TagsFormMixin, OwnedModelForm):
             "color": forms.TextInput(attrs={"type": "color"}),
             "description": forms.Textarea(attrs={"rows": 8, "data-markdown": "1"}),
             **{f: forms.Textarea(attrs={"rows": 3}) for f in WorkProject.PLANNING_FIELDS},
+            # "False"/"True" são os valores que o BooleanField já entende
+            "ongoing": forms.Select(choices=[("False", "Prazo definido"), ("True", "Evolução contínua")]),
             "start_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "due_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
@@ -42,6 +44,9 @@ class WorkProjectForm(TagsFormMixin, OwnedModelForm):
         if "color" in fields:  # só o formulário completo edita tags
             self.init_tags()
         fields["status"].widget.attrs["class"] = "form-select"
+        if "ongoing" in fields:
+            fields["ongoing"].label = "Ciclo de vida"
+            fields["ongoing"].help_text = "Evolução contínua não tem data de conclusão."
         fields["status"].initial = self.instance.status_key
         for name in ("priority", "color", "icon"):
             if name in fields:
@@ -113,6 +118,8 @@ class WorkProjectForm(TagsFormMixin, OwnedModelForm):
             data["due_date"] = None
         elif data.get("start_date") and data.get("due_date") and data["due_date"] < data["start_date"]:
             self.add_error("due_date", "O prazo não pode ser anterior ao início.")
+        if not data.get("task_provider"):  # sem provedor não há o que configurar
+            data["task_url"] = data["task_ref"] = ""
         start, top = data.get("budget_initial"), data.get("budget_max")
         if start is not None and top is not None and top < start:
             self.add_error("budget_max", "O orçamento máximo não pode ser menor que o inicial.")

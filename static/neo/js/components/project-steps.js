@@ -52,6 +52,29 @@
     preview();
   }
 
+  // Gestão de tarefas: os campos de configuração acompanham o provedor escolhido.
+  var provider = form.querySelector('[name=task_provider]');
+  var configs = {
+    github_projects: ['URL do projeto no GitHub', 'https://github.com/users/voce/projects/1', 'Número do projeto', '1'],
+    github_issues: ['URL do repositório', 'https://github.com/org/repositorio', 'Repositório (proprietário/nome)', 'org/repositorio'],
+    trello: ['URL do quadro', 'https://trello.com/b/…', 'ID do quadro', ''],
+    ocara: ['URL do projeto no Ocara', 'https://…', 'ID do projeto', '']
+  };
+  if (provider) {
+    var configure = function () {
+      var config = configs[provider.value];
+      ['task_url', 'task_ref'].forEach(function (name, n) {
+        var input = form.querySelector('[name=' + name + ']'), box = input.parentElement;
+        box.hidden = !config;
+        if (!config) return;
+        box.querySelector('label').textContent = config[n * 2];
+        input.placeholder = config[n * 2 + 1];
+      });
+    };
+    provider.addEventListener('change', configure);
+    configure();
+  }
+
   form.addEventListener('click', function (e) {
     var add = e.target.closest('[data-neo-items-add]'), remove = e.target.closest('[data-neo-items-remove]');
     if (add) {

@@ -31,6 +31,7 @@
 
   <div class="neo-task-layout neo-compact">
     <div class="neo-stack neo-minw0">
+      {% if show_budget %}{% include "finance/_project_budget.html" with f=budget_panel %}{% endif %}
       {% if obj.description %}<section class="card"><div class="card-header"><h2 class="card-title">Descrição</h2></div>
         <div class="card-body markdown">{{ obj.description|markdown_safe }}</div></section>{% endif %}
 
@@ -65,11 +66,6 @@
       {% if resources or obj.stack %}<section class="card"><div class="card-header"><h2 class="card-title">Infraestrutura</h2><div class="card-actions"><a href="{{ edit }}#ambiente">Editar</a></div></div>
         {% if obj.stack %}<div class="card-body neo-task-badges">{% for t in obj.stack_list %}<span class="neo-chip">{{ t }}</span>{% endfor %}</div>{% endif %}
         <div class="list-group list-group-flush">{% for r in resources %}<div class="list-group-item"><span class="text-break">{{ r.name }}</span><div class="neo-text-muted small">{{ r.get_status_display }}{% if r.kind %} · {{ r.kind }}{% endif %}{% if r.environment %} · {{ r.get_environment_display }}{% endif %}{% if r.renewal_date %} · renova em {{ r.renewal_date|date:"d/m/Y" }}{% endif %}</div></div>{% endfor %}</div></section>{% endif %}
-      {% if obj.budget_initial is not None or obj.budget_max is not None %}<section class="card"><div class="card-header"><h2 class="card-title">Orçamento</h2><div class="card-actions"><a href="{{ edit }}#gestao">Editar</a></div></div>
-        <dl class="neo-props">
-          {% if obj.budget_initial is not None %}<div><dt>Inicial</dt><dd>{{ ws.finance_currency }} {{ obj.budget_initial }}</dd></div>{% endif %}
-          {% if obj.budget_max is not None %}<div><dt>Máximo</dt><dd>{{ ws.finance_currency }} {{ obj.budget_max }}</dd></div>{% endif %}
-        </dl></section>{% endif %}
       {% if meetings %}<section class="card"><div class="card-header"><h2 class="card-title">Reuniões</h2><div class="card-actions"><a href="{% url 'meetings:create' ws.pk %}?work_project={{ obj.pk }}"><i class="ti ti-plus" aria-hidden="true"></i> Nova</a></div></div>
         <div class="list-group list-group-flush">{% for m in meetings %}<a class="list-group-item" href="{{ m.get_absolute_url }}">{{ m.title }}<div class="neo-text-muted small">{{ m.starts_at|date:"d/m/Y H:i" }}</div></a>{% endfor %}</div></section>{% endif %}
     </aside>

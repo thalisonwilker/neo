@@ -1,6 +1,7 @@
 {% extends "finance/base.html" %}{% load finance_tags %}
 {% block fin_doc_title %}Visão financeira{% endblock %}{% block fin_title %}Visão financeira{% endblock %}
 {% block fin %}
+{% if budget_panel %}{% include "finance/_project_budget.html" with obj=budget_project f=budget_panel %}{% endif %}
 {% include "finance/_filters.html" with group="" %}
 <div class="fin-kpis">
   <div class="fin-kpi tone-green"><small><i class="ti ti-arrow-down-circle"></i> Receitas recebidas</small><b>{{ ind.received|money:cur }}</b></div>
@@ -9,7 +10,7 @@
   <div class="fin-kpi tone-yellow"><small><i class="ti ti-clock"></i> A receber</small><b>{{ ind.receivable|money:cur }}</b></div>
   <div class="fin-kpi tone-yellow"><small><i class="ti ti-clock-pause"></i> A pagar</small><b>{{ ind.payable|money:cur }}</b></div>
   <div class="fin-kpi tone-red"><small><i class="ti ti-alert-triangle"></i> Atrasados</small><b>{{ ind.overdue_total|money:cur }}</b><em>{{ ind.overdue_receivable|money:cur }} a receber · {{ ind.overdue_payable|money:cur }} a pagar</em></div>
-  <div class="fin-kpi tone-blue"><small><i class="ti ti-chart-pie"></i> Orçamento disponível</small><b>{% if ind.budget_available is None %}—{% else %}{{ ind.budget_available|money:cur }}{% endif %}</b><em>{% if ind.budget_available is None %}sem orçamento do {% if wp_current %}projeto{% else %}workspace{% endif %}{% else %}projetado {{ ind.budget_available_projected|money:cur }}{% endif %}</em></div>
+  {% if budget_project.budget_max is None %}<div class="fin-kpi tone-blue"><small><i class="ti ti-chart-pie"></i> Orçamento disponível</small><b>{% if ind.budget_available is None %}—{% else %}{{ ind.budget_available|money:cur }}{% endif %}</b><em>{% if ind.budget_available is None %}sem orçamento do {% if wp_current %}projeto{% else %}workspace{% endif %}{% else %}projetado {{ ind.budget_available_projected|money:cur }}{% endif %}</em></div>{% endif %}
   <div class="fin-kpi tone-blue"><small><i class="ti ti-scale"></i> Resultado do período</small><b class="{{ ind.result|tone }}">{{ ind.result|money:cur }}</b><em>aportes {{ ind.contributions|money:cur }} · retiradas {{ ind.withdrawals|money:cur }}</em></div>
 </div>
 {% if alerts %}<div class="neo-card"><div class="neo-card-head"><h3><i class="ti ti-bell-ringing"></i>Alertas de orçamento</h3></div><div class="neo-card-body">

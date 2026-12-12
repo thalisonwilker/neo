@@ -433,6 +433,26 @@ def indicators(user, projects, start, end, currency, category=None, epic_id=None
     }
 
 
+def project_finance(user, project):
+    """Acompanhamento do orçamento de um projeto (spec 007, FR-017), na moeda do workspace. Só informa, não bloqueia."""
+    currency = project.workspace.finance_currency
+    flt = {"projects": [project.workspace_id], "currency": currency, "work_project": project}
+    real, pend = realized(user, **flt), pending(user, **flt)
+    spent, top = real["expense_net"], project.budget_max
+    other = Tx.objects.filter(owner=user, work_project=project).exclude(currency=currency).exclude(status=Status.CANCELED)
+    pct = (spent * 100 / top).quantize(CENT, ROUND_HALF_UP) if top else None
+    return {
+        "currency": currency, "income": real["income_net"], "expense": spent, "committed": pend["expense"],
+        "invested": real["contribution"] - real["withdrawal"],
+        "available": None if top is None else top - spent,
+        "pct": pct, "pct_bar": min(int(pct), 100) if pct is not None else 0,
+        "reached": top is not None and spent > 0 and spent >= top,
+        "exceeded": top is not None and spent > top,
+        "has_entries": Tx.objects.filter(owner=user, work_project=project).exists(),
+        "other_currency": other.count(),
+    }
+
+
 # ======================================================================
 # Orçamentos
 # ======================================================================

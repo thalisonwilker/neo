@@ -557,3 +557,4 @@ button.neo-twisty[aria-expanded="false"] i, .collapsed.neo-twisty i { transform:
 .neo-item { border: 1px solid var(--neo-border); border-radius: var(--neo-radius-sm); padding: var(--neo-space-4); margin: 0 0 var(--neo-space-3); min-width: 0; }
 .neo-item-title { float: none; width: auto; margin: 0; padding: 0 var(--neo-space-2); font-size: var(--neo-fs-sm); color: var(--neo-muted); overflow-wrap: anywhere; }
 .neo-item-actions { display: flex; justify-content: flex-end; margin-top: var(--neo-space-3); }
+.neo-task-progress.is-over .fill { background: var(--neo-danger); }

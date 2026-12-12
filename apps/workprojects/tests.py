@@ -385,3 +385,43 @@ class ProjectSectionsTests(TestCase):
                                              **self.rows("domains", {"id": item.pk, "name": "hack"}, initial=1)})
         item.refresh_from_db()
         self.assertEqual((item.name, item.project), ("alheio", other))
+
+    def test_budget_tracking_alerts_without_blocking(self):
+        from apps.finance import services as svc
+        from apps.finance.models import FinancialTransaction as Tx, Kind
+        self.ws.finance_enabled = True
+        self.ws.save()
+        wp = WorkProject.objects.create(owner=self.u, workspace=self.ws, name="Orc", budget_max=100)
+
+        def pay(kind, amount):
+            tx = Tx(owner=self.u, project=self.ws, work_project=wp, kind=kind, title="m", planned_amount=amount)
+            svc.save_transaction(tx, self.u)
+            svc.settle(tx, self.u, amount)
+
+        pay(Kind.INCOME, 50)
+        pay(Kind.CONTRIBUTION, 30)
+        pay(Kind.EXPENSE, 40)
+        f = svc.project_finance(self.u, wp)
+        self.assertEqual((f["income"], f["expense"], f["invested"], f["available"], f["pct"], f["reached"]),
+                         (50, 40, 30, 60, 40, False))
+        pay(Kind.EXPENSE, 60)
+        page = self.client.get(wp.get_absolute_url())
+        self.assertContains(page, "atingiram o orçamento máximo")
+        pay(Kind.EXPENSE, 1)  # não bloqueia
+        for url in (wp.get_absolute_url(), reverse("finance:dashboard", args=[self.ws.pk]) + f"?wp={wp.pk}"):
+            self.assertContains(self.client.get(url), "ultrapassaram o orçamento máximo")
+        self.ws.finance_enabled = False
+        self.ws.save()
+        self.assertContains(self.client.get(wp.get_absolute_url()), "módulo financeiro está desligado")
+
+    def test_lifecycle_and_task_config(self):
+        r = self.client.get(self.create_url())
+        self.assertContains(r, "Ciclo de vida")
+        self.assertContains(r, "Prazo definido")
+        self.client.post(self.create_url(), {"name": "C", "kind": "web", "ongoing": "True", "due_date": "2027-01-01",
+                                             "task_provider": "", "task_url": "https://trello.com/b/x"})
+        wp = WorkProject.objects.get(name="C")
+        self.assertEqual((wp.ongoing, wp.due_date, wp.task_url), (True, None, ""))
+        self.client.post(self.edit_url(wp), {"name": "C", "kind": "web", "ongoing": "False", "task_provider": "ocara"})
+        wp.refresh_from_db()
+        self.assertEqual((wp.ongoing, wp.task_provider), (False, "ocara"))
